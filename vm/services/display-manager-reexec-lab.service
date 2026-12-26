@@ -1,0 +1,10 @@
+[Unit]
+Description=Verify SDDM and its Wayland session survive PID 1 re-execution
+Requires=artix-session.target
+After=artix-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/rynit/guest-display-manager
+Console=yes
+TimeoutStartSec=100s

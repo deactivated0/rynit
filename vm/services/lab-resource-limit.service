@@ -1,0 +1,11 @@
+[Unit]
+Description=Exercise per-process resource limits
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/lab-fixture resource-limit
+LimitNOFILE=32:48
+LimitCORE=0
+LimitAS=256M
+LimitNPROC=64:128
+TimeoutStartSec=5s
+TimeoutStopSec=2s

@@ -1,0 +1,5 @@
+[Unit]
+Description=Monotonic timer activation fixture
+[Timer]
+OnActiveSec=100ms
+OnUnitActiveSec=150ms

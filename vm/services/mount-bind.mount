@@ -1,0 +1,6 @@
+[Unit]
+Description=Laboratory hardened bind
+[Mount]
+What=/run/rynit-mount-lab/data/share
+Where=/run/rynit-mount-lab/bind
+Options=bind,ro,nosuid,nodev,noexec

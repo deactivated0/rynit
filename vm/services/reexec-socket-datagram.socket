@@ -1,0 +1,6 @@
+[Unit]
+Description=Unix datagram activation across PID 1 re-exec
+
+[Socket]
+ListenDatagram=unix:reexec-datagram
+SocketMode=0666

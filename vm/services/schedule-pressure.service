@@ -1,0 +1,12 @@
+[Unit]
+Description=Laboratory scheduler contention workload
+Requires=local-fs.service
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/schedule-work pressure
+Console=yes
+TimeoutStartSec=10s
+TimeoutStopSec=2s
+TasksMax=16
+MemoryHigh=256M
+MemoryMax=768M

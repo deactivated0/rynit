@@ -1,0 +1,6 @@
+[Unit]
+Description=Timer retained across PID 1 re-execution validation
+
+[Timer]
+OnActiveSec=4s
+Unit=reexec-live-timer.service

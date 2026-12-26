@@ -1,0 +1,8 @@
+[Unit]
+Description=Verify a stalled watchdog fails the service
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/lab-fixture notify-stall
+WatchdogSec=500ms
+TimeoutStartSec=2s
+TimeoutStopSec=2s

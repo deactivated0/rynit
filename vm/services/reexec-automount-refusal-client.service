@@ -1,0 +1,9 @@
+[Unit]
+Description=Verify re-exec refusal for active autofs requests and workers
+After=reexec-refusal-data.automount
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/bash /usr/lib/rynit/guest-reexec-automount-refusal.sh
+Restart=no
+Console=yes

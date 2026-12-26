@@ -1,0 +1,7 @@
+[Unit]
+Description=Load the Linux ZRAM driver
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/modprobe zram
+TimeoutStartSec=10s

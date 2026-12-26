@@ -1,0 +1,8 @@
+[Unit]
+Description=Verify active autofs and backing mount survive PID 1 re-exec
+After=reexec-active-data.automount
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/bash /usr/lib/rynit/guest-reexec-active-automount.sh
+Restart=no

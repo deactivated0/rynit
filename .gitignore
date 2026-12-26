@@ -1,0 +1,71 @@
+# Rust build output and local toolchain caches
+/target/
+/cargo-home/
+/cargo-target/
+/cargo-target-*/
+/pgo/
+
+# Python and temporary files
+__pycache__/
+**/__pycache__/
+*.py[cod]
+/.pycache/
+/pycache/
+/tmp/
+
+# Disposable QEMU images, downloaded tools, and guest state
+/vm/state/
+/vm/tools/
+
+# Local release archives and package build output
+/release/
+/pkg/
+/packaging/artifacts/
+
+# Large raw benchmark outputs. Keep report Markdown, SVG plots, and CSV tables.
+/benchmarks/runs/
+/benchmarks/results/**/*.serial
+/benchmarks/results/**/*.json
+/benchmarks/results/**/*.diagnostics
+/benchmarks/results/**/*.log
+/benchmarks/results/**/*.trace
+/benchmarks/results/**/*.qcow2
+/benchmarks/results/**/*.zst
+/benchmarks/results/**/*.tar
+/benchmarks/results/**/*.profdata
+/benchmarks/results/**/*.profraw
+/benchmarks/results/**/*.wav
+/benchmarks/results/**/*.ppm
+/benchmarks/results/**/*.exit
+/benchmarks/results/**/*.stderr
+/benchmarks/results/**/*.stdout
+/benchmarks/results/**/*.sha256
+/benchmarks/results/**/*.sha256sums
+
+# Credentials and local secret material
+**/.env
+**/.env.*
+**/id_rsa
+**/id_ed25519
+**/*.pem
+**/*.p12
+**/*.pfx
+**/.aws/credentials
+**/.git-credentials
+
+# Keep a small, reviewed seed corpus for fuzz reproduction
+/fuzz/target/
+/fuzz/artifacts/
+/fuzz/corpus/ipc_request/*
+!/fuzz/corpus/ipc_request/start
+!/fuzz/corpus/ipc_request/malformed
+/fuzz/corpus/log_stream/*
+!/fuzz/corpus/log_stream/cursor
+!/fuzz/corpus/log_stream/entry
+!/fuzz/corpus/log_stream/batch
+/fuzz/corpus/unit/*
+!/fuzz/corpus/unit/sample.service
+!/fuzz/corpus/unit/mount-graph
+!/fuzz/corpus/unit/activation-graph
+!/fuzz/corpus/unit/forking-graph
+/packaging/artix/artifacts/

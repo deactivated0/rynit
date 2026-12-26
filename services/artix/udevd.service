@@ -1,0 +1,10 @@
+[Unit]
+Description=Device event manager
+
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/rynit-service-ready udev
+Restart=on-failure
+TimeoutStartSec=15s
+TimeoutStopSec=8s
+TasksMax=128

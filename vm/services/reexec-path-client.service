@@ -1,0 +1,8 @@
+[Unit]
+Description=Path watch PID 1 re-exec verification client
+After=reexec-path-setup.service reexec-path-exists.path reexec-path-modified.path reexec-path-glob.path reexec-path-empty.path
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/bash /usr/lib/rynit/guest-reexec-path.sh
+Restart=no

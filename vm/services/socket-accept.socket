@@ -1,0 +1,6 @@
+[Unit]
+Description=Per-connection stream activation test socket
+
+[Socket]
+ListenStream=unix:accept-echo
+Accept=yes

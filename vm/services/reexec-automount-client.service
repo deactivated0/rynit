@@ -1,0 +1,8 @@
+[Unit]
+Description=Verify idle autofs activation after PID 1 re-exec
+After=auto-data.automount
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/bash /usr/lib/rynit/guest-reexec-automount.sh
+Restart=no

@@ -1,0 +1,7 @@
+[Unit]
+Description=Bind-mounted data for autofs refusal test
+
+[Mount]
+What=/run/rynit-reexec-autofs-refusal/source
+Where=/run/rynit-reexec-autofs-refusal/data
+Options=bind,ro,nodev,nosuid

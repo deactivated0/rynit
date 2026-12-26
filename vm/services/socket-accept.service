@@ -1,0 +1,6 @@
+[Unit]
+Description=Echo one accepted stream connection per supervised instance
+
+[Service]
+Type=exec
+ExecStart=/bin/cat

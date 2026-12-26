@@ -1,0 +1,11 @@
+# Bounded configuration read preallocation
+
+Rynit now reserves the validated, size-bounded configuration file size before reading service definitions and environment files. The allocation is fallible and is performed only after metadata validation. This reduces chunked `read` syscalls without changing parsing semantics.
+
+The `raw/` directory contains 30 alternating same-image pairs on a small service graph. `candidate` is the previous binary; `reference` includes read preallocation. Both variants completed all 30 pairs. Median PID 1 read calls fell from 2,375 to 2,346 (29 fewer in every pair; 95% median-rank interval for old minus new: [29, 29]). Manager-to-ready time did not show a reliable change: paired median old minus new was -0.212 ms, with interval [-1.602, 3.062] ms. PSS was 24 KiB higher for the new build in this sample (paired interval [-28, -16] KiB for old minus new), so this optimization is retained for lower syscall work, not a claimed boot-time or memory win.
+
+`large-graph/` contains a second alternating 30-pair comparison with 523 units and 524 ordering edges. PID 1 read calls fell from a median 4,855 to 3,291 (paired reduction 1,565, 95% interval [1,564, 1,565]). Manager readiness again had no established winner: paired median old minus new was -0.328 ms (95% interval [-1.997, 2.208]). PSS differences were inconclusive. The corresponding path traces in `profile/` attribute the change to configuration reads: the previous build read each small unit file in four or five chunks, while the new build used two reads per file.
+
+The latest-source Artix/Dinit comparison is archived separately at [matched-dinit-r127](../matched-dinit-r127/README.md). These QEMU results do not establish native hardware boot or gaming performance. The project continues to require broader service, security, desktop and cross-init validation.
+
+Reproduction: build the previous and current binaries, deploy both to the same disposable Artix image, run `benchmarks/compare.py --builds --pairs 30`, and summarize each raw run with `benchmarks/compare.py --summarize-run PATH`. The large-graph variant adds the 512 inactive-unit fixture. Raw serial output, per-attempt records, deployment traces and SHA-256 manifests are retained beside this report.

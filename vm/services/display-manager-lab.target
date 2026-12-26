@@ -1,0 +1,4 @@
+[Unit]
+Description=Run the SDDM and Wayland session integration test
+Requires=artix-session.target display-manager-lab.service
+After=artix-session.target display-manager-lab.service

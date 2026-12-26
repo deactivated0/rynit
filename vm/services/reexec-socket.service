@@ -1,0 +1,9 @@
+[Unit]
+Description=Serve a re-exec socket activation probe
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/rynit/lab-fixture socket-serve
+User=65534
+Group=65534
+TimeoutStopSec=1s

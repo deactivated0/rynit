@@ -1,0 +1,4 @@
+[Unit]
+Description=Laboratory autofs trigger with intermittent backing availability
+[Automount]
+Where=/run/rynit-automount/retry

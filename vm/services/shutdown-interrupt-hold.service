@@ -1,0 +1,5 @@
+[Service]
+Type=simple
+ExecStart=/usr/bin/sleep 30
+TimeoutStopSec=2s
+ExecStopPost=/usr/bin/bash -c 'sleep 0.10; kill -INT 1; sleep 0.10; state=$(/usr/bin/rynctl is-system-running 2>/dev/null || true); [[ $state == stopping ]] || exit 42; echo RYNIT_SHUTDOWN_SECOND_SIGNAL_HANDLED > /dev/ttyS0'

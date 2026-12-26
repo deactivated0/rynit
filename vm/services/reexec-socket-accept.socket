@@ -1,0 +1,7 @@
+[Unit]
+Description=Accept queued stream connections across PID 1 re-exec
+
+[Socket]
+ListenStream=unix:reexec-accepted
+Accept=yes
+SocketMode=0666

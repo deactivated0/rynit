@@ -1,0 +1,5 @@
+# QCOW2 chain SHA-256 cache validation
+
+Two one-pair Artix comparison invocations used the exact same 47-image QCOW2 chain (`artix.compare-openrc-r53.qcow2`, SHA-256 `98a23d1d6a2d4d2d2ce875835b5932924906eaf7ed9cdc99cd3c1211b36a087b`). The first run freshly hashed all 47 files. The immediate repeat reported 47 cache hits and zero misses. Both runs completed one Rynit/OpenRC pair with no failed boots. This validates cache invalidation metadata and benchmark integration; these one-pair runs are not competitive boot-time evidence and are not combined with the 30-pair results.
+
+The complete configuration, paired samples, summary, serials, and attempt records for both invocations are preserved under first and reuse. Their per-run `disk_chain_hashing` configuration fields provide the measured miss/hit counts. The cache lived outside the repository in a mode-0700 temporary directory. Its hashes remain provenance metadata, not a substitute for image files; the complete backing-chain hashes are retained in both run configurations.

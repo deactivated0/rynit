@@ -1,0 +1,10 @@
+[Unit]
+Description=Exercise service restart conditions under PID 1
+Requires=local-fs.service
+After=local-fs.service
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/rynit/guest-restart-policies
+TimeoutStartSec=20s
+Console=yes

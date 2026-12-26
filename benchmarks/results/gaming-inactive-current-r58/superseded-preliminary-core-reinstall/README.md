@@ -1,0 +1,3 @@
+# Excluded preliminary comparison
+
+This 30-pair run is retained for transparency but excluded from the current report. Its package-present image was produced by reinstalling `rynit`, `rynit-tools`, `rynit-services`, and `rynit-gaming`, while the package-absent image was an empty sibling overlay. Because the installation changes were not symmetric, this run does not isolate the effect of `rynit-gaming`. Its timing data must not be combined with the corrected comparison in the parent directory. The current report installs only `rynit-gaming` over the shared Rynit base and verifies equal core package versions in both variants.

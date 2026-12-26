@@ -1,0 +1,10 @@
+[Unit]
+Description=Readiness and watchdog test fixture
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/lab-fixture notify
+ExecReload=/usr/bin/touch /run/rynit-cli-reload
+WatchdogSec=450ms
+TimeoutStartSec=2s
+TimeoutStopSec=2s
+TasksMax=32

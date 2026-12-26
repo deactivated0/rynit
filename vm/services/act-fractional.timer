@@ -1,0 +1,4 @@
+[Unit]
+Description=Fractional wall-clock timer activation fixture
+[Timer]
+OnCalendar=*-*-* 18:00:00.375

@@ -1,0 +1,6 @@
+[Unit]
+Description=Autofs trigger for pending-request and worker refusal test
+
+[Automount]
+Where=/run/rynit-reexec-autofs-refusal/data
+TimeoutIdleSec=8s

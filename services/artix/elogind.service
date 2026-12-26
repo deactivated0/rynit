@@ -1,0 +1,11 @@
+[Unit]
+Description=Seat and login session manager
+Requires=artix-foundation.target
+After=artix-foundation.target
+
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/rynit-service-ready elogind
+TimeoutStartSec=20s
+TimeoutStopSec=8s
+Restart=on-failure

@@ -1,0 +1,11 @@
+[Unit]
+Description=Laboratory double-forking daemon
+[Service]
+Type=forking
+ExecStart=/usr/lib/rynit/lab-fixture forking /run/rynit-forking/private/daemon.pid
+PIDFile=rynit-forking/private/daemon.pid
+User=65534
+Group=65534
+Restart=on-failure
+TimeoutStartSec=3s
+TimeoutStopSec=2s

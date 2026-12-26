@@ -1,0 +1,7 @@
+[Unit]
+Description=PathExists watch restored across PID 1 re-exec
+After=reexec-path-setup.service
+
+[Path]
+PathExists=/run/rynit-reexec-path/created
+Unit=reexec-path-exists.service

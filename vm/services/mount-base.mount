@@ -1,0 +1,7 @@
+[Unit]
+Description=Laboratory parent tmpfs
+[Mount]
+What=tmpfs
+Where=/run/rynit-mount-lab/data
+Type=tmpfs
+Options=mode=0755,size=8m,nosuid,nodev

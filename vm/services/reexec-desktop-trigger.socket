@@ -1,0 +1,6 @@
+[Unit]
+Description=Trigger a same-PID system-manager re-exec during the desktop session
+
+[Socket]
+ListenDatagram=unix:reexec-desktop-trigger
+SocketMode=0666

@@ -1,0 +1,7 @@
+[Unit]
+Description=Prepare initial path activation state for re-exec validation
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /usr/lib/rynit/guest-reexec-path-setup.sh
+Restart=no

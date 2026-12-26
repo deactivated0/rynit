@@ -1,0 +1,7 @@
+[Unit]
+Description=PathModified watch restored across PID 1 re-exec
+After=reexec-path-setup.service
+
+[Path]
+PathModified=/run/rynit-reexec-path/modified
+Unit=reexec-path-modified.service

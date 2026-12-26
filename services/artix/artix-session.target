@@ -1,0 +1,4 @@
+[Unit]
+Description=Artix system devices, message bus and login sessions ready
+Requires=elogind.service
+After=elogind.service

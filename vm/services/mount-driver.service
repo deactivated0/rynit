@@ -1,0 +1,8 @@
+[Unit]
+Description=Check native mount readiness, identity and shutdown
+Requires=local-fs.service
+[Service]
+Type=exec
+ExecStart=/usr/lib/rynit/guest-mount
+Console=yes
+TimeoutStopSec=2s

@@ -1,0 +1,9 @@
+[Unit]
+Description=Scheduler fixture disk worker b
+Requires=schedule-pressure.service
+[Service]
+Type=oneshot
+StartupClass=storage
+StartupEstimate=120ms
+ExecStart=/usr/lib/rynit/schedule-work disk b
+TimeoutStartSec=12s

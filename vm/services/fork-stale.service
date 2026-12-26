@@ -1,0 +1,4 @@
+[Service]
+Type=forking
+ExecStart=/usr/bin/true
+PIDFile=/var/run/rynit-forking/stale.pid

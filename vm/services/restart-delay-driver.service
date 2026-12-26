@@ -1,0 +1,8 @@
+[Unit]
+Description=Measure configured service restart backoff
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/rynit/guest-restart-delay-test
+TimeoutStartSec=15s
+Console=yes

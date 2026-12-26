@@ -1,0 +1,13 @@
+[Unit]
+Description=Simple Desktop Display Manager
+Requires=artix-session.target
+After=artix-session.target
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/install -d -m0755 -o sddm -g sddm /run/sddm
+ExecStart=/usr/bin/sddm
+Restart=on-failure
+TimeoutStartSec=30s
+TimeoutStopSec=10s
+TasksMax=256

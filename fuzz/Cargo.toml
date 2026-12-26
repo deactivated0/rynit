@@ -1,0 +1,57 @@
+[package]
+name = "rynit-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+rynit = { path = "../crates/rynit", features = ["fuzzing"] }
+
+[[bin]]
+name = "unit"
+path = "fuzz_targets/unit.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "ipc_request"
+path = "fuzz_targets/ipc_request.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "log_stream"
+path = "fuzz_targets/log_stream.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "reexec_manifest"
+path = "fuzz_targets/reexec_manifest.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "reexec_lifecycle"
+path = "fuzz_targets/reexec_lifecycle.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "reexec_scheduler"
+path = "fuzz_targets/reexec_scheduler.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "reexec_handoff"
+path = "fuzz_targets/reexec_handoff.rs"
+test = false
+doc = false
+
+[workspace]
+members = ["."]

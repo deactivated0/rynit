@@ -1,0 +1,9 @@
+[Unit]
+Description=Verify live and durable logging across guest boots
+Requires=default.target
+Wants=rynlogd.service
+[Service]
+Type=exec
+ExecStart=/usr/lib/rynit/guest-logging
+Console=yes
+TimeoutStopSec=2s

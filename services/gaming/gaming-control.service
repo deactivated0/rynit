@@ -1,0 +1,8 @@
+[Unit]
+Description=Rynit gaming cgroup delegation broker
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/rynit/rynit-gaming --broker
+TimeoutStopSec=8s
+Restart=on-failure

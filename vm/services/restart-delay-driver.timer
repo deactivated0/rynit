@@ -1,0 +1,6 @@
+[Unit]
+Description=Delay restart timing test until the test target is ready
+
+[Timer]
+OnActiveSec=2s
+Unit=restart-delay-driver.service

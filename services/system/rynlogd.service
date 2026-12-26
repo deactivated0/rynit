@@ -1,0 +1,10 @@
+[Unit]
+Description=Persistent Rynit log archive
+Requires=local-fs.service
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/rynlogd
+Restart=on-failure
+TimeoutStartSec=20s
+TasksMax=8

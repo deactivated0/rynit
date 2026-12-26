@@ -1,0 +1,8 @@
+[Unit]
+Description=Replay kernel subsystem events
+Requires=udevd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/udevadm trigger --action=add --type=subsystems --settle
+TimeoutStartSec=20s

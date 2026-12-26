@@ -1,0 +1,4 @@
+[Unit]
+Description=Path activation handoff validation target
+Requires=reexec-path-setup.service reexec-path-exists.path reexec-path-modified.path reexec-path-glob.path reexec-path-empty.path reexec-path-client.service
+After=reexec-path-setup.service reexec-path-exists.path reexec-path-modified.path reexec-path-glob.path reexec-path-empty.path reexec-path-client.service

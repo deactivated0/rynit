@@ -1,0 +1,4 @@
+[Unit]
+Description=SDDM desktop with PID 1 re-execution fixture
+Requires=artix-session.target display-manager-reexec-lab.service reexec-desktop-trigger.socket networkmanager.service seatd.service polkit.service
+After=artix-session.target display-manager-reexec-lab.service reexec-desktop-trigger.socket networkmanager.service seatd.service polkit.service

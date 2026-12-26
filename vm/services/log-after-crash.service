@@ -1,0 +1,5 @@
+[Unit]
+Description=Guest archive recovery test payload
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/echo rynit-after-writer-crash

@@ -1,0 +1,7 @@
+[Unit]
+Description=Laboratory nested read-only tmpfs
+[Mount]
+What=tmpfs
+Where=/run/rynit-mount-lab/data/nested
+Type=tmpfs
+Options=ro,mode=0755,size=4m,nosuid,nodev,noexec

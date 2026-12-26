@@ -1,0 +1,7 @@
+[Unit]
+Description=PathExists re-exec test trigger
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/touch /run/rynit-reexec-path/exists-fired
+Restart=no

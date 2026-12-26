@@ -1,0 +1,4 @@
+[Unit]
+Description=Last-day calendar timer activation fixture
+[Timer]
+OnCalendar=*-02-last 00:00:00

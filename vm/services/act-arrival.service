@@ -1,0 +1,5 @@
+[Unit]
+Description=Count actual watched-file arrivals
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sh -c 'echo arrival >> /run/rynit-activation/arrival'

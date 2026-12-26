@@ -1,0 +1,7 @@
+[Unit]
+Description=One-shot service activated by the persistent calendar re-exec timer
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/touch /run/rynit-reexec-calendar-fired
+Restart=no

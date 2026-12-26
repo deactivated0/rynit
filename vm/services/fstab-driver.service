@@ -1,0 +1,7 @@
+[Unit]
+Description=Inspect the generated filesystem units
+Requires=local-fs.service
+After=local-fs.service
+[Service]
+ExecStart=/usr/lib/rynit/guest-fstab
+Console=yes

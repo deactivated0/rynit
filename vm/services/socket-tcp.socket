@@ -1,0 +1,6 @@
+[Unit]
+Description=Laboratory TCP loopback listener
+Requires=loopback.service
+[Socket]
+ListenStream=127.0.0.1:49491
+Service=socket-echo.service

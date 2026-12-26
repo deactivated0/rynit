@@ -1,0 +1,6 @@
+[Unit]
+Description=Test Artix system bus and device hotplug
+
+[Service]
+ExecStart=/usr/lib/rynit/guest-artix
+Console=yes

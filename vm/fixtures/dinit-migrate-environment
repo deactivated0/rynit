@@ -1,0 +1,5 @@
+type=scripted
+command=/usr/lib/rynit/guest-dinit-migration-environment-probe
+working-dir=../../etc/rynit-dinit-env
+run-as=root
+env-file=../../etc/rynit-dinit-env/daemon.env

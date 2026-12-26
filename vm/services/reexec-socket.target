@@ -1,0 +1,4 @@
+[Unit]
+Description=Socket listener PID 1 re-exec validation target
+Requires=reexec-socket.socket reexec-socket-accept.socket reexec-socket-datagram.socket reexec-socket-client.service
+After=reexec-socket.socket reexec-socket-accept.socket reexec-socket-datagram.socket reexec-socket-client.service

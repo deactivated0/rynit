@@ -1,0 +1,6 @@
+[Unit]
+Description=Exercise the forking launcher and daemon lifecycle
+[Service]
+Type=exec
+ExecStart=/usr/lib/rynit/guest-forking
+Console=yes

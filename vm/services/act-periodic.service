@@ -1,0 +1,5 @@
+[Unit]
+Description=Count timed oneshot invocations
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sh -c 'echo tick >> /run/rynit-activation/periodic'

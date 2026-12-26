@@ -1,0 +1,8 @@
+[Unit]
+Description=On-demand Rynit gaming cgroup authorization socket
+
+[Socket]
+ListenStream=unix:gaming-control
+SocketMode=0666
+Backlog=32
+Service=gaming-control.service

@@ -1,0 +1,9 @@
+[Unit]
+Description=Serial console login on ttyS0
+Requires=local-fs.service hostname.service
+[Service]
+Type=exec
+ExecStart=/usr/bin/agetty --keep-baud 115200 ttyS0 vt220
+Console=yes
+NoNewPrivileges=no
+Restart=always

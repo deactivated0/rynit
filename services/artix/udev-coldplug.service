@@ -1,0 +1,8 @@
+[Unit]
+Description=Replay kernel device events
+Requires=udev-subsystems.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/udevadm trigger --action=add --type=devices --prioritized-subsystem=block,net --settle
+TimeoutStartSec=30s

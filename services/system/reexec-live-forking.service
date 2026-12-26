@@ -1,0 +1,10 @@
+[Unit]
+Description=Forking daemon for PID 1 re-execution validation
+
+[Service]
+Type=forking
+ExecStart=/usr/lib/rynit/lab-fixture forking /run/rynit-reexec-forking.pid alone
+PIDFile=/run/rynit-reexec-forking.pid
+Restart=no
+TimeoutStartSec=3s
+TimeoutStopSec=2s

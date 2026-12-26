@@ -1,0 +1,10 @@
+[Unit]
+Description=Provision and verify the SDDM test session
+Requires=artix-session.target
+After=artix-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/rynit/guest-display-manager
+Console=yes
+TimeoutStartSec=100s

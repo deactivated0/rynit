@@ -1,0 +1,8 @@
+[Unit]
+Description=Wait for an active NetworkManager connection
+Requires=networkmanager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/nm-online --quiet --timeout=25
+TimeoutStartSec=30s

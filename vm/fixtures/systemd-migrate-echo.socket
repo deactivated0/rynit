@@ -1,0 +1,9 @@
+[Unit]
+Description=Systemd migrated per-connection stream socket
+
+[Socket]
+ListenStream=unix:systemd-migrate-echo
+Accept=yes
+Service=echo.service
+SocketMode=0600
+Backlog=8

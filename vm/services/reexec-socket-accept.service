@@ -1,0 +1,9 @@
+[Unit]
+Description=Hold and verify a queued accepted stream
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/rynit/lab-fixture socket-accept-queue-serve
+User=65534
+Group=65534
+TimeoutStopSec=1s

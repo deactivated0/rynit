@@ -1,0 +1,6 @@
+[Unit]
+Description=Persistent hourly timer activation fixture
+[Timer]
+OnCalendar=hourly
+OnCalendar=daily
+Persistent=yes

@@ -1,0 +1,8 @@
+[Unit]
+Description=Report complete storage admission workload and power off
+Requires=storage-work.target
+[Service]
+Type=exec
+ExecStart=/usr/lib/rynit/guest-schedule storage-lab.target
+Console=yes
+TimeoutStopSec=2s

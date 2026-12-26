@@ -1,0 +1,5 @@
+[Unit]
+Description=Bounded poweroff for persistent desktop scheduler measurements
+
+[Timer]
+OnActiveSec=60s

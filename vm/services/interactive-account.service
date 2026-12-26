@@ -1,0 +1,9 @@
+[Unit]
+Description=Prepare the disposable serial login test account
+Requires=local-fs.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/rynit/guest-interactive-account
+TimeoutStartSec=15s
+Console=yes

@@ -1,0 +1,4 @@
+[Unit]
+Description=Persistent calendar timer handoff validation target
+Requires=reexec-live.service reexec-live-calendar.timer reexec-calendar-client.service
+After=reexec-live.service reexec-live-calendar.timer reexec-calendar-client.service

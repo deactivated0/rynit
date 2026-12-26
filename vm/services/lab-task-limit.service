@@ -1,0 +1,8 @@
+[Unit]
+Description=Exercise cgroup task-limit containment
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/lab-fixture task-limit
+TasksMax=8
+TimeoutStartSec=5s
+TimeoutStopSec=2s

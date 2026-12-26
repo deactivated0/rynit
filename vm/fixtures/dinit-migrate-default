@@ -1,0 +1,2 @@
+type=process
+command=/usr/lib/rynit/guest-dinit-migration-fail-default

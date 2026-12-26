@@ -1,0 +1,3 @@
+[Unit]
+Description=Verify Artix login sessions
+Requires=session-driver.service

@@ -1,0 +1,8 @@
+[Unit]
+Description=PipeWire media service
+
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/rynit-service-ready pipewire
+TimeoutStartSec=12s
+TimeoutStopSec=8s

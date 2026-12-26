@@ -1,0 +1,8 @@
+[Unit]
+Description=Save scheduling observations and power off the study guest
+Requires=schedule-work.target
+[Service]
+Type=exec
+ExecStart=/usr/lib/rynit/guest-schedule
+Console=yes
+TimeoutStopSec=2s

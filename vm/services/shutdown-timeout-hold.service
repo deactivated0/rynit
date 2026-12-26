@@ -1,0 +1,7 @@
+[Unit]
+Description=Hold shutdown open until PID 1 reaches the global timeout
+
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/lab-fixture shutdown-timeout-hold
+TimeoutStopSec=90s

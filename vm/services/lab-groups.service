@@ -1,0 +1,10 @@
+[Unit]
+Description=Exercise service supplementary groups
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/lab-fixture supplementary-groups
+User=65534
+Group=65534
+SupplementaryGroups=23456 12345
+TimeoutStartSec=5s
+TimeoutStopSec=2s

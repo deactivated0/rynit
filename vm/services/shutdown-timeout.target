@@ -1,0 +1,4 @@
+[Unit]
+Description=Exercise PID 1 global shutdown timeout and forced fallback
+Requires=shutdown-timeout-hold.service shutdown-timeout-trigger.service
+After=shutdown-timeout-hold.service shutdown-timeout-trigger.service

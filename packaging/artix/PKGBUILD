@@ -1,0 +1,79 @@
+pkgbase=rynit
+pkgname=(rynit rynit-tools rynit-services)
+pkgver=1.0.0
+pkgrel=1
+arch=(x86_64)
+license=(MIT)
+makedepends=(cargo binutils gcc)
+options=(!debug)
+
+export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=${CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER:-/usr/bin/cc}
+cargo_target_dir="${CARGO_TARGET_DIR:-$srcdir/target}"
+
+# Run from a copy of the source tree with this file at the top level.
+build() {
+  cd "$startdir"
+  local cargo_features=()
+  if [[ -f "$startdir/with-vm-reexec-test" ]]; then
+    cargo_features+=(--features vm-reexec-test)
+  fi
+  RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C linker-features=-lld -C link-arg=-B/usr/bin -C link-arg=-fuse-ld=bfd" \
+    cargo build --release --locked --bins "${cargo_features[@]}" --target-dir "$cargo_target_dir"
+}
+
+check() {
+  cd "$startdir"
+  local cargo_features=()
+  if [[ -f "$startdir/with-vm-reexec-test" ]]; then
+    cargo_features+=(--features vm-reexec-test)
+  fi
+  CARGO_PROFILE_TEST_DEBUG=1 \
+    RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C link-arg=-B/usr/bin -C link-arg=-fuse-ld=bfd" \
+    cargo test --locked "${cargo_features[@]}" --target-dir "$cargo_target_dir" -- --test-threads=1
+  bash tests/shell-completions.sh
+}
+
+package_rynit() {
+  pkgdesc='Independent event-driven Linux init and service supervisor'
+  depends=(glibc)
+  optdepends=(
+    'cryptsetup: unlocks key-file LUKS volumes'
+    'util-linux: provides fsck for native fstab pass numbers'
+    'e2fsprogs: checks ext2/3/4 filesystems from fstab pass numbers'
+    'dosfstools: checks FAT filesystems from fstab pass numbers'
+    'exfatprogs: checks exFAT filesystems from fstab pass numbers'
+    'f2fs-tools: checks F2FS filesystems from fstab pass numbers'
+  )
+  install -Dm755 "$cargo_target_dir/release/rynit" "$pkgdir/usr/bin/rynit"
+  install -Dm755 "$cargo_target_dir/release/rynit-hostname" "$pkgdir/usr/lib/rynit/rynit-hostname"
+  install -Dm755 "$cargo_target_dir/release/rynit-mount" "$pkgdir/usr/lib/rynit/rynit-mount"
+  install -Dm755 "$cargo_target_dir/release/rynit-fsck" "$pkgdir/usr/lib/rynit/rynit-fsck"
+  install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/rynit/LICENSE"
+}
+
+package_rynit-tools() {
+  pkgdesc='Service, log and performance tools for Rynit'
+  depends=(rynit glibc)
+  for binary in rynctl rynlog rynlogd rynalyze; do
+    install -Dm755 "$cargo_target_dir/release/$binary" "$pkgdir/usr/bin/$binary"
+  done
+  install -Dm644 "$startdir/packaging/artix/rynctl.bash" "$pkgdir/usr/share/bash-completion/completions/rynctl"
+  install -Dm644 "$startdir/packaging/artix/_rynctl" "$pkgdir/usr/share/zsh/site-functions/_rynctl"
+  install -Dm644 "$startdir/packaging/artix/rynctl.fish" "$pkgdir/usr/share/fish/vendor_completions.d/rynctl.fish"
+  install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/rynit-tools/LICENSE"
+}
+
+package_rynit-services() {
+  pkgdesc='Minimal local system service definitions for Rynit'
+  depends=(rynit iproute2 util-linux)
+  install -d "$pkgdir/usr/lib/rynit/system"
+  for service in "$startdir/services/system/"*; do
+    case "${service##*/}" in
+      reexec-empty.target|reexec-live.target|reexec-live.service|reexec-multi.target|reexec-live-simple.service|reexec-notify.target|reexec-live-notify.service)
+        [[ -f "$startdir/with-vm-reexec-test" ]] || continue
+        ;;
+    esac
+    install -Dm644 "$service" "$pkgdir/usr/lib/rynit/system/${service##*/}"
+  done
+  install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/rynit-services/LICENSE"
+}

@@ -1,0 +1,8 @@
+[Unit]
+Description=Optional compressed RAM swap
+Requires=zram-module.service
+
+[Swap]
+What=/dev/zram0
+Priority=100
+ZramSize=256M

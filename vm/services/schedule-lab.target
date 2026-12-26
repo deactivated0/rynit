@@ -1,0 +1,3 @@
+[Unit]
+Description=Measured boot with the laboratory scheduling workload
+Requires=schedule-work.target schedule-report.service

@@ -1,0 +1,8 @@
+[Unit]
+Description=Shut down a completed persistent desktop scheduler measurement
+After=interactive-lab.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/rynctl poweroff
+TimeoutStartSec=10s

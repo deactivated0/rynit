@@ -1,0 +1,6 @@
+[Unit]
+Description=Dependency failure test fixture
+Requires=lab-timeout.service
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/rynit/lab-fixture fail-if-run

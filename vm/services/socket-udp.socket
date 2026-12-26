@@ -1,0 +1,6 @@
+[Unit]
+Description=Laboratory UDP loopback listener
+Requires=loopback.service
+[Socket]
+ListenDatagram=127.0.0.1:49491
+Service=socket-echo.service

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="233" viewBox="0 0 1120 233" role="img" aria-label="Rynit service startup timeline">
+<rect width="100%" height="100%" fill="#f8fafc"/><g font-family="monospace" font-size="13" fill="#132039"><text x="14" y="22">Rynit service startup · 0–33 ms from manager entry</text>
+<text x="14" y="46">hostname.service</text><rect x="794" y="35" width="48" height="12" rx="3" fill="#246cde"><title>hostname.service 21–23 ms</title></rect>
+<text x="14" y="71">local-fs.service</text><rect x="794" y="60" width="145" height="12" rx="3" fill="#246cde"><title>local-fs.service 21–27 ms</title></rect>
+<text x="14" y="96">loopback.service</text><rect x="818" y="85" width="121" height="12" rx="3" fill="#246cde"><title>loopback.service 22–27 ms</title></rect>
+<text x="14" y="121">serial-getty.service</text><rect x="963" y="110" width="48" height="12" rx="3" fill="#246cde"><title>serial-getty.service 28–30 ms</title></rect>
+<text x="14" y="146">default.target</text><rect x="1036" y="135" width="2" height="12" rx="3" fill="#246cde"><title>default.target 31–31 ms</title></rect>
+<text x="14" y="171">smoke-driver.service</text><rect x="1036" y="160" width="24" height="12" rx="3" fill="#246cde"><title>smoke-driver.service 31–32 ms</title></rect>
+<text x="14" y="196">smoke.target</text><rect x="1085" y="185" width="2" height="12" rx="3" fill="#246cde"><title>smoke.target 33–33 ms</title></rect>
+</g></svg>

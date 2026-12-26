@@ -1,0 +1,6 @@
+[Unit]
+Description=Authenticated rescue console
+[Service]
+Type=simple
+Console=yes
+ExecStart=/usr/bin/agetty --noclear - linux

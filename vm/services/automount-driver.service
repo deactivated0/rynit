@@ -1,0 +1,7 @@
+[Unit]
+Description=Exercise the autofs trigger, idle expiry and recovery
+Wants=auto-data.automount auto-retry.automount
+[Service]
+Type=exec
+ExecStart=/usr/lib/rynit/guest-automount
+Console=yes

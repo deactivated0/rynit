@@ -1,0 +1,6 @@
+[Unit]
+Description=Watchdog failure propagation fixture
+Requires=lab-watchdog.service
+[Service]
+Type=exec
+ExecStart=/usr/bin/sleep 30

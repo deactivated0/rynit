@@ -1,0 +1,7 @@
+[Unit]
+Description=Restart storm test fixture
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/rynit/lab-fixture fail
+Restart=on-failure
+TimeoutStartSec=2s

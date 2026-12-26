@@ -1,0 +1,8 @@
+[Unit]
+Description=Laboratory process with a mount-backed working directory
+Requires=mount-nested.mount
+[Service]
+Type=exec
+ExecStart=/usr/lib/rynit/lab-fixture idle
+WorkingDirectory=/run/rynit-mount-lab/data/nested
+TimeoutStopSec=1s

@@ -1,0 +1,6 @@
+[Unit]
+Description=Test the login bus and a PAM session
+
+[Service]
+ExecStart=/usr/lib/rynit/guest-session
+Console=yes

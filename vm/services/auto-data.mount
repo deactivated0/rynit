@@ -1,0 +1,6 @@
+[Unit]
+Description=Read-only data for an on-demand consumer
+[Mount]
+Where=/run/rynit-automount/data
+What=/run/rynit-automount/source
+Options=bind,ro,nodev,nosuid

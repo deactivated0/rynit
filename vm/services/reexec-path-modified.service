@@ -1,0 +1,7 @@
+[Unit]
+Description=PathModified re-exec test trigger
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/touch /run/rynit-reexec-path/modified-fired
+Restart=no

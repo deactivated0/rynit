@@ -1,0 +1,8 @@
+[Unit]
+Description=Activate the polkit authority on the system bus
+Requires=dbus.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/dbus-send --system --print-reply --reply-timeout=12000 --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.StartServiceByName string:org.freedesktop.PolicyKit1 uint32:0
+TimeoutStartSec=15s

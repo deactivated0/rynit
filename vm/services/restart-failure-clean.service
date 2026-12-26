@@ -1,0 +1,4 @@
+[Service]
+Type=exec
+ExecStart=/usr/bin/sleep 0.05
+Restart=on-failure

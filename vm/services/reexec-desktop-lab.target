@@ -1,0 +1,4 @@
+[Unit]
+Description=Headless Artix desktop with PID 1 re-execution fixture
+Requires=interactive-lab.target reexec-desktop-trigger.socket networkmanager.service seatd.service polkit.service
+After=interactive-lab.target reexec-desktop-trigger.socket networkmanager.service seatd.service polkit.service

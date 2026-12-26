@@ -1,0 +1,8 @@
+[Unit]
+Description=Confirm WirePlumber registration on the PipeWire core
+Requires=wireplumber.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/rynit/rynit-service-ready wireplumber
+TimeoutStartSec=12s

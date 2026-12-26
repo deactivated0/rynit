@@ -1,0 +1,4 @@
+[Unit]
+Description=Two-service target for PID 1 re-execution validation
+Requires=reexec-live.service reexec-live-simple.service
+After=reexec-live.service reexec-live-simple.service

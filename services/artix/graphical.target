@@ -1,0 +1,4 @@
+[Unit]
+Description=Artix graphical login and desktop services
+Requires=artix-session.target sddm.service
+After=artix-session.target sddm.service

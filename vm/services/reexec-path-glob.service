@@ -1,0 +1,7 @@
+[Unit]
+Description=PathExistsGlob re-exec test trigger
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/touch /run/rynit-reexec-path/glob-fired
+Restart=no

@@ -1,0 +1,10 @@
+[Unit]
+Description=NetworkManager
+Requires=local-fs.service devices.target dbus.service
+After=local-fs.service devices.target dbus.service
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/NetworkManager --no-daemon
+Restart=on-failure
+TimeoutStopSec=10s

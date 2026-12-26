@@ -1,0 +1,4 @@
+[Unit]
+Description=Artix local system, system message bus and initial devices ready
+Requires=default.target devices.target tmpfiles-setup.service dbus.service
+After=default.target devices.target tmpfiles-setup.service dbus.service

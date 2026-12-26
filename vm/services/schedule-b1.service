@@ -1,0 +1,7 @@
+[Unit]
+Description=Laboratory scheduler workload stage b1
+Requires=schedule-pressure.service
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/rynit/schedule-work cpu 22000000
+TimeoutStartSec=12s

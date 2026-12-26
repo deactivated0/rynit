@@ -1,0 +1,6 @@
+[Unit]
+Description=Listener retained across PID 1 re-exec
+
+[Socket]
+ListenStream=unix:reexec-handoff
+SocketMode=0666

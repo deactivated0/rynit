@@ -1,0 +1,10 @@
+[Unit]
+Description=Quickshell Wayland shell
+Requires=labwc.service
+After=labwc.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/qs
+Restart=on-failure
+TimeoutStopSec=8s

@@ -1,0 +1,8 @@
+[Unit]
+Description=Verify an active mount survives PID 1 re-exec
+After=reexec-data.mount
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/bash /usr/lib/rynit/guest-reexec-mount.sh
+Restart=no

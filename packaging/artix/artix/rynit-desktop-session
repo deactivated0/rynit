@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+if (( EUID == 0 )); then
+    echo "rynit-desktop-session: run from an authenticated user session" >&2
+    exit 1
+fi
+
+runtime=${XDG_RUNTIME_DIR:?elogind must provide XDG_RUNTIME_DIR}
+[[ -n ${XDG_SESSION_ID:-} ]] || {
+    echo "rynit-desktop-session: no active elogind session" >&2
+    exit 1
+}
+[[ -d $runtime && ! -L $runtime && $(stat -c '%u:%a' -- "$runtime") == "$EUID:700" ]] || {
+    echo "rynit-desktop-session: XDG_RUNTIME_DIR must be private and owned by this user" >&2
+    exit 1
+}
+
+target=${1:-labwc-session.target}
+if (( $# == 0 )) && [[ -x /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 ]]; then
+    target=labwc-desktop.target
+fi
+[[ $target =~ ^[[:alnum:]_.@:-]+\.target$ ]] || {
+    echo "rynit-desktop-session: invalid target name" >&2
+    exit 2
+}
+
+config_home=${XDG_CONFIG_HOME:-${HOME:?HOME is required}/.config}
+[[ $config_home == /* ]] || {
+    echo "rynit-desktop-session: XDG_CONFIG_HOME must be absolute" >&2
+    exit 1
+}
+config=$config_home/rynit/user
+if [[ ! -d $config ]]; then
+    install -d -m700 -- "$config"
+fi
+[[ -d $config && ! -L $config && $(stat -c '%u' -- "$config") == "$EUID" ]] || {
+    echo "rynit-desktop-session: unsafe user unit directory" >&2
+    exit 1
+}
+
+shopt -s nullglob
+units=(/usr/share/rynit/user/*.service /usr/share/rynit/user/*.target)
+(( ${#units[@]} > 0 )) || {
+    echo "rynit-desktop-session: no packaged desktop units found" >&2
+    exit 1
+}
+for unit in "${units[@]}"; do
+    name=${unit##*/}
+    if [[ ! -e $config/$name ]]; then
+        install -m600 -- "$unit" "$config/$name"
+    fi
+done
+
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=labwc
+export XDG_SESSION_DESKTOP=labwc
+
+manager_args=(--user --target "$target")
+case ${RYNIT_USER_SCHEDULE:-static} in
+    static) ;;
+    adaptive) manager_args+=(--schedule adaptive) ;;
+    *) echo 'rynit-desktop-session: RYNIT_USER_SCHEDULE must be static or adaptive' >&2; exit 2 ;;
+esac
+case ${RYNIT_USER_LEARN:-0} in
+    0) ;;
+    1) manager_args+=(--learn) ;;
+    *) echo 'rynit-desktop-session: RYNIT_USER_LEARN must be 0 or 1' >&2; exit 2 ;;
+esac
+
+if [[ -n ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
+    exec /usr/bin/rynit "${manager_args[@]}"
+else
+    exec /usr/bin/dbus-run-session -- /usr/bin/rynit "${manager_args[@]}"
+fi

@@ -1,0 +1,18 @@
+# graph
+daemon.service
+[Service]
+Type=forking
+ExecStart=/usr/bin/legacy-daemon
+PIDFile=/run/legacy-daemon/server.pid
+Restart=on-failure
+---
+daemon.socket
+[Socket]
+ListenStream=unix:legacy-daemon.sock
+---
+consumer.service
+[Unit]
+Requires=daemon.service
+[Service]
+Type=exec
+ExecStart=/usr/bin/client

@@ -1,0 +1,13 @@
+[Unit]
+Description=Exercise cgroup resource controls
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/lab-fixture memory-pressure
+CPUWeight=250
+IOWeight=300
+MemoryMax=48M
+MemoryHigh=64M
+MemoryLow=4M
+MemorySwapMax=0
+TimeoutStartSec=5s
+TimeoutStopSec=2s

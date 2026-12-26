@@ -1,0 +1,722 @@
+//! Disk access belongs to rynlog and rynlogd. The supervisor only serves its ring.
+use crate::log_protocol::{Batch, Cursor, Entry, MAX_RECORD_BYTES};
+use rustix::fs::{self as linux_fs, FlockOperation};
+use rustix::process::geteuid;
+use std::fs::{self, DirBuilder, File, OpenOptions};
+use std::io::{self, BufRead, BufReader, BufWriter, Read, Seek, Write};
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
+use std::path::{Path, PathBuf};
+
+pub const DEFAULT_SEGMENT: u64 = 2 * 1024 * 1024;
+pub const DEFAULT_MAX: u64 = 64 * 1024 * 1024;
+const MAX_SEGMENT: u64 = 16 * 1024 * 1024;
+const MAX_FILES: usize = 128;
+const HEADER: &str = "RYNIT-LOG-1";
+
+pub fn path(user: bool) -> io::Result<PathBuf> {
+    if user {
+        let state = std::env::var_os("XDG_STATE_HOME")
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+            .or_else(|| std::env::var_os("HOME").map(|home| Path::new(&home).join(".local/state")))
+            .ok_or_else(|| io::Error::other("XDG_STATE_HOME or HOME is required"))?;
+        Ok(state.join("rynit/log"))
+    } else {
+        Ok("/var/lib/rynit/log".into())
+    }
+}
+
+pub fn boot_id() -> io::Result<String> {
+    let mut value = fs::read_to_string("/proc/sys/kernel/random/boot_id")?;
+    value.truncate(value.trim_end().len());
+    if !valid_boot(&value) {
+        return Err(io::Error::other("invalid kernel boot ID"));
+    }
+    Ok(value)
+}
+
+fn valid_boot(id: &str) -> bool {
+    id.len() == 36
+        && id.bytes().enumerate().all(|(i, c)| {
+            if matches!(i, 8 | 13 | 18 | 23) {
+                c == b'-'
+            } else {
+                c.is_ascii_hexdigit()
+            }
+        })
+}
+
+pub fn size(value: &str) -> io::Result<u64> {
+    let (number, multiplier) = match value.as_bytes().last() {
+        Some(b'K' | b'k') => (&value[..value.len() - 1], 1024),
+        Some(b'M' | b'm') => (&value[..value.len() - 1], 1024 * 1024),
+        Some(b'G' | b'g') => (&value[..value.len() - 1], 1024 * 1024 * 1024),
+        _ => (value, 1),
+    };
+    number
+        .parse::<u64>()
+        .ok()
+        .and_then(|n| n.checked_mul(multiplier))
+        .filter(|&n| n > 0)
+        .ok_or_else(|| {
+            io::Error::other("expected a positive byte size with optional K, M or G suffix")
+        })
+}
+
+fn private_dir(path: &Path) -> io::Result<()> {
+    let attr = fs::symlink_metadata(path)?;
+    if !attr.is_dir() || attr.uid() != geteuid().as_raw() || attr.mode() & 0o022 != 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            format!("unsafe log directory {}", path.display()),
+        ));
+    }
+    Ok(())
+}
+
+fn create_dir(path: &Path) -> io::Result<()> {
+    match DirBuilder::new().mode(0o700).create(path) {
+        Ok(()) => {}
+        Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {}
+        Err(err) => return Err(err),
+    }
+    private_dir(path)
+}
+
+fn open_file(path: &Path, write: bool, create_new: bool) -> io::Result<File> {
+    let file = OpenOptions::new()
+        .read(true)
+        .write(write)
+        .create_new(create_new)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)?;
+    let attr = file.metadata()?;
+    if !attr.is_file()
+        || attr.nlink() != 1
+        || attr.uid() != geteuid().as_raw()
+        || attr.mode() & 0o077 != 0
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            format!("unsafe log file {}", path.display()),
+        ));
+    }
+    Ok(file)
+}
+
+fn lock(dir: &Path, name: &str, operation: FlockOperation) -> io::Result<File> {
+    let path = dir.join(name);
+    let file = match open_file(&path, true, true) {
+        Ok(file) => file,
+        Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {
+            open_file(&path, operation != FlockOperation::LockShared, false)?
+        }
+        Err(err) => return Err(err),
+    };
+    linux_fs::flock(&file, operation)?;
+    Ok(file)
+}
+
+struct Segment {
+    id: u64,
+    active: bool,
+    path: PathBuf,
+    bytes: u64,
+}
+
+fn segments(dir: &Path) -> io::Result<Vec<Segment>> {
+    let mut segments = Vec::new();
+    for (index, entry) in fs::read_dir(dir)?.enumerate() {
+        if index >= MAX_FILES * 4 {
+            return Err(io::Error::other("too many log directory entries"));
+        }
+        let path = entry?.path();
+        let Some((id, kind)) = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .and_then(|s| s.split_once('.'))
+        else {
+            continue;
+        };
+        let active = match kind {
+            "open" => true,
+            "rlog" => false,
+            _ => continue,
+        };
+        if id.len() != 20 || !id.bytes().all(|c| c.is_ascii_digit()) {
+            continue;
+        }
+        let id = id.parse().map_err(io::Error::other)?;
+        let attr = fs::symlink_metadata(&path)?;
+        if !attr.is_file()
+            || attr.nlink() != 1
+            || attr.uid() != geteuid().as_raw()
+            || attr.mode() & 0o077 != 0
+        {
+            return Err(io::Error::other(format!(
+                "unsafe log segment {}",
+                path.display()
+            )));
+        }
+        segments.push(Segment {
+            id,
+            active,
+            path,
+            bytes: attr.len(),
+        });
+    }
+    segments.sort_unstable_by_key(|file| file.id);
+    if segments.windows(2).any(|pair| pair[0].id == pair[1].id) {
+        return Err(io::Error::other("duplicate archive segment number"));
+    }
+    Ok(segments)
+}
+
+fn rooted(dir: &Path) -> io::Result<bool> {
+    let Some(parent) = dir.parent() else {
+        return Err(io::Error::other("missing log parent directory"));
+    };
+    match private_dir(parent).and_then(|()| private_dir(dir)) {
+        Ok(()) => Ok(true),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(err) => Err(err),
+    }
+}
+
+pub struct Reader {
+    pub boot: String,
+    pub epoch: u64,
+    input: BufReader<File>,
+    left: u64,
+    last: u64,
+    path: PathBuf,
+}
+
+impl Reader {
+    fn open(segment: &Segment) -> io::Result<Self> {
+        let file = open_file(&segment.path, false, false)?;
+        if segment.bytes > MAX_SEGMENT {
+            return Err(io::Error::other("log segment exceeds size limit"));
+        }
+        let mut input = BufReader::new(file);
+        let mut header = String::new();
+        let len = (&mut input)
+            .take(segment.bytes.min(128))
+            .read_line(&mut header)? as u64;
+        if len < segment.bytes.min(128) && !header.ends_with('\n') {
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "log segment shortened during header read",
+            ));
+        }
+        let header = header
+            .strip_suffix('\n')
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "incomplete log header"))?;
+        let mut fields = header.split('\t');
+        let (Some(HEADER), Some(boot), Some(epoch), None) =
+            (fields.next(), fields.next(), fields.next(), fields.next())
+        else {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid log segment header",
+            ));
+        };
+        let epoch = epoch
+            .parse::<u64>()
+            .ok()
+            .filter(|&epoch| epoch > 0)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid log epoch"))?;
+        if !valid_boot(boot) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid archive boot ID",
+            ));
+        }
+        Ok(Self {
+            boot: boot.into(),
+            epoch,
+            input,
+            left: segment.bytes.saturating_sub(len),
+            last: 0,
+            path: segment.path.clone(),
+        })
+    }
+
+    pub fn next<'a>(&mut self, line: &'a mut String) -> io::Result<Option<Entry<'a>>> {
+        if self.left == 0 {
+            return Ok(None);
+        }
+        line.clear();
+        let len = (&mut self.input)
+            .take(self.left.min(MAX_RECORD_BYTES as u64))
+            .read_line(line)? as u64;
+        if len < self.left.min(MAX_RECORD_BYTES as u64) && !line.ends_with('\n') {
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "log segment shortened during read",
+            ));
+        }
+        self.left -= len;
+        let record = line.strip_suffix('\n').ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("incomplete log record in {}", self.path.display()),
+            )
+        })?;
+        let entry = Entry::parse(record)?;
+        if entry.seq <= self.last {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "archive records are out of order",
+            ));
+        }
+        self.last = entry.seq;
+        Ok(Some(entry))
+    }
+}
+
+pub fn snapshot(dir: &Path) -> io::Result<Vec<Reader>> {
+    if !rooted(dir)? {
+        return Ok(Vec::new());
+    }
+    let _lock = lock(dir, "archive.lock", FlockOperation::LockShared)?;
+    let mut readers = Vec::new();
+    for segment in segments(dir)? {
+        match Reader::open(&segment) {
+            Ok(reader) => readers.push(reader),
+            Err(err) => eprintln!("rynlog: skipping {}: {err}", segment.path.display()),
+        }
+    }
+    Ok(readers)
+}
+
+pub fn disk_usage(dir: &Path) -> io::Result<u64> {
+    if !rooted(dir)? {
+        return Ok(0);
+    }
+    let _lock = lock(dir, "archive.lock", FlockOperation::LockShared)?;
+    Ok(segments(dir)?.iter().map(|file| file.bytes).sum())
+}
+
+pub fn vacuum(dir: &Path, limit: u64) -> io::Result<(u64, u64)> {
+    if !rooted(dir)? {
+        return Ok((0, 0));
+    }
+    let _lock = lock(dir, "archive.lock", FlockOperation::LockExclusive)?;
+    prune(dir, limit)
+}
+
+fn prune(dir: &Path, limit: u64) -> io::Result<(u64, u64)> {
+    let files = segments(dir)?;
+    let mut count = files.len();
+    let mut total: u64 = files.iter().map(|file| file.bytes).sum();
+    let before = total;
+    for file in files.iter().filter(|file| !file.active) {
+        if total <= limit && count <= MAX_FILES {
+            break;
+        }
+        fs::remove_file(&file.path)?;
+        total -= file.bytes;
+        count -= 1;
+    }
+    if count != files.len() {
+        File::open(dir)?.sync_all()?;
+    }
+    Ok((before - total, total))
+}
+
+struct OpenSegment {
+    id: u64,
+    bytes: u64,
+    file: BufWriter<File>,
+}
+
+pub struct Writer {
+    dir: PathBuf,
+    boot: String,
+    pub cursor: Cursor,
+    segment_limit: u64,
+    archive_limit: u64,
+    sync: bool,
+    next_segment: u64,
+    active: Option<OpenSegment>,
+    _writer_lock: File,
+}
+
+impl Writer {
+    pub fn open(
+        dir: PathBuf,
+        boot: String,
+        segment_limit: u64,
+        archive_limit: u64,
+        sync: bool,
+    ) -> io::Result<Self> {
+        if !(4096..=MAX_SEGMENT).contains(&segment_limit)
+            || archive_limit < segment_limit
+            || !valid_boot(&boot)
+        {
+            return Err(io::Error::other(
+                "segment size must be 4K to 16M, with archive size at least one segment",
+            ));
+        }
+        let parent = dir
+            .parent()
+            .and_then(Path::parent)
+            .ok_or_else(|| io::Error::other("missing archive directory"))?;
+        DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(parent)?;
+        create_dir(
+            dir.parent()
+                .ok_or_else(|| io::Error::other("missing log parent"))?,
+        )?;
+        create_dir(&dir)?;
+        let writer_lock = lock(
+            &dir,
+            "writer.lock",
+            FlockOperation::NonBlockingLockExclusive,
+        )?;
+        let _lock = lock(&dir, "archive.lock", FlockOperation::LockExclusive)?;
+        let files = segments(&dir)?;
+        let last_id = files.last().map_or(0, |segment| segment.id);
+        let mut cursor = Cursor::default();
+        for file in files.iter().rev() {
+            // Normal recovery scans the last segment only. Older segments are
+            // inspected only if the newest has no usable sequence.
+            if !file.active && cursor.epoch != 0 {
+                continue;
+            }
+            let repaired = recover(&dir, file, &boot)?;
+            if let Some((id, resume)) = repaired
+                && id == boot
+                && cursor.epoch == 0
+            {
+                cursor = resume;
+            }
+        }
+        prune(&dir, archive_limit)?;
+        let next_segment = last_id
+            .checked_add(1)
+            .ok_or_else(|| io::Error::other("archive sequence exhausted"))?;
+        Ok(Self {
+            dir,
+            boot,
+            cursor,
+            segment_limit,
+            archive_limit,
+            sync,
+            next_segment,
+            active: None,
+            _writer_lock: writer_lock,
+        })
+    }
+
+    pub fn append(&mut self, batch: Batch<'_>) -> io::Result<()> {
+        if batch.records.is_empty() && self.active.is_none() {
+            self.cursor = Cursor {
+                epoch: batch.epoch,
+                seq: batch.available,
+            };
+            return Ok(());
+        }
+        let _lock = lock(&self.dir, "archive.lock", FlockOperation::LockExclusive)?;
+        let mut rotated = false;
+        if self.cursor.epoch != batch.epoch {
+            self.seal()?;
+            self.cursor = Cursor {
+                epoch: batch.epoch,
+                seq: 0,
+            };
+            rotated = true;
+        }
+        if batch.records.is_empty() {
+            return Ok(());
+        }
+        for line in batch.records.split_inclusive('\n') {
+            if self
+                .active
+                .as_ref()
+                .is_some_and(|file| file.bytes + line.len() as u64 > self.segment_limit)
+            {
+                self.seal()?;
+                rotated = true;
+            }
+            if self.active.is_none() {
+                rotated = true;
+                let id = self.next_segment;
+                self.next_segment = id
+                    .checked_add(1)
+                    .ok_or_else(|| io::Error::other("archive sequence exhausted"))?;
+                let mut file =
+                    BufWriter::new(open_file(&segment_path(&self.dir, id, true), true, true)?);
+                let header = format!("{HEADER}\t{}\t{}\n", self.boot, batch.epoch);
+                file.write_all(header.as_bytes())?;
+                self.active = Some(OpenSegment {
+                    id,
+                    bytes: header.len() as u64,
+                    file,
+                });
+            }
+            let file = self
+                .active
+                .as_mut()
+                .ok_or_else(|| io::Error::other("missing active log segment"))?;
+            file.file.write_all(line.as_bytes())?;
+            file.bytes += line.len() as u64;
+            self.cursor.seq = Entry::parse(line.trim_end_matches('\n'))?.seq;
+        }
+        if let Some(active) = &mut self.active {
+            active.file.flush()?;
+            if self.sync {
+                active.file.get_ref().sync_data()?;
+                if rotated {
+                    File::open(&self.dir)?.sync_all()?;
+                }
+            }
+        }
+        // Account for the whole possible active segment. This keeps the byte
+        // cap true without scanning the archive on every received batch.
+        if rotated {
+            prune(
+                &self.dir,
+                self.archive_limit
+                    .saturating_sub(self.segment_limit)
+                    .saturating_add(self.active.as_ref().map_or(0, |file| file.bytes)),
+            )?;
+        }
+        Ok(())
+    }
+
+    pub fn finish(mut self) -> io::Result<()> {
+        let _lock = lock(&self.dir, "archive.lock", FlockOperation::LockExclusive)?;
+        self.seal()
+    }
+
+    fn seal(&mut self) -> io::Result<()> {
+        if let Some(mut active) = self.active.take() {
+            active.file.flush()?;
+            active.file.get_ref().sync_data()?;
+            fs::rename(
+                segment_path(&self.dir, active.id, true),
+                segment_path(&self.dir, active.id, false),
+            )?;
+            File::open(&self.dir)?.sync_all()?;
+        }
+        Ok(())
+    }
+}
+
+fn segment_path(dir: &Path, id: u64, active: bool) -> PathBuf {
+    dir.join(format!("{id:020}.{}", if active { "open" } else { "rlog" }))
+}
+
+fn recover(
+    dir: &Path,
+    segment: &Segment,
+    wanted_boot: &str,
+) -> io::Result<Option<(String, Cursor)>> {
+    let mut reader = match Reader::open(segment) {
+        Ok(reader) => reader,
+        Err(err) if err.kind() != io::ErrorKind::InvalidData => return Err(err),
+        Err(err) => {
+            eprintln!(
+                "rynlogd: could not recover {}: {err}",
+                segment.path.display()
+            );
+            if segment.active {
+                fs::rename(&segment.path, segment_path(dir, segment.id, false))?;
+                File::open(dir)?.sync_all()?;
+            }
+            return Ok(None);
+        }
+    };
+    if !segment.active && reader.boot != wanted_boot {
+        return Ok(None);
+    }
+    let mut good = reader.input.stream_position()?;
+    let mut line = String::new();
+    loop {
+        match reader.next(&mut line) {
+            Ok(Some(_)) => good += line.len() as u64,
+            Ok(None) => break,
+            Err(err) if err.kind() != io::ErrorKind::InvalidData => return Err(err),
+            Err(err) => {
+                eprintln!(
+                    "rynlogd: recovered valid prefix of {}: {err}",
+                    segment.path.display()
+                );
+                break;
+            }
+        }
+    }
+    if segment.active {
+        if reader.last == 0 {
+            fs::remove_file(&segment.path)?;
+        } else {
+            let file = open_file(&segment.path, true, false)?;
+            file.set_len(good)?;
+            file.sync_data()?;
+            fs::rename(&segment.path, segment_path(dir, segment.id, false))?;
+        }
+        File::open(dir)?.sync_all()?;
+    }
+    Ok((reader.last > 0).then_some((
+        reader.boot,
+        Cursor {
+            epoch: reader.epoch,
+            seq: reader.last,
+        },
+    )))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    const BOOT_A: &str = "00000000-0000-0000-0000-000000000001";
+    const BOOT_B: &str = "00000000-0000-0000-0000-000000000002";
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+
+    struct Temp(PathBuf);
+    impl Temp {
+        fn new() -> Self {
+            let root = std::env::temp_dir().join(format!(
+                "rynit-archive-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            DirBuilder::new().mode(0o700).create(&root).unwrap();
+            Self(root)
+        }
+        fn archive(&self) -> PathBuf {
+            self.0.join("rynit/log")
+        }
+    }
+    impl Drop for Temp {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn append(writer: &mut Writer, epoch: u64, first: u64, count: u64, message: &str) {
+        let mut records = String::new();
+        for seq in first..first + count {
+            use std::fmt::Write;
+            writeln!(
+                records,
+                "{seq}\t{seq}\t1000\tinfo\tfixture.service\t{message}"
+            )
+            .unwrap();
+        }
+        let available = first + count - 1;
+        let encoded = format!("{epoch}\t{available}\t0\n{records}");
+        let batch = Batch::parse(&encoded, writer.cursor).unwrap();
+        writer.append(batch).unwrap();
+    }
+
+    #[test]
+    fn short_read_during_recovery_leaves_active_file_intact() {
+        let temporary = Temp::new();
+        let dir = temporary.archive();
+        let mut writer = Writer::open(dir.clone(), BOOT_A.into(), 4096, 16384, true).unwrap();
+        append(&mut writer, 17, 1, 3, "valid");
+        drop(writer);
+        let mut segment = segments(&dir).unwrap().pop().unwrap();
+        let original = fs::read(&segment.path).unwrap();
+        segment.bytes += 1;
+        assert_eq!(
+            recover(&dir, &segment, BOOT_A).unwrap_err().kind(),
+            io::ErrorKind::UnexpectedEof
+        );
+        assert_eq!(fs::read(&segment.path).unwrap(), original);
+        assert!(!segment_path(&dir, segment.id, false).exists());
+        fs::remove_file(&segment.path).unwrap();
+        assert_eq!(
+            recover(&dir, &segment, BOOT_A).unwrap_err().kind(),
+            io::ErrorKind::NotFound
+        );
+    }
+
+    #[test]
+    fn recovery_refuses_hardlinked_archive_files() {
+        let temporary = Temp::new();
+        let dir = temporary.archive();
+        let mut writer = Writer::open(dir.clone(), BOOT_A.into(), 4096, 16384, true).unwrap();
+        append(&mut writer, 17, 1, 1, "keep");
+        drop(writer);
+        let path = segment_path(&dir, 1, true);
+        let alias = dir.join("alias");
+        fs::hard_link(&path, &alias).unwrap();
+        assert!(Writer::open(dir.clone(), BOOT_A.into(), 4096, 16384, true).is_err());
+        assert_eq!(fs::read(path).unwrap(), fs::read(alias).unwrap());
+    }
+
+    #[test]
+    fn recovers_torn_tail_and_resumes_without_replaying_records() {
+        let temporary = Temp::new();
+        let dir = temporary.archive();
+        let mut writer = Writer::open(dir.clone(), BOOT_A.into(), 4096, 16384, true).unwrap();
+        assert!(Writer::open(dir.clone(), BOOT_A.into(), 4096, 16384, true).is_err());
+        append(&mut writer, 17, 1, 3, "one line\twith text");
+        drop(writer);
+        let path = segment_path(&dir, 1, true);
+        OpenOptions::new()
+            .append(true)
+            .open(path)
+            .unwrap()
+            .write_all(b"4\t40\ttorn")
+            .unwrap();
+        let mut writer = Writer::open(dir.clone(), BOOT_A.into(), 4096, 16384, true).unwrap();
+        assert_eq!(writer.cursor, Cursor { epoch: 17, seq: 3 });
+        append(&mut writer, 17, 4, 2, "after restart");
+        let mut seqs = Vec::new();
+        for mut reader in snapshot(&dir).unwrap() {
+            assert_eq!(reader.epoch, 17);
+            let mut line = String::new();
+            while let Some(entry) = reader.next(&mut line).unwrap() {
+                seqs.push(entry.seq);
+            }
+        }
+        assert_eq!(seqs, [1, 2, 3, 4, 5]);
+    }
+
+    #[test]
+    fn rotation_bounds_archive_and_vacuum_preserves_active_segment() {
+        let temporary = Temp::new();
+        let dir = temporary.archive();
+        let mut writer = Writer::open(dir.clone(), BOOT_A.into(), 4096, 8192, false).unwrap();
+        let message = "x".repeat(700);
+        for first in (1..85).step_by(4) {
+            append(&mut writer, 21, first, 4, &message);
+            assert!(disk_usage(&dir).unwrap() <= 8192);
+        }
+        let (removed, remaining) = vacuum(&dir, 1).unwrap();
+        assert!(removed > 0);
+        assert!(remaining > 0);
+        assert_eq!(segments(&dir).unwrap().len(), 1);
+        assert!(segments(&dir).unwrap()[0].active);
+    }
+
+    #[test]
+    fn previous_boot_is_readable_but_does_not_supply_current_cursor() {
+        let temporary = Temp::new();
+        let dir = temporary.archive();
+        let mut writer = Writer::open(dir.clone(), BOOT_A.into(), 4096, 16384, false).unwrap();
+        append(&mut writer, 11, 1, 1, "old boot");
+        drop(writer);
+        let mut writer = Writer::open(dir.clone(), BOOT_B.into(), 4096, 16384, false).unwrap();
+        assert_eq!(writer.cursor, Cursor::default());
+        append(&mut writer, 11, 1, 1, "new boot, same epoch value");
+        let readers = snapshot(&dir).unwrap();
+        assert_eq!(
+            readers
+                .iter()
+                .map(|reader| reader.boot.as_str())
+                .collect::<Vec<_>>(),
+            [BOOT_A, BOOT_B]
+        );
+    }
+}

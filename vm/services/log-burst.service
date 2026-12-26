@@ -1,0 +1,5 @@
+[Unit]
+Description=Guest log rotation test payload
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/rynit/lab-fixture log-burst

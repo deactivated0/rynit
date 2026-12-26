@@ -1,0 +1,4 @@
+[Unit]
+Description=Artix system with a NetworkManager connection
+Requires=network-online.target
+After=network-online.target

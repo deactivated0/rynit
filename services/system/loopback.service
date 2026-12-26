@@ -1,0 +1,6 @@
+[Unit]
+Description=Bring up the loopback network interface
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ip link set lo up
+TimeoutStartSec=5s

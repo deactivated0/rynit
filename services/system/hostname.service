@@ -1,0 +1,6 @@
+[Unit]
+Description=Apply the configured hostname
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/rynit/rynit-hostname
+TimeoutStartSec=5s

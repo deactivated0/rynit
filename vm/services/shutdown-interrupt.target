@@ -1,0 +1,4 @@
+[Unit]
+Description=Verify shutdown remains consistent when a second signal arrives
+Requires=shutdown-interrupt-hold.service shutdown-interrupt-trigger.service
+After=shutdown-interrupt-hold.service shutdown-interrupt-trigger.service

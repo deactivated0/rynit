@@ -1,0 +1,7 @@
+[Unit]
+Description=Bind-mounted data for active automount handoff test
+
+[Mount]
+What=/run/rynit-reexec-active-automount/source
+Where=/run/rynit-reexec-active-automount/data
+Options=bind,ro,nodev,nosuid

@@ -1,0 +1,4 @@
+[Unit]
+Description=Idle automount PID 1 re-exec validation target
+Requires=auto-data.automount reexec-automount-client.service
+After=auto-data.automount reexec-automount-client.service

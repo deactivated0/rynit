@@ -1,0 +1,6 @@
+[Unit]
+Description=Serve inherited Unix datagram requests during re-exec test
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/rynit/lab-fixture socket-serve

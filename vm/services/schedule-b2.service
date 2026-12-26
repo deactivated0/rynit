@@ -1,0 +1,7 @@
+[Unit]
+Description=Laboratory scheduler workload stage b2
+Requires=schedule-b1.service
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/rynit/schedule-work disk
+TimeoutStartSec=12s

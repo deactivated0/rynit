@@ -1,0 +1,5 @@
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/lab-fixture notify-stall
+WatchdogSec=500ms
+Restart=on-watchdog

@@ -1,0 +1,8 @@
+[Unit]
+Description=Test cleanup of a detached and TERM-resistant descendant
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/lab-fixture tree-parent
+TasksMax=8
+TimeoutStartSec=5s
+TimeoutStopSec=400ms

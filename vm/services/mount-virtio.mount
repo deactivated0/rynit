@@ -1,0 +1,7 @@
+[Unit]
+Description=Laboratory ext4 filesystem on the scratch disk
+[Mount]
+What=/dev/vdb
+Where=/run/rynit-mount-lab/disk
+Type=ext4
+Options=nosuid,nodev

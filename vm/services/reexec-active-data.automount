@@ -1,0 +1,6 @@
+[Unit]
+Description=Long-timeout autofs trigger for active backing mount handoff
+
+[Automount]
+Where=/run/rynit-reexec-active-automount/data
+TimeoutIdleSec=8s

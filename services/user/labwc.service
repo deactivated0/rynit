@@ -1,0 +1,8 @@
+[Unit]
+Description=Labwc Wayland compositor
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/labwc --startup '/usr/lib/rynit/rynit-service-ready wayland'
+TimeoutStartSec=12s
+TimeoutStopSec=8s

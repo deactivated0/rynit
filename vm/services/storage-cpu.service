@@ -1,0 +1,7 @@
+[Unit]
+Description=Scheduler fixture independent arithmetic
+Requires=schedule-pressure.service
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/rynit/schedule-work cpu 80000000
+TimeoutStartSec=12s

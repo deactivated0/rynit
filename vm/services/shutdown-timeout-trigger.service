@@ -1,0 +1,6 @@
+[Unit]
+Description=Request shutdown for the forced-timeout test
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash -c 'kill -TERM 1'

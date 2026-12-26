@@ -1,0 +1,7 @@
+[Unit]
+Description=Long-running foreground simple process for multi-service PID 1 re-execution validation
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/bash -c "trap 'echo RYNIT_MULTI_LOG_AFTER' USR1; echo RYNIT_MULTI_LOG_BEFORE; while :; do /usr/bin/sleep 600 & wait $!; done"
+Restart=no

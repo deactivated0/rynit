@@ -1,0 +1,9 @@
+[Unit]
+Description=Long-running notification service for PID 1 re-execution validation
+
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/lab-fixture notify-reexec
+Restart=no
+TimeoutStartSec=3s
+WatchdogSec=2s

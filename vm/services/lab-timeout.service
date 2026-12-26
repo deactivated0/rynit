@@ -1,0 +1,6 @@
+[Unit]
+Description=Missing readiness test fixture
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/lab-fixture idle
+TimeoutStartSec=150ms

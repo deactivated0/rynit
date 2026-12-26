@@ -1,0 +1,60 @@
+pkgname=rynit-artix
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Optional Artix device, login, Wayland, audio and network services for Rynit'
+arch=(x86_64)
+license=(MIT)
+depends=(rynit-services glibc dbus udev etmpfiles coreutils)
+optdepends=('elogind: supervises login sessions for artix-session.target'
+            'networkmanager: manages connections for artix-network.target'
+            'seatd: mediates device access for libseat clients'
+            'polkit: system-bus authorization authority'
+            'polkit-gnome: graphical authentication prompts in the labwc user session'
+            'sddm: display manager for graphical.target'
+            'labwc: Wayland compositor for the labwc user profile'
+            'wayland-utils: compositor readiness probe'
+            'pipewire: audio and video service for the labwc user profile'
+            'wireplumber: media session policy for the labwc user profile'
+            'quickshell: optional user-configured Wayland shell')
+makedepends=(cargo binutils gcc desktop-file-utils)
+options=(!debug)
+export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=${CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER:-/usr/bin/cc}
+cargo_target_dir="${CARGO_TARGET_DIR:-$srcdir/target}"
+
+build() {
+  cd "$startdir"
+  if [[ ${RYNIT_LAB_REUSE_ARTIX_READY_BINARY:-0} == 1 ]]; then
+    [[ $(cat /sys/class/dmi/id/product_name) == RynitLab ]]
+    [[ -x /usr/lib/rynit/rynit-service-ready ]]
+    install -Dm755 /usr/lib/rynit/rynit-service-ready \
+      "$cargo_target_dir/release/rynit-service-ready"
+    return
+  fi
+  RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C linker-features=-lld -C link-arg=-B/usr/bin -C link-arg=-fuse-ld=bfd" \
+    cargo build --release --locked -p rynit --bin rynit-service-ready --target-dir "$cargo_target_dir"
+}
+
+check() {
+  bash -n "$startdir/packaging/artix/artix/rynit-desktop-session"
+  local session_file="$startdir/packaging/artix/artix/rynit-labwc.desktop"
+  local sddm_unit="$startdir/services/artix/sddm.service"
+  local standard_session_file="$srcdir/rynit-labwc-standard.desktop"
+  grep -Fqx 'ExecStartPre=/usr/bin/install -d -m0755 -o sddm -g sddm /run/sddm' "$sddm_unit"
+  [[ ! -e "$startdir/packaging/artix/artix/rynit-sddm.conf" ]]
+  # SDDM reads DesktopNames to set XDG_CURRENT_DESKTOP, but desktop-file-utils
+  # rejects this established session extension as a nonstandard key. Keep and
+  # validate it explicitly, then validate the remaining Desktop Entry fields.
+  [[ $(grep -c '^DesktopNames=' "$session_file") == 1 ]]
+  grep -qx 'DesktopNames=labwc' "$session_file"
+  sed '/^DesktopNames=/d' "$session_file" > "$standard_session_file"
+  desktop-file-validate "$standard_session_file"
+}
+
+package() {
+  install -Dm755 "$cargo_target_dir/release/rynit-service-ready" "$pkgdir/usr/lib/rynit/rynit-service-ready"
+  install -Dm755 "$startdir/packaging/artix/artix/rynit-desktop-session" "$pkgdir/usr/lib/rynit/rynit-desktop-session"
+  install -Dm644 "$startdir/packaging/artix/artix/rynit-labwc.desktop" "$pkgdir/usr/share/wayland-sessions/rynit-labwc.desktop"
+  install -Dm644 -t "$pkgdir/usr/lib/rynit/system" "$startdir/services/artix/"*
+  install -Dm644 -t "$pkgdir/usr/share/rynit/user" "$startdir/services/user/"*
+  install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

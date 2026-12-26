@@ -1,0 +1,7 @@
+[Unit]
+Description=DirectoryNotEmpty watch restored across PID 1 re-exec
+After=reexec-path-setup.service
+
+[Path]
+DirectoryNotEmpty=/run/rynit-reexec-path/empty
+Unit=reexec-path-empty.service

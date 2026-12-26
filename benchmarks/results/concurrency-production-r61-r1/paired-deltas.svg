@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" role="img" aria-labelledby="title desc">
+<title id="title">Production r61 adaptive concurrency paired readiness differences</title>
+<desc id="desc">Adaptive minus static target-ready milliseconds. Negative means adaptive was faster. Error bars show the 95 percent bootstrap interval for the paired median.</desc>
+<rect width="100%" height="100%" fill="#fff"/>
+<style>text{font-family:system-ui,sans-serif;fill:#20242a}.small{font-size:12px}.label{font-size:14px}.title{font-size:18px;font-weight:650}.muted{fill:#5e6772}.grid{stroke:#d9dee5;stroke-width:1}.zero{stroke:#343a40;stroke-width:1.5;stroke-dasharray:5 4}.bar{stroke:#176b87;stroke-width:4;stroke-linecap:round}.cap{stroke:#176b87;stroke-width:2}.point{fill:#d15b32;stroke:#fff;stroke-width:1.5}</style>
+<text x="24" y="30" class="title">Adaptive minus static target readiness</text>
+<text x="24" y="50" class="small muted">ms · below zero is faster with adaptive concurrency · whiskers are 95% bootstrap intervals</text>
+<line x1="191.3" y1="72" x2="191.3" y2="308" class="grid"/>
+<text x="191.3" y="330" text-anchor="middle" class="small">-100</text>
+<line x1="272.9" y1="72" x2="272.9" y2="308" class="zero"/>
+<text x="272.9" y="330" text-anchor="middle" class="small">0</text>
+<line x1="354.6" y1="72" x2="354.6" y2="308" class="grid"/>
+<text x="354.6" y="330" text-anchor="middle" class="small">100</text>
+<line x1="436.2" y1="72" x2="436.2" y2="308" class="grid"/>
+<text x="436.2" y="330" text-anchor="middle" class="small">200</text>
+<line x1="517.8" y1="72" x2="517.8" y2="308" class="grid"/>
+<text x="517.8" y="330" text-anchor="middle" class="small">300</text>
+<line x1="599.4" y1="72" x2="599.4" y2="308" class="grid"/>
+<text x="599.4" y="330" text-anchor="middle" class="small">400</text>
+<line x1="681.0" y1="72" x2="681.0" y2="308" class="grid"/>
+<text x="681.0" y="330" text-anchor="middle" class="small">500</text>
+<text x="24" y="116" class="label">Idle</text>
+<line x1="230.9" y1="112" x2="308.9" y2="112" class="bar"/>
+<line x1="230.9" y1="105" x2="230.9" y2="119" class="cap"/>
+<line x1="308.9" y1="105" x2="308.9" y2="119" class="cap"/>
+<circle cx="277.8" cy="112" r="6" class="point"/>
+<text x="730" y="116" text-anchor="end" class="small">+6 ms [-51.5, +44]</text>
+<text x="24" y="172" class="label">CPU pressure</text>
+<line x1="460.7" y1="168" x2="686.7" y2="168" class="bar"/>
+<line x1="460.7" y1="161" x2="460.7" y2="175" class="cap"/>
+<line x1="686.7" y1="161" x2="686.7" y2="175" class="cap"/>
+<circle cx="609.2" cy="168" r="6" class="point"/>
+<text x="730" y="172" text-anchor="end" class="small">+412 ms [+230, +507]</text>
+<text x="24" y="228" class="label">Memory pressure</text>
+<line x1="521.9" y1="224" x2="697.4" y2="224" class="bar"/>
+<line x1="521.9" y1="217" x2="521.9" y2="231" class="cap"/>
+<line x1="697.4" y1="217" x2="697.4" y2="231" class="cap"/>
+<circle cx="606.8" cy="224" r="6" class="point"/>
+<text x="730" y="228" text-anchor="end" class="small">+409 ms [+305, +520]</text>
+<text x="24" y="284" class="label">Storage pressure</text>
+<line x1="213.4" y1="280" x2="277.4" y2="280" class="bar"/>
+<line x1="213.4" y1="273" x2="213.4" y2="287" class="cap"/>
+<line x1="277.4" y1="273" x2="277.4" y2="287" class="cap"/>
+<circle cx="251.3" cy="280" r="6" class="point"/>
+<text x="730" y="284" text-anchor="end" class="small">-26.5 ms [-73, +5.5]</text>
+<line x1="175" y1="308" x2="730" y2="308" stroke="#30363d"/>
+<text x="452.5" y="352" text-anchor="middle" class="small">Adaptive faster  ←  paired median difference  →  Adaptive slower</text>
+</svg>

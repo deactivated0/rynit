@@ -1,0 +1,9 @@
+[Unit]
+Description=Create volatile files and directories from tmpfiles.d rules
+Requires=devices.target
+After=devices.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/etmpfiles --create --boot
+TimeoutStartSec=90s

@@ -1,0 +1,6 @@
+[Unit]
+Description=Laboratory Unix stream listener
+Requires=local-fs.service
+[Socket]
+ListenStream=/run/rynit/sockets/lab-echo
+SocketMode=0666

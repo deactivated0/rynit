@@ -1,0 +1,57 @@
+#compdef rynctl
+
+local context state state_descr line word scope=--system command= expect_value=0
+local -a commands units types states
+commands=(status start stop restart reload reload-or-restart enable disable mask unmask isolate rescue emergency is-active is-enabled is-failed is-system-running list-units list-unit-files list-dependencies list-timers list-sockets show cat edit daemon-reload daemon-reexec reset-failed get-default set-default reboot poweroff halt suspend hibernate exit)
+types=(service target timer path socket mount automount swap crypt)
+states=(active inactive failed activating deactivating)
+for word in $words; do
+  [[ $word == --user ]] && scope=--user
+  [[ $word == --system ]] && scope=--system
+done
+for word in $words[2,-1]; do
+  if (( expect_value )); then
+    expect_value=0
+    continue
+  fi
+  case $word in
+    --type|--state) expect_value=1; continue ;;
+    --*) continue ;;
+  esac
+  command=$word
+  break
+done
+
+_arguments -C \
+  '--user[Manage user services]' \
+  '--system[Manage system services]' \
+  '--all[Include inactive units]' \
+  '--failed[Show failed units]' \
+  '--type=[Filter unit type]:type:(service target timer path socket mount automount swap crypt)' \
+  '--state=[Filter unit state]:state:(active inactive failed activating deactivating)' \
+  '--no-pager[Do not invoke a pager]' \
+  '--no-block[Return before the job completes]' \
+  '--quiet[Suppress normal output]' \
+  '--now[Start or stop while enabling or disabling]' \
+  '--full[Do not truncate output]' \
+  '--json[Emit machine-readable output]' \
+  '1:command:->command' \
+  '*:argument:->argument'
+
+case $state in
+  command)
+    _describe -t commands 'rynctl command' commands
+    ;;
+  argument)
+    case $command in
+      status|start|stop|restart|reload|reload-or-restart|enable|disable|mask|unmask|isolate|is-active|is-enabled|is-failed|show|cat|edit|list-dependencies|reset-failed)
+        units=( ${(f)"$(rynctl $scope list-unit-files 2>/dev/null | awk 'NR > 1 { print $1 }')"} )
+        _describe -t units 'unit' units
+        ;;
+      set-default)
+        units=( ${(f)"$(rynctl $scope list-unit-files 2>/dev/null | awk 'NR > 1 && $1 ~ /\\.target$/ { print $1 }')"} )
+        _describe -t targets 'target' units
+        ;;
+    esac
+    ;;
+esac

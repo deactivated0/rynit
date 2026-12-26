@@ -1,0 +1,4 @@
+[Unit]
+Description=Verify native fstab generation in the Artix guest
+Requires=fstab-driver.service
+After=fstab-driver.service

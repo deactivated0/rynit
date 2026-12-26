@@ -1,0 +1,9 @@
+[Unit]
+Description=Long-running foreground process for PID 1 re-execution validation
+
+[Service]
+Type=exec
+ExecStartPre=/usr/bin/mkdir /run/rynit-reexec-start-pre-once
+ExecStart=/usr/bin/bash -c "trap 'echo RYNIT_LIVE_LOG_AFTER' USR1; echo RYNIT_LIVE_LOG_BEFORE; while :; do /usr/bin/sleep 600 & wait $!; done"
+ExecStartPost=/usr/bin/mkdir /run/rynit-reexec-start-post-once
+Restart=no

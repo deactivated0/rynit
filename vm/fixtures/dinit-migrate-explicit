@@ -1,0 +1,4 @@
+type=process
+command=/usr/lib/rynit/guest-dinit-migration-fail-explicit
+restart=yes
+restart-delay=0.3750

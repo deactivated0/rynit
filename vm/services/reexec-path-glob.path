@@ -1,0 +1,7 @@
+[Unit]
+Description=PathExistsGlob watch restored across PID 1 re-exec
+After=reexec-path-setup.service
+
+[Path]
+PathExistsGlob=/run/rynit-reexec-path/jobs/*.ready
+Unit=reexec-path-glob.service

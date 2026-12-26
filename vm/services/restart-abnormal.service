@@ -1,0 +1,4 @@
+[Service]
+Type=exec
+ExecStart=/usr/bin/sh -c 'sleep 0.05; kill -TERM $$'
+Restart=on-abnormal

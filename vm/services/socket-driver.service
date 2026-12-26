@@ -1,0 +1,8 @@
+[Unit]
+Description=Check lazy socket activation and control authorization
+Wants=socket-echo.socket socket-tcp.socket socket-udp.socket
+[Service]
+Type=exec
+ExecStart=/usr/lib/rynit/guest-socket
+Console=yes
+TimeoutStopSec=2s

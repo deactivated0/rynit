@@ -1,0 +1,12 @@
+[Unit]
+Description=D-Bus system message bus
+Requires=tmpfiles-setup.service
+After=tmpfiles-setup.service
+
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/rynit-service-ready dbus
+Restart=on-failure
+TimeoutStartSec=8s
+TimeoutStopSec=8s
+NoNewPrivileges=no

@@ -1,0 +1,4 @@
+[Unit]
+Description=Artix session readiness and disposable serial login account
+Requires=artix-session.target interactive-account.service desktop-benchmark-poweroff.timer
+After=desktop-benchmark-poweroff.timer

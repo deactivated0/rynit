@@ -1,0 +1,19 @@
+[package]
+name = "rynit"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+description = "An event-driven Linux init and service supervisor"
+
+[features]
+pgo-dump = []
+fuzzing = []
+vm-reexec-test = []
+vm-clone3-trace = []
+allocator-mimalloc = ["dep:mimalloc"]
+
+[dependencies]
+libc = "0.2"
+linux-raw-sys = { version = "0.12", default-features = false, features = ["general", "ptrace"] }
+rustix = { version = "1.1", features = ["event", "fs", "mount", "net", "process", "runtime", "system", "time", "pipe", "thread"] }
+mimalloc = { version = "0.1.52", default-features = false, features = ["secure"], optional = true }

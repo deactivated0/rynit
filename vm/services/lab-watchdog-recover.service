@@ -1,0 +1,9 @@
+[Unit]
+Description=Verify a watchdog restart resumes heartbeats
+[Service]
+Type=notify
+ExecStart=/usr/lib/rynit/lab-fixture notify-recover
+WatchdogSec=500ms
+Restart=on-failure
+TimeoutStartSec=2s
+TimeoutStopSec=2s

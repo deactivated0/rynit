@@ -1,0 +1,6 @@
+[Unit]
+Description=Systemd migrated per-connection echo service
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/cat

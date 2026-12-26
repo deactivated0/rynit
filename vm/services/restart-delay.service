@@ -1,0 +1,5 @@
+[Service]
+Type=exec
+ExecStart=/usr/bin/sh -c 'date +%s%N >> /run/rynit-restart-delay.log; sleep 0.05; exit 1'
+Restart=on-failure
+RestartSec=250ms

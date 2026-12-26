@@ -1,0 +1,8 @@
+[Unit]
+Description=Verify socket activation after PID 1 re-exec
+After=reexec-socket.socket
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/bash /usr/lib/rynit/guest-reexec-socket.sh
+Restart=no

@@ -1,0 +1,4 @@
+[Unit]
+Description=Verify restart policies in the Artix PID 1
+Requires=restart-policy-driver.service
+After=restart-policy-driver.service

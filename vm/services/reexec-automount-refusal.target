@@ -1,0 +1,4 @@
+[Unit]
+Description=Autofs request and mount-worker re-exec refusal test
+Requires=reexec-refusal-data.automount reexec-automount-refusal-client.service
+After=reexec-refusal-data.automount reexec-automount-refusal-client.service

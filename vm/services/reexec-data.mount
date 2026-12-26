@@ -1,0 +1,8 @@
+[Unit]
+Description=Temporary filesystem for the mounted unit re-exec test
+
+[Mount]
+What=tmpfs
+Where=/run/rynit-reexec-mount/data
+Type=tmpfs
+Options=mode=0755,size=8m,nosuid,nodev

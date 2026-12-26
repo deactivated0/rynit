@@ -1,0 +1,4 @@
+[Unit]
+Description=Rynit emergency mode
+Requires=local-fs.service emergency-getty.service
+After=local-fs.service emergency-getty.service

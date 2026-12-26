@@ -1,0 +1,5 @@
+[Unit]
+Description=Record the guest clock at last-day calendar activation
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sh -c 'date -u +%Y-%m-%dT%H:%M:%S >> /run/rynit-activation/last-day'

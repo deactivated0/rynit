@@ -1,0 +1,31 @@
+pkgname=rynit-migrate
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Stage supported Dinit and systemd service definitions for Rynit'
+arch=(x86_64)
+license=(MIT)
+depends=('rynit>=1.0.0-1' 'rynit-tools>=1.0.0-1' glibc)
+optdepends=('rynit-compat: runs migrated systemd notification services')
+makedepends=(cargo binutils gcc)
+options=(!debug)
+export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=${CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER:-/usr/bin/cc}
+cargo_target_dir="${CARGO_TARGET_DIR:-$srcdir/target}"
+
+# Copy this file to the top of a Rynit checkout before running makepkg.
+build() {
+  cd "$startdir"
+  RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C linker-features=-lld -C link-arg=-B/usr/bin -C link-arg=-fuse-ld=bfd" \
+    cargo build --release --locked -p rynit-migrate --target-dir "$cargo_target_dir"
+}
+
+check() {
+  cd "$startdir"
+  CARGO_PROFILE_TEST_DEBUG=1 \
+    RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C link-arg=-B/usr/bin -C link-arg=-fuse-ld=bfd" \
+    cargo test --locked -p rynit-migrate --target-dir "$cargo_target_dir" -- --test-threads=1
+}
+
+package() {
+  install -Dm755 "$cargo_target_dir/release/rynit-migrate" "$pkgdir/usr/lib/rynit/rynit-migrate"
+  install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

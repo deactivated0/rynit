@@ -1,0 +1,4 @@
+[Service]
+Type=forking
+ExecStart=/usr/bin/cp /run/rynit-forking/decoy /run/rynit-forking/foreign.pid
+PIDFile=/run/rynit-forking/foreign.pid

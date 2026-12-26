@@ -1,0 +1,8 @@
+[Unit]
+Description=Run timer and path activation assertions
+Requires=local-fs.service
+[Service]
+Type=exec
+ExecStart=/usr/lib/rynit/guest-activation
+Console=yes
+TimeoutStopSec=2s

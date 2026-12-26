@@ -1,0 +1,475 @@
+use crate::ipc::{MAX_RESPONSE, json_string};
+use crate::log_protocol::Cursor;
+use std::collections::VecDeque;
+use std::fmt::Write;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+pub const MAX_RECORDS: usize = 96;
+pub const MAX_LINE: usize = 768;
+pub const MAX_REMOVED_UNIT_NAME: usize = 4096;
+
+enum UnitName {
+    Live(usize),
+    Removed(Box<str>),
+}
+
+struct Record {
+    at_ms: u64,
+    wall_ms: u128,
+    seq: u64,
+    unit: UnitName,
+    level: &'static str,
+    text: String,
+}
+
+pub struct Logs {
+    ring: VecDeque<Record>,
+    pub cursor: Cursor,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SnapshotUnit {
+    Live(u32),
+    Removed(String),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SnapshotRecord {
+    pub at_ms: u64,
+    pub wall_ms: u128,
+    pub seq: u64,
+    pub unit: SnapshotUnit,
+    /// `0` info, `1` err, `2` warning.
+    pub level: u8,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LogsSnapshot {
+    pub cursor: Cursor,
+    pub records: Vec<SnapshotRecord>,
+}
+
+pub struct Filter {
+    pub unit: Option<usize>,
+    pub after: u64,
+    pub since: u128,
+    pub json: bool,
+    pub errors: bool,
+    pub limit: usize,
+}
+
+impl Logs {
+    pub fn new() -> Self {
+        Self {
+            ring: VecDeque::new(),
+            cursor: Cursor {
+                epoch: monotonic_epoch(),
+                seq: 0,
+            },
+        }
+    }
+
+    pub fn push(&mut self, at_ms: u64, unit: usize, level: &'static str, bytes: &[u8]) {
+        self.push_with_wall_ms(at_ms, wall_clock_ms(), unit, level, bytes);
+    }
+
+    pub(crate) fn push_with_wall_ms(
+        &mut self,
+        at_ms: u64,
+        wall_ms: u128,
+        unit: usize,
+        level: &'static str,
+        bytes: &[u8],
+    ) {
+        if self.ring.capacity() < MAX_RECORDS {
+            self.ring
+                .reserve_exact(MAX_RECORDS.saturating_sub(self.ring.len()));
+        }
+        let mut text = if self.ring.len() == MAX_RECORDS {
+            self.ring
+                .pop_front()
+                .map_or_else(String::new, |record| record.text)
+        } else {
+            String::new()
+        };
+        let decoded = String::from_utf8_lossy(&bytes[..bytes.len().min(MAX_LINE)]);
+        let mut end = decoded.len().min(MAX_LINE);
+        if end < decoded.len() {
+            while !decoded.is_char_boundary(end) {
+                end -= 1;
+            }
+        }
+        text.clear();
+        text.reserve_exact(end);
+        let mut copied = 0;
+        for (offset, ch) in decoded[..end].char_indices() {
+            if ch != '\t' && ch.is_control() {
+                text.push_str(&decoded[copied..offset]);
+                copied = offset + ch.len_utf8();
+            }
+        }
+        text.push_str(&decoded[copied..end]);
+        self.cursor.seq = match self.cursor.seq.checked_add(1) {
+            Some(seq) => seq,
+            None => {
+                self.ring.clear();
+                self.cursor.epoch = next_epoch(self.cursor.epoch);
+                1
+            }
+        };
+        self.ring.push_back(Record {
+            at_ms,
+            wall_ms,
+            seq: self.cursor.seq,
+            unit: UnitName::Live(unit),
+            level,
+            text,
+        });
+    }
+
+    pub fn snapshot(&self) -> std::io::Result<LogsSnapshot> {
+        let records = self
+            .ring
+            .iter()
+            .map(|record| {
+                let unit = match &record.unit {
+                    UnitName::Live(id) => SnapshotUnit::Live(u32::try_from(*id).map_err(|_| {
+                        std::io::Error::other("live log unit exceeds snapshot range")
+                    })?),
+                    UnitName::Removed(name) => SnapshotUnit::Removed(name.to_string()),
+                };
+                let level = match record.level {
+                    "info" => 0,
+                    "err" => 1,
+                    "warning" => 2,
+                    _ => return Err(std::io::Error::other("unknown log severity")),
+                };
+                Ok(SnapshotRecord {
+                    at_ms: record.at_ms,
+                    wall_ms: record.wall_ms,
+                    seq: record.seq,
+                    unit,
+                    level,
+                    text: record.text.clone(),
+                })
+            })
+            .collect::<std::io::Result<Vec<_>>>()?;
+        let snapshot = LogsSnapshot {
+            cursor: self.cursor,
+            records,
+        };
+        snapshot.validate(usize::MAX)?;
+        Ok(snapshot)
+    }
+
+    pub fn from_snapshot(snapshot: LogsSnapshot, unit_count: usize) -> std::io::Result<Self> {
+        snapshot.validate(unit_count)?;
+        let ring = snapshot
+            .records
+            .into_iter()
+            .map(|record| {
+                let unit = match record.unit {
+                    SnapshotUnit::Live(id) => {
+                        UnitName::Live(usize::try_from(id).map_err(|_| {
+                            std::io::Error::new(
+                                std::io::ErrorKind::InvalidData,
+                                "live log snapshot unit is out of bounds",
+                            )
+                        })?)
+                    }
+                    SnapshotUnit::Removed(name) => UnitName::Removed(name.into_boxed_str()),
+                };
+                let level = match record.level {
+                    0 => "info",
+                    1 => "err",
+                    2 => "warning",
+                    _ => {
+                        return Err(std::io::Error::new(
+                            std::io::ErrorKind::InvalidData,
+                            "log snapshot severity is out of bounds",
+                        ));
+                    }
+                };
+                Ok(Record {
+                    at_ms: record.at_ms,
+                    wall_ms: record.wall_ms,
+                    seq: record.seq,
+                    unit,
+                    level,
+                    text: record.text,
+                })
+            })
+            .collect::<std::io::Result<VecDeque<_>>>()?;
+        Ok(Self {
+            ring,
+            cursor: snapshot.cursor,
+        })
+    }
+
+    pub fn remap(&mut self, positions: &[Option<usize>], lookup: impl Fn(usize) -> Box<str>) {
+        for record in &mut self.ring {
+            if let UnitName::Live(old) = record.unit {
+                record.unit =
+                    positions[old].map_or_else(|| UnitName::Removed(lookup(old)), UnitName::Live);
+            }
+        }
+    }
+
+    pub fn batch<'a>(&self, requested: Cursor, name: impl Fn(usize) -> &'a str) -> String {
+        let after = if requested.epoch == self.cursor.epoch {
+            requested.seq
+        } else {
+            0
+        };
+        let lost = self.ring.front().map_or(0, |record| {
+            record.seq.saturating_sub(1).saturating_sub(after)
+        });
+        let mut result = format!("{}\t{}\t{lost}\n", self.cursor.epoch, self.cursor.seq);
+        for record in self.ring.iter().filter(|record| record.seq > after) {
+            let unit = match &record.unit {
+                UnitName::Live(id) => name(*id),
+                UnitName::Removed(unit) => unit,
+            };
+            if result.len() + unit.len() + record.text.len() + 96 > MAX_RESPONSE {
+                break;
+            }
+            let _ = writeln!(
+                result,
+                "{}\t{}\t{}\t{}\t{}\t{}",
+                record.seq, record.at_ms, record.wall_ms, record.level, unit, record.text
+            );
+        }
+        result
+    }
+
+    pub fn render<'a>(&self, filter: Filter, name: impl Fn(usize) -> &'a str) -> String {
+        let Filter {
+            unit,
+            after,
+            since,
+            json,
+            errors,
+            limit,
+        } = filter;
+        let mut out = String::new();
+        let matches = |record: &&Record| {
+            unit.is_none_or(|id| matches!(record.unit, UnitName::Live(unit) if unit == id))
+                && record.seq > after
+                && record.wall_ms >= since
+                && (!errors || record.level == "err")
+        };
+        let total = self.ring.iter().filter(matches).count();
+        for record in self
+            .ring
+            .iter()
+            .filter(matches)
+            .skip(total.saturating_sub(limit))
+        {
+            if out.len() > 44 * 1024 {
+                break;
+            }
+            let unit = match &record.unit {
+                UnitName::Live(id) => name(*id),
+                UnitName::Removed(unit) => unit,
+            };
+            if json {
+                let _ = write!(
+                    out,
+                    "{{\"seq\":{},\"monotonic_ms\":{},\"timestamp_ms\":{},\"unit\":",
+                    record.seq, record.at_ms, record.wall_ms
+                );
+                json_string(&mut out, unit);
+                out.push_str(",\"priority\":");
+                json_string(&mut out, record.level);
+                out.push_str(",\"message\":");
+                json_string(&mut out, &record.text);
+                out.push_str("}\n");
+            } else {
+                let _ = writeln!(
+                    out,
+                    "[{:>8} ms] {unit} {}: {}",
+                    record.at_ms, record.level, record.text
+                );
+            }
+        }
+        out
+    }
+}
+
+pub(crate) fn wall_clock_ms() -> u128 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis()
+}
+
+fn monotonic_epoch() -> u64 {
+    let now = rustix::time::clock_gettime(rustix::time::ClockId::Boottime);
+    (now.tv_sec as u64)
+        .saturating_mul(1_000_000_000)
+        .saturating_add(now.tv_nsec as u64)
+        .max(1)
+}
+
+fn next_epoch(previous: u64) -> u64 {
+    let current = monotonic_epoch();
+    if current == previous {
+        previous.wrapping_add(1).max(1)
+    } else {
+        current
+    }
+}
+
+impl LogsSnapshot {
+    pub fn validate(&self, unit_count: usize) -> std::io::Result<()> {
+        if self.cursor.epoch == 0 || self.records.len() > MAX_RECORDS {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "log snapshot identity or record count is invalid",
+            ));
+        }
+        let mut previous = None;
+        for record in &self.records {
+            if record.seq == 0
+                || record.seq > self.cursor.seq
+                || previous.is_some_and(|seq: u64| seq.checked_add(1) != Some(record.seq))
+                || record.level > 2
+                || record.text.len() > MAX_LINE
+                || record
+                    .text
+                    .chars()
+                    .any(|character| character != '\t' && character.is_control())
+            {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "log snapshot record is invalid",
+                ));
+            }
+            match &record.unit {
+                SnapshotUnit::Live(unit) if *unit as usize >= unit_count => {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        "live log snapshot unit is out of bounds",
+                    ));
+                }
+                SnapshotUnit::Removed(name)
+                    if name.is_empty()
+                        || name.len() > MAX_REMOVED_UNIT_NAME
+                        || name.as_bytes().contains(&0) =>
+                {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        "removed log snapshot unit name is invalid",
+                    ));
+                }
+                _ => {}
+            }
+            previous = Some(record.seq);
+        }
+        if self
+            .records
+            .last()
+            .is_some_and(|record| record.seq != self.cursor.seq)
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "log snapshot cursor does not match its newest record",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Logs, MAX_LINE, MAX_RECORDS};
+
+    #[test]
+    fn log_ring_reserves_its_fixed_capacity_lazily_once() {
+        let mut logs = Logs::new();
+        assert_eq!(logs.ring.capacity(), 0);
+
+        logs.push(0, 0, "info", b"first record");
+        let capacity = logs.ring.capacity();
+        assert!(capacity >= MAX_RECORDS);
+
+        for index in 1..MAX_RECORDS + 32 {
+            logs.push(index as u64, 0, "info", b"subsequent record");
+        }
+
+        assert_eq!(logs.ring.capacity(), capacity);
+        assert_eq!(logs.ring.len(), MAX_RECORDS);
+    }
+
+    #[test]
+    fn full_ring_reuses_oldest_message_buffer_without_retaining_its_contents() {
+        let mut logs = Logs::new();
+        logs.push(0, 0, "info", b"a longer message in the oldest slot");
+        let oldest = logs.ring[0].text.as_ptr();
+        for _ in 1..MAX_RECORDS {
+            logs.push(0, 0, "info", b"keep");
+        }
+
+        logs.push(1, 0, "err", b"\0new\tmessage");
+
+        let newest = logs.ring.back().unwrap();
+        assert_eq!(newest.text.as_ptr(), oldest);
+        assert_eq!(newest.text, "new\tmessage");
+        assert_eq!(logs.ring.len(), MAX_RECORDS);
+        assert_eq!(logs.ring[0].seq, 2);
+        assert_eq!(newest.seq, MAX_RECORDS as u64 + 1);
+    }
+
+    #[test]
+    fn sanitization_copies_only_kept_ranges_and_preserves_tabs() {
+        let mut logs = Logs::new();
+        logs.push(
+            0,
+            0,
+            "info",
+            "start\u{0008}\u{007f}\u{0085} done\tok".as_bytes(),
+        );
+
+        assert_eq!(logs.ring[0].text, "start done\tok");
+    }
+
+    #[test]
+    fn lossy_utf8_expansion_stays_within_snapshot_record_limit() {
+        let mut bytes = Vec::with_capacity(MAX_LINE);
+        bytes.push(b'a');
+        bytes.extend(std::iter::repeat_n(0xff, MAX_LINE - 1));
+
+        let mut logs = Logs::new();
+        logs.push(0, 0, "info", &bytes);
+
+        let snapshot = logs.snapshot().expect("log snapshot remains valid");
+        let message = &snapshot.records[0].text;
+        assert!(message.len() <= MAX_LINE);
+        assert!(message.is_char_boundary(message.len()));
+        assert!(message.starts_with('a'));
+        assert!(message.ends_with('\u{fffd}'));
+
+        let restored = Logs::from_snapshot(snapshot.clone(), 1).expect("snapshot restores");
+        assert_eq!(
+            restored.snapshot().expect("restored snapshot is valid"),
+            snapshot
+        );
+    }
+
+    #[test]
+    fn log_sequence_rollover_starts_a_new_epoch_without_wrapping() {
+        let mut logs = Logs::new();
+        logs.push(0, 0, "info", b"old epoch");
+        let previous_epoch = logs.cursor.epoch;
+        logs.cursor.seq = u64::MAX;
+
+        logs.push(1, 0, "info", b"new epoch");
+
+        assert_ne!(logs.cursor.epoch, previous_epoch);
+        assert_eq!(logs.cursor.seq, 1);
+        let snapshot = logs.snapshot().expect("rolled log snapshot is valid");
+        assert_eq!(snapshot.records.len(), 1);
+        assert_eq!(snapshot.records[0].text, "new epoch");
+    }
+}

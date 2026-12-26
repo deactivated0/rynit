@@ -1,0 +1,7 @@
+[Unit]
+Description=One-shot service activated by the re-exec timer fixture
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/mkdir /run/rynit-reexec-timer-fired
+Restart=no

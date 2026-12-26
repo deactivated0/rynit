@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Labwc (Rynit)
+Comment=Labwc Wayland session managed by Rynit
+Exec=/usr/lib/rynit/rynit-desktop-session
+TryExec=/usr/bin/labwc
+Type=Application
+DesktopNames=labwc

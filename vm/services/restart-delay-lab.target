@@ -1,0 +1,4 @@
+[Unit]
+Description=Restart delay timing integration test
+Wants=local-fs.target restart-delay-driver.timer
+After=local-fs.target restart-delay-driver.timer

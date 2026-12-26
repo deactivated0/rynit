@@ -1,0 +1,17 @@
+# graph
+echo.socket
+[Socket]
+ListenStream=unix:echo
+---
+echo.service
+[Service]
+Type=exec
+ExecStart=/bin/echo
+---
+echo.timer
+[Timer]
+OnUnitActiveSec=2s
+---
+echo.path
+[Path]
+PathExists=/run/test/trigger

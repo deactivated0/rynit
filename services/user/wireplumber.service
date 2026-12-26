@@ -1,0 +1,8 @@
+[Unit]
+Description=WirePlumber media session manager
+Requires=pipewire.service
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/wireplumber
+TimeoutStopSec=8s

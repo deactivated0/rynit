@@ -1,0 +1,5 @@
+[Unit]
+Description=Laboratory autofs trigger with idle expiry
+[Automount]
+Where=/run/rynit-automount/data
+TimeoutIdleSec=1s

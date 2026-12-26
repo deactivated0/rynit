@@ -1,0 +1,5 @@
+[Service]
+Type=forking
+ExecStart=/usr/lib/rynit/lab-fixture forking /run/rynit-forking/block.pid block
+PIDFile=/run/rynit-forking/block.pid
+TimeoutStartSec=700ms

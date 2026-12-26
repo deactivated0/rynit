@@ -1,0 +1,4 @@
+[Unit]
+Description=Network connection ready for remote filesystems
+Requires=networkmanager-online.service
+After=networkmanager-online.service

@@ -1,0 +1,8 @@
+[Unit]
+Description=Re-execute PID 1 while the headless desktop remains active
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/rynit/lab-fixture socket-reexec-desktop
+TimeoutStartSec=45s
+TimeoutStopSec=5s

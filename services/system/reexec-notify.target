@@ -1,0 +1,4 @@
+[Unit]
+Description=Re-execution validation target with notify, forking, and timer activation
+Requires=reexec-live.service reexec-live-simple.service reexec-live-notify.service reexec-live-forking.service reexec-live-timer.timer
+After=reexec-live.service reexec-live-simple.service reexec-live-notify.service reexec-live-forking.service reexec-live-timer.timer

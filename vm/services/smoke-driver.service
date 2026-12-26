@@ -1,0 +1,8 @@
+[Unit]
+Description=Run Rynit integration tests inside the Artix guest
+Requires=default.target
+[Service]
+Type=exec
+ExecStart=/usr/lib/rynit/guest-smoke
+Console=yes
+TimeoutStopSec=2s

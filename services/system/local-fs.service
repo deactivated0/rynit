@@ -1,0 +1,6 @@
+[Unit]
+Description=Mount filesystems declared in fstab
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/mount -a
+TimeoutStartSec=30s

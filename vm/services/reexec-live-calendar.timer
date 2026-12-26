@@ -1,0 +1,7 @@
+[Unit]
+Description=Persistent realtime timer retained across PID 1 re-execution
+
+[Timer]
+OnCalendar=*-*-* *:*:00/5.250
+Persistent=yes
+Unit=reexec-live-calendar.service

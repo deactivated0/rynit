@@ -1,0 +1,7 @@
+[Unit]
+Description=Calendar timer handoff verification client
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/bash /usr/lib/rynit/guest-reexec-calendar.sh
+Restart=no

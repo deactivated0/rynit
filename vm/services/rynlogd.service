@@ -1,0 +1,9 @@
+[Unit]
+Description=Rynit log archive with small segments for the lab rotation workload
+Requires=local-fs.service
+[Service]
+Type=notify
+ExecStart=/usr/bin/rynlogd --segment-size=4K --max-size=64K --sync --syslog-socket=/run/rynit-lab-syslog
+Restart=on-failure
+TimeoutStartSec=20s
+TasksMax=8

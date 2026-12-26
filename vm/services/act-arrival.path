@@ -1,0 +1,7 @@
+[Unit]
+Description=Watch for a file beneath missing and replaced ancestors
+[Path]
+PathExists=/run/rynit-activation/tree/sub/ready
+PathExists=/run/rynit-activation/alternate
+PathExistsGlob=/run/rynit-activation/glob-*/nested/*.ready
+PathExistsGlob=/run/rynit-activation/literal-\*.ready

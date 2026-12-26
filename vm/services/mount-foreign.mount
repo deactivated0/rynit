@@ -1,0 +1,6 @@
+[Unit]
+Description=Try to mount on a foreign filesystem and on an unsafe path
+[Mount]
+What=tmpfs
+Where=/run/rynit-mount-lab/foreign
+Type=tmpfs

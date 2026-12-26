@@ -1,0 +1,6 @@
+[Unit]
+Description=Confirm readiness before a dependent starts
+Requires=fork-daemon.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/test -s /run/rynit-forking/private/daemon.pid

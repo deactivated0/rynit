@@ -1,0 +1,3 @@
+type=bgprocess
+command=/usr/bin/sleep 30
+pid-file=/run/rynit-dinit-migration-background.pid

@@ -1,0 +1,5 @@
+profile,opt_level,lto,codegen_units,stripped_bytes,build_seconds
+baseline,3,off,16,748032,6
+thin,3,thin,16,707504,9
+fat,3,fat,1,655464,11
+size,z,fat,1,560664,9

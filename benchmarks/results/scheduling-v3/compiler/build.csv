@@ -1,0 +1,7 @@
+profile,opt_level,lto,codegen_units,panic,stripped_bytes,build_seconds
+baseline,3,off,16,unwind,809632,5
+thin,3,thin,16,unwind,765368,7
+fat,3,fat,1,unwind,703336,11
+size,z,fat,1,unwind,595288,9
+abort,3,off,16,abort,741768,5
+size-abort,z,fat,1,abort,571600,8

@@ -1,0 +1,24 @@
+# graph
+data.mount
+[Mount]
+What=tmpfs
+Where=/mnt/data
+Type=tmpfs
+Options=nosuid,nodev,size=8m
+---
+nested.automount
+[Automount]
+Where=/mnt/data/sub
+TimeoutIdleSec=10s
+---
+nested.mount
+[Mount]
+What=tmpfs
+Where=/mnt/data/sub
+Type=tmpfs
+---
+mirror.mount
+[Mount]
+What=/mnt/data/sub
+Where=/mnt/mirror
+Options=bind,ro,noexec

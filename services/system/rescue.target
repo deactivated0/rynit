@@ -1,0 +1,4 @@
+[Unit]
+Description=Rynit rescue mode
+Requires=local-fs.service hostname.service loopback.service rescue-getty.service
+After=local-fs.service hostname.service loopback.service rescue-getty.service
