@@ -15,6 +15,30 @@ use std::process::Command;
 use std::time::Instant;
 
 fn main() {
+    if let Err(payload) = catch_manager_entry(run) {
+        // Panic payloads can have user-defined destructors. PID 1 must not
+        // trigger a second panic while unwinding into emergency recovery.
+        std::mem::forget(payload);
+        let message = b"rynit: panic in manager; entering authenticated emergency recovery\n";
+        // SAFETY: the byte string is initialized and the write is best effort;
+        // a broken console must not trigger another panic on the PID 1 path.
+        unsafe {
+            libc::write(2, message.as_ptr().cast(), message.len());
+        }
+        if std::process::id() == 1 {
+            manager::emergency_shell();
+        }
+        std::process::exit(101);
+    }
+}
+
+fn catch_manager_entry(
+    entry: impl FnOnce(),
+) -> Result<(), Box<dyn std::any::Any + Send + 'static>> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(entry))
+}
+
+fn run() {
     let mut rollback_info = match rollback_argument() {
         // SAFETY: PID 1 adopts the private recovery bundle once, before
         // constructing manager state or spawning any children.
@@ -1339,7 +1363,10 @@ fn options(started: Instant) -> io::Result<Option<Options>> {
     let mut native_fstab = false;
     let mut native_crypttab = false;
     let mut compiled_graph = false;
-    let mut async_launch = false;
+    // Keep PID 1's event loop responsive when child pre-exec setup takes
+    // longer than expected. A kernel command-line override can still request
+    // the legacy synchronous launcher explicitly.
+    let mut async_launch = true;
     let mut handoff_fd = None;
     let mut reexec_client_fd = None;
     let mut config_fd = None;
@@ -1606,6 +1633,17 @@ fn parse_launch(value: Option<&str>) -> io::Result<bool> {
             io::ErrorKind::InvalidInput,
             "launch mode must be sync or async",
         )),
+    }
+}
+
+#[cfg(test)]
+mod panic_tests {
+    use super::catch_manager_entry;
+
+    #[test]
+    fn pid1_entry_catches_panics_for_emergency_recovery() {
+        assert!(catch_manager_entry(|| {}).is_ok());
+        assert!(catch_manager_entry(|| panic!("injected PID 1 panic")).is_err());
     }
 }
 

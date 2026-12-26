@@ -1,7 +1,15 @@
 # Portable release compiler profile
 
 Portable release builds use Rust's optimization level 3 with fat LTO, one
-codegen unit, and `panic=abort`. A 30-pair Artix KVM study found 48 KiB lower
+codegen unit, and `panic=unwind` so the PID 1 entry point can catch a panic and
+enter authenticated emergency recovery. The portable ELF is dynamically
+linked against the Linux/glibc runtime; the `static` script variant is
+optional and is not the packaged default. Inspection of the existing
+pre-audit portable ELF found direct `DT_NEEDED` entries for `libc.so.6`, `libpthread.so.0`,
+and `libdl.so.2`; that artifact predates the source changes in this audit.
+This is the current source profile;
+the older panic-strategy measurements below tested the former abort profile
+and do not validate the current release binary. A 30-pair Artix KVM study found 48 KiB lower
 median PID 1 PSS and a 5.3% smaller stripped executable, with no measured
 readiness difference; see [the panic-strategy report](../benchmarks/results/compiler-panic-abort-r122/README.md). The `size` build explicitly uses `panic=unwind` to reproduce its separate measured tradeoff. The `zen2` build script option still adds
 `-C target-cpu=znver2`; portable builds do not use host-specific CPU

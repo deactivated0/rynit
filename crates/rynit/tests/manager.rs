@@ -509,8 +509,8 @@ fn restart_storm_stops_at_budget_and_manager_remains_responsive() {
 }
 
 #[test]
-fn async_launch_reports_exec_failure_and_preserves_rapid_oneshot_success() {
-    let session = Session::with_args(&["--launch", "async"]).unwrap();
+fn default_async_launch_reports_exec_failure_and_preserves_rapid_oneshot_success() {
+    let session = Session::new().unwrap();
     write(
         &session.root,
         "bad.service",

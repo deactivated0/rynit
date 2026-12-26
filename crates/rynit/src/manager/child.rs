@@ -1001,9 +1001,8 @@ impl Manager {
             .cpu_affinity
             .as_ref()
             .map(|bits| cpu_set_from_mask(bits));
-        let exec = if (self.async_launch || unit.kind == Kind::Exec)
-            && !unit.kind.is_storage_job()
-            && !is_hook
+        let exec = if (self.async_launch && (unit.kind != Kind::Simple || is_hook))
+            || unit.kind == Kind::Exec
         {
             Some(launch::Status::pipe(id)?)
         } else {

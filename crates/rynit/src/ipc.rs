@@ -17,7 +17,9 @@ const VERSION_LINE: &str = "R1\n";
 
 fn request_timeout(command: &str) -> Duration {
     match command {
-        "start" | "stop" | "restart" => Duration::from_secs(JOB_TIMEOUT + 5),
+        "start" | "stop" | "restart" | "reload" | "reload-or-restart" | "isolate" => {
+            Duration::from_secs(JOB_TIMEOUT + 5)
+        }
         // Reload reparses the complete service graph and must allow for slow
         // storage without making ordinary status queries feel unresponsive.
         "daemon-reload" => Duration::from_secs(60),
@@ -373,11 +375,26 @@ mod tests {
 
     #[test]
     fn control_timeouts_match_operation_cost() {
-        assert_eq!(
-            request_timeout("start"),
-            Duration::from_secs(JOB_TIMEOUT + 5)
-        );
+        for command in [
+            "start",
+            "stop",
+            "restart",
+            "reload",
+            "reload-or-restart",
+            "isolate",
+        ] {
+            assert_eq!(
+                request_timeout(command),
+                Duration::from_secs(JOB_TIMEOUT + 5),
+                "{command} must wait for the manager job deadline"
+            );
+        }
         assert_eq!(request_timeout("daemon-reload"), Duration::from_secs(60));
+        assert_eq!(request_timeout("reload-nowait"), Duration::from_secs(10));
+        assert_eq!(
+            request_timeout("reload-or-restart-nowait"),
+            Duration::from_secs(10)
+        );
         assert_eq!(request_timeout("status"), Duration::from_secs(10));
     }
 

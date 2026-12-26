@@ -97,9 +97,7 @@ const TIMER: u64 = 1;
 const LISTENER: u64 = 2;
 const FIRST_SOURCE: u64 = 3;
 const MAX_CLIENTS: usize = 32;
-const MAX_RESTARTS: u8 = 6;
 const MAX_RESTART_DELAY_MS: u64 = 900_000;
-const RESTART_RESET: Duration = Duration::from_secs(60);
 const WORK_BUDGET: usize = 32;
 
 const SERVICE_DESIRED: u16 = 1 << 0;
@@ -1127,20 +1125,24 @@ fn source_capacity_for_unit(unit: &config::Unit, async_launch: bool, cgroups: bo
         // A regular service may have independent stdout and stderr readers,
         // a notify socket, and an exec-status pipe. Hooks run beside the main
         // process at most one at a time, adding two more log readers.
-        capacity += 2 * usize::from(!unit.console);
-        capacity += usize::from(unit.kind == config::Kind::Notify);
-        capacity += usize::from(async_launch || unit.kind == config::Kind::Exec);
         let has_hooks = !unit.start_pre.is_empty()
             || !unit.start_post.is_empty()
             || !unit.reload_command.is_empty()
             || !unit.stop_command.is_empty()
             || !unit.stop_post.is_empty();
+        capacity += 2 * usize::from(!unit.console);
+        capacity += usize::from(unit.kind == config::Kind::Notify);
+        capacity += usize::from(
+            unit.kind == config::Kind::Exec
+                || has_hooks
+                || async_launch && unit.kind != config::Kind::Simple,
+        );
         capacity += 2 * usize::from(has_hooks && !unit.console);
         capacity += usize::from(cgroups);
-    } else if unit.kind.is_storage_job() && !unit.console {
-        // Storage workers have a stderr reader; stdout is connected to their
-        // reply channel or discarded rather than collected as a log source.
-        capacity += 1;
+    } else if unit.kind.is_storage_job() {
+        // Storage workers have a stderr reader unless attached to the console,
+        // plus an exec-status pipe in asynchronous launch mode.
+        capacity += usize::from(!unit.console) + usize::from(async_launch);
     }
     capacity
 }
@@ -1937,7 +1939,7 @@ impl Manager {
         let state = &mut self.states[id];
         state.start_pre_index = 0;
         if state.start_timestamp().is_some_and(|started| {
-            now_ns.saturating_sub(started) >= RESTART_RESET.as_nanos() as u64
+            now_ns.saturating_sub(started) >= unit.restart_reset_ms.saturating_mul(1_000_000)
         }) {
             state.retries = 0;
         }
@@ -1955,11 +1957,15 @@ impl Manager {
                 Restart::Abort => state.exit_class == ExitClass::Signal,
                 Restart::Watchdog => state.exit_class == ExitClass::Watchdog,
             };
-        if restart && state.retries < MAX_RESTARTS {
+        if restart && state.retries < unit.restart_limit_burst {
             state.retries += 1;
             state.restarts = state.restarts.saturating_add(1);
             state.set_failure(result);
-            let delay = Self::restart_delay(unit.restart_delay_ms, state.retries);
+            let delay = Self::restart_delay(
+                unit.restart_delay_ms,
+                state.retries,
+                unit.restart_max_delay_ms,
+            );
             self.set_phase(id, Phase::Backoff);
             self.deadline(id, Some(delay));
             return;
@@ -1988,11 +1994,11 @@ impl Manager {
         self.propagate_loss(id);
     }
 
-    fn restart_delay(base_ms: u64, retry: u8) -> u64 {
+    fn restart_delay(base_ms: u64, retry: u8, configured_max_ms: u64) -> u64 {
         let exponent = u32::from(retry.saturating_sub(1)).min(63);
         base_ms
             .saturating_mul(1_u64 << exponent)
-            .clamp(1, MAX_RESTART_DELAY_MS)
+            .clamp(1, configured_max_ms.min(MAX_RESTART_DELAY_MS).max(1))
     }
 
     fn propagate_loss(&mut self, id: usize) {
@@ -3416,10 +3422,13 @@ mod tests {
             + source_capacity_for_unit(&notify, true, true)
             + source_capacity_for_unit(&timer, true, true)
             + source_capacity_for_unit(&storage, true, true);
-        // 32 IPC clients, four simple-service sources, seven notify/hook
-        // sources, one activation source, and one storage-worker log source.
+        // 32 IPC clients, three simple-service sources, seven notify/hook
+        // sources, one activation source, and two storage-worker sources.
         assert_eq!(capacity, 45);
         assert_eq!(source_capacity_for_unit(&simple, false, false), 2);
+        assert_eq!(source_capacity_for_unit(&simple, true, false), 2);
+        assert_eq!(source_capacity_for_unit(&simple, true, true), 3);
+        assert_eq!(source_capacity_for_unit(&storage, true, false), 2);
     }
 
     #[test]
@@ -3678,11 +3687,15 @@ mod tests {
 
     #[test]
     fn restart_backoff_doubles_configured_base_and_is_bounded() {
-        assert_eq!(Manager::restart_delay(100, 1), 100);
-        assert_eq!(Manager::restart_delay(100, 2), 200);
-        assert_eq!(Manager::restart_delay(100, 6), 3_200);
-        assert_eq!(Manager::restart_delay(500_000, 2), MAX_RESTART_DELAY_MS);
-        assert_eq!(Manager::restart_delay(0, 1), 1);
+        assert_eq!(Manager::restart_delay(100, 1, 900_000), 100);
+        assert_eq!(Manager::restart_delay(100, 2, 900_000), 200);
+        assert_eq!(Manager::restart_delay(100, 6, 900_000), 3_200);
+        assert_eq!(
+            Manager::restart_delay(500_000, 2, 900_000),
+            MAX_RESTART_DELAY_MS
+        );
+        assert_eq!(Manager::restart_delay(100, 4, 250), 250);
+        assert_eq!(Manager::restart_delay(0, 1, 900_000), 1);
     }
 
     #[test]

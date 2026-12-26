@@ -9,7 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const PATH: &str = "/etc/rynit/graph.cache";
 // Bump when the wire layout or source compiler semantics change.
-const MAGIC: &[u8; 8] = b"RYNGRPH\x1d";
+const MAGIC: &[u8; 8] = b"RYNGRPH\x1e";
 const MAX_CACHE: u64 = 32 * 1024 * 1024;
 
 pub fn load(
@@ -793,6 +793,9 @@ wire_fields!(Unit {
     restart,
     remain_after_exit,
     restart_delay_ms,
+    restart_limit_burst,
+    restart_reset_ms,
+    restart_max_delay_ms,
     start_ms,
     stop_ms,
     watchdog_ms,
@@ -929,6 +932,11 @@ impl Graph {
                     || unit.uid.is_some() && unit.gid.is_none()
                     || unit.uid.is_some_and(|id| id != 0) && unit.gid == Some(0)
                     || unit.uid.is_some_and(|id| id != 0) && unit.supplementary_groups.contains(&0)
+                    || unit.restart_limit_burst > 64
+                    || unit.restart_reset_ms == 0
+                    || unit.restart_reset_ms > 900_000
+                    || unit.restart_max_delay_ms == 0
+                    || unit.restart_max_delay_ms > 900_000
                     || unit.supplementary_groups.len() > 32
                     || unit
                         .supplementary_groups
@@ -1355,6 +1363,7 @@ mod tests {
             "CapabilityBoundingSet=CAP_CHOWN\nAmbientCapabilities=CAP_CHOWN\nSeccompProfile=hardened\n",
             "PrivateTmp=yes\nReadOnlyPaths=/usr /etc\n",
             "WatchdogSec=5s\nRestart=on-failure\nRestartSec=250ms\n",
+            "RestartLimitBurst=12\nRestartResetSec=45s\nRestartMaxDelaySec=3s\n",
         ));
         for (name, policy) in [
             ("none", "no"),
@@ -1427,6 +1436,14 @@ mod tests {
                 .unwrap()
                 .delegate
         );
+        let worker = expected
+            .units
+            .iter()
+            .find(|unit| unit.name == "worker.service")
+            .unwrap();
+        assert_eq!(worker.restart_limit_burst, 12);
+        assert_eq!(worker.restart_reset_ms, 45_000);
+        assert_eq!(worker.restart_max_delay_ms, 3_000);
         assert_eq!(
             load(&tree.dirs, tree.owner, storage, &cache).unwrap(),
             expected

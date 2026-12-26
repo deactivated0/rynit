@@ -123,7 +123,7 @@ fn run() -> io::Result<()> {
     }
     Graph::compile(units.values().map(|(_, unit)| unit.clone()).collect())?;
     eprintln!(
-        "Review activation and restart limits before installation. Rynit permits six retries, resets after a stable 60s run, and doubles RestartSec up to 900s; this differs from source restart-limit settings."
+        "Review activation and restart limits before installation. Migration does not preserve source-specific restart-budget settings; Rynit defaults to six retries, a stable 60s reset, and exponential backoff capped at 900s. Native units can set RestartLimitBurst, RestartResetSec, and RestartMaxDelaySec."
     );
     if let Some(output) = output {
         if output == Path::new(DEFAULT_OUTPUT) {

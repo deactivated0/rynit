@@ -34,6 +34,7 @@ pub fn initialize() -> io::Result<PathBuf> {
 pub fn delegate_gaming(
     root: &Path,
     pid: Pid,
+    pidfd: rustix::fd::OwnedFd,
     uid: Uid,
     gid: Gid,
     token: u64,
@@ -45,7 +46,9 @@ pub fn delegate_gaming(
             "invalid gaming delegation identity or cgroup root",
         ));
     }
-    let pidfd = process::pidfd_open(pid, PidfdFlags::empty())?;
+    // The broker supplies SO_PEERPIDFD from the authenticated Unix socket.
+    // This pins the peer identity before its numeric PID is written to
+    // cgroup.procs, closing the credential-to-pidfd reuse window.
     verify_process_uid(pid, uid)?;
     for controller in ["cpu", "io", "memory", "pids"] {
         enable(root, controller)?;

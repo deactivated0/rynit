@@ -659,6 +659,9 @@ pub struct Unit {
     pub restart: Restart,
     pub remain_after_exit: bool,
     pub restart_delay_ms: u64,
+    pub restart_limit_burst: u8,
+    pub restart_reset_ms: u64,
+    pub restart_max_delay_ms: u64,
     pub start_ms: u64,
     pub stop_ms: u64,
     pub watchdog_ms: Option<u64>,
@@ -1362,6 +1365,9 @@ impl Unit {
             restart: Restart::Never,
             remain_after_exit: false,
             restart_delay_ms: 100,
+            restart_limit_burst: 6,
+            restart_reset_ms: 60_000,
+            restart_max_delay_ms: 900_000,
             start_ms: 30_000,
             stop_ms: 5_000,
             watchdog_ms: None,
@@ -1797,6 +1803,19 @@ impl Unit {
                     }
                     ("[Service]", "RestartSec") => {
                         unit.restart_delay_ms = duration(value)?;
+                    }
+                    ("[Service]", "RestartLimitBurst") => {
+                        unit.restart_limit_burst = value
+                            .parse::<u8>()
+                            .ok()
+                            .filter(|burst| *burst <= 64)
+                            .ok_or_else(|| invalid("RestartLimitBurst must be 0 through 64"))?;
+                    }
+                    ("[Service]", "RestartResetSec") => {
+                        unit.restart_reset_ms = duration(value)?;
+                    }
+                    ("[Service]", "RestartMaxDelaySec") => {
+                        unit.restart_max_delay_ms = duration(value)?;
                     }
                     ("[Service]" | "[Crypt]", "TimeoutStartSec") => {
                         unit.start_ms = duration(value)?
@@ -3533,6 +3552,48 @@ mod tests {
                 "accepted RestartSec={value}"
             );
         }
+    }
+
+    #[test]
+    fn restart_budget_defaults_are_configurable_and_bounded() {
+        let default = parse(
+            "restart-budget.service",
+            "[Service]\nExecStart=/usr/bin/true\n",
+        );
+        assert_eq!(default.restart_limit_burst, 6);
+        assert_eq!(default.restart_reset_ms, 60_000);
+        assert_eq!(default.restart_max_delay_ms, 900_000);
+
+        let configured = parse(
+            "restart-budget.service",
+            concat!(
+                "[Service]\nExecStart=/usr/bin/true\n",
+                "RestartLimitBurst=12\nRestartResetSec=45s\nRestartMaxDelaySec=3s\n",
+            ),
+        );
+        assert_eq!(configured.restart_limit_burst, 12);
+        assert_eq!(configured.restart_reset_ms, 45_000);
+        assert_eq!(configured.restart_max_delay_ms, 3_000);
+
+        for (key, value) in [
+            ("RestartLimitBurst", "65"),
+            ("RestartLimitBurst", "not-a-number"),
+            ("RestartResetSec", "0"),
+            ("RestartResetSec", "901s"),
+            ("RestartMaxDelaySec", "0"),
+            ("RestartMaxDelaySec", "901s"),
+        ] {
+            let body = format!("[Service]\nExecStart=/usr/bin/true\n{key}={value}\n");
+            assert!(
+                Unit::parse("restart-budget.service", &body, PathBuf::new()).is_err(),
+                "accepted {key}={value}"
+            );
+        }
+        let disabled = parse(
+            "restart-budget.service",
+            "[Service]\nExecStart=/usr/bin/true\nRestartLimitBurst=0\n",
+        );
+        assert_eq!(disabled.restart_limit_burst, 0);
     }
 
     #[test]

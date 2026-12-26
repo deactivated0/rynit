@@ -29,6 +29,7 @@ enum BrokerSource {
 struct PendingClient {
     stream: std::os::unix::net::UnixStream,
     peer: rustix::net::UCred,
+    peer_pidfd: OwnedFd,
     request: RequestReader,
     deadline: Instant,
 }
@@ -195,6 +196,20 @@ fn run_broker() -> io::Result<u8> {
                         eprintln!("rynit-gaming: cannot authenticate broker client");
                         continue;
                     };
+                    let peer_pidfd = match socket_peer_pidfd(fd.as_raw_fd()) {
+                        Ok(pidfd) => pidfd,
+                        Err(error) => {
+                            let mut stream = std::os::unix::net::UnixStream::from(fd);
+                            write_broker_response(
+                                &mut stream,
+                                1,
+                                &format!(
+                                    "gaming launch refused: kernel did not provide a race-free peer pidfd: {error}\n"
+                                ),
+                            );
+                            continue;
+                        }
+                    };
                     if peer.uid.as_raw() == 0
                         || peer.pid.as_raw_pid() <= 1
                         || pending_client_count(&sources) >= 32
@@ -216,6 +231,7 @@ fn run_broker() -> io::Result<u8> {
                         BrokerSource::Client(PendingClient {
                             stream,
                             peer,
+                            peer_pidfd,
                             request: RequestReader::default(),
                             deadline: Instant::now() + Duration::from_millis(500),
                         }),
@@ -268,6 +284,7 @@ fn run_broker() -> io::Result<u8> {
                             handle_broker_request(
                                 client.stream,
                                 client.peer,
+                                client.peer_pidfd,
                                 cpuset,
                                 &poll,
                                 &mut next_token,
@@ -287,6 +304,37 @@ fn run_broker() -> io::Result<u8> {
             return Ok(0);
         }
     }
+}
+
+fn socket_peer_pidfd(fd: std::os::fd::RawFd) -> io::Result<OwnedFd> {
+    let mut raw = std::mem::MaybeUninit::<libc::c_int>::uninit();
+    let mut length = std::mem::size_of::<libc::c_int>() as libc::socklen_t;
+    // SAFETY: the accepted Unix socket is open, both output pointers refer to
+    // writable stack storage of the sizes described to getsockopt, and the
+    // kernel returns a new owned pidfd when SO_PEERPIDFD succeeds.
+    let result = unsafe {
+        libc::getsockopt(
+            fd,
+            libc::SOL_SOCKET,
+            libc::SO_PEERPIDFD,
+            raw.as_mut_ptr().cast(),
+            &mut length,
+        )
+    };
+    if result < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: a successful SO_PEERPIDFD call initialized the returned fd.
+    let raw = unsafe { raw.assume_init() };
+    if raw < 0 {
+        return Err(io::Error::other("kernel returned an invalid peer pidfd"));
+    }
+    // SAFETY: SO_PEERPIDFD returned a fresh descriptor owned by this process.
+    let pidfd = unsafe { OwnedFd::from_raw_fd(raw) };
+    if length != std::mem::size_of::<libc::c_int>() as libc::socklen_t {
+        return Err(io::Error::other("kernel returned a malformed peer pidfd"));
+    }
+    Ok(pidfd)
 }
 
 fn broker_signal_requests_shutdown(signal: u32) -> bool {
@@ -364,6 +412,7 @@ fn discard_pending_clients(
 fn handle_broker_request(
     mut stream: std::os::unix::net::UnixStream,
     peer: rustix::net::UCred,
+    peer_pidfd: OwnedFd,
     cpuset: bool,
     poll: &OwnedFd,
     next_token: &mut u64,
@@ -382,7 +431,8 @@ fn handle_broker_request(
     }
     let id = take_token(next_token)?;
     let root = Path::new("/sys/fs/cgroup/rynit");
-    match rynit::cgroup::delegate_gaming(root, peer.pid, peer.uid, peer.gid, id, cpuset) {
+    match rynit::cgroup::delegate_gaming(root, peer.pid, peer_pidfd, peer.uid, peer.gid, id, cpuset)
+    {
         Ok(delegation) => {
             let pid_token = take_token(next_token)?;
             let cgroup_token = take_token(next_token)?;
@@ -1622,11 +1672,36 @@ mod tests {
     use super::{
         CpuMask, CpuSelection, GameProfile, Profile, ProfileOptions, broker_accepts_connections,
         broker_signal_requests_shutdown, configure_cgroup, game_profile_path, parse_memory_size,
-        parse_profile, parse_profile_args, parse_run_args, profile_text,
+        parse_profile, parse_profile_args, parse_run_args, profile_text, socket_peer_pidfd,
     };
     use std::ffi::OsString;
     use std::fs::{self, File};
     use std::io::Write;
+
+    #[test]
+    fn kernel_returns_pidfd_for_authenticated_unix_peer() {
+        let (socket, _peer) = std::os::unix::net::UnixStream::pair().unwrap();
+        let pidfd = match socket_peer_pidfd(std::os::fd::AsRawFd::as_raw_fd(&socket)) {
+            Ok(pidfd) => pidfd,
+            Err(error) if error.raw_os_error() == Some(libc::ENOPROTOOPT) => {
+                eprintln!("SO_PEERPIDFD is unavailable; broker delegation is fail-closed");
+                return;
+            }
+            Err(error) => panic!("could not obtain peer pidfd: {error}"),
+        };
+        // SAFETY: pidfd is an owned pidfd and signal 0 only probes the
+        // identity; it sends no signal to this test process.
+        let result = unsafe {
+            libc::syscall(
+                libc::SYS_pidfd_send_signal,
+                std::os::fd::AsRawFd::as_raw_fd(&pidfd),
+                0,
+                std::ptr::null::<libc::siginfo_t>(),
+                0,
+            )
+        };
+        assert_eq!(result, 0);
+    }
     use std::path::Path;
     use std::sync::atomic::{AtomicU64, Ordering};
 

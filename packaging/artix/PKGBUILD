@@ -35,10 +35,9 @@ check() {
 
 package_rynit() {
   pkgdesc='Independent event-driven Linux init and service supervisor'
-  depends=(glibc)
+  depends=(glibc util-linux)
   optdepends=(
     'cryptsetup: unlocks key-file LUKS volumes'
-    'util-linux: provides fsck for native fstab pass numbers'
     'e2fsprogs: checks ext2/3/4 filesystems from fstab pass numbers'
     'dosfstools: checks FAT filesystems from fstab pass numbers'
     'exfatprogs: checks exFAT filesystems from fstab pass numbers'
