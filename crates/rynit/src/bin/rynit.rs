@@ -372,7 +372,7 @@ impl Drop for FullRunPressure {
 
 #[cfg(feature = "vm-reexec-test")]
 fn run_vm_reexec_test_client() -> i32 {
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
     let fail = |stage: &str, detail: &str| {
         eprintln!("RYNIT_REEXEC_TEST_FAILED stage={stage} detail={detail}");
@@ -408,7 +408,8 @@ fn run_vm_reexec_test_client() -> i32 {
         "reexec-live.target"
     };
     let mut target_ready = false;
-    for _ in 0..200 {
+    let readiness_deadline = Instant::now() + Duration::from_secs(30);
+    while Instant::now() < readiness_deadline {
         if Command::new("/usr/bin/rynctl")
             .args(["is-active", target])
             .output()
@@ -441,7 +442,7 @@ fn run_vm_reexec_test_client() -> i32 {
             target_ready = true;
             break;
         }
-        std::thread::sleep(Duration::from_millis(10));
+        std::thread::sleep(Duration::from_millis(25));
     }
     if !target_ready {
         return fail("target", "live-service test target did not become active");

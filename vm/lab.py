@@ -1594,6 +1594,9 @@ def stage_deploy(stage, options, target):
     (stage / "bin").mkdir()
     if options.refresh_fixtures:
         (stage / "fixtures-only").touch()
+        if getattr(options, "vm_reexec_test", False):
+            (stage / "reexec-test-binary").touch()
+            shutil.copy2(target / "rynit", stage / "bin" / "rynit")
     elif getattr(options, "install_optional_packages", None):
         (stage / "optional-packages-only").touch()
         package_dir = stage / "packages"

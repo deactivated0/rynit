@@ -16,6 +16,9 @@ remove_unowned_legacy_core_binaries() {
     done
 }
 if [[ -f "$seed/fixtures-only" ]]; then
+    if [[ -f "$seed/reexec-test-binary" ]]; then
+        install -m755 "$seed/bin/rynit" /usr/bin/rynit
+    fi
     pacman -Q rynit rynit-tools rynit-services
 elif [[ -f "$seed/optional-packages-only" ]]; then
     shopt -s nullglob

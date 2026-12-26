@@ -142,6 +142,38 @@ class LabStateTests(unittest.TestCase):
         ]
         self.assertEqual(missing, [])
 
+    def test_reexec_fixture_refresh_stages_test_binary_and_service_units(self):
+        with tempfile.TemporaryDirectory(dir=lab.SOURCE_STATE) as temporary:
+            root = Path(temporary)
+            stage = root / "stage"
+            stage.mkdir()
+            target = root / "release"
+            examples = target / "examples"
+            examples.mkdir(parents=True)
+            (target / "rynit").write_bytes(b"feature-enabled rynit")
+            for fixture in ("lab-fixture", "schedule-work", "pam-session"):
+                (examples / fixture).write_bytes(fixture.encode())
+            options = SimpleNamespace(
+                refresh_fixtures=True,
+                vm_reexec_test=True,
+                install_optional_packages=None,
+                rebuild_artix_package=False,
+                install_packages=None,
+                build_in_guest=False,
+                desktop_guest=False,
+                compare_guest=False,
+                desktop_openrc=False,
+                desktop_s6=False,
+                desktop_runit=False,
+            )
+
+            lab.stage_deploy(stage, options, target)
+
+            self.assertTrue((stage / "reexec-test-binary").is_file())
+            self.assertTrue((stage / "fixture-reexec-system-units").is_file())
+            self.assertEqual((stage / "bin/rynit").read_bytes(), b"feature-enabled rynit")
+            self.assertTrue((stage / "system/reexec-live.target").is_file())
+
     def test_deploy_checks_image_and_build_headroom_before_cargo(self):
         with tempfile.TemporaryDirectory(dir=lab.SOURCE_STATE) as temporary:
             root = Path(temporary)
