@@ -39,6 +39,11 @@ fn catch_manager_entry(
 }
 
 fn run() {
+    #[cfg(feature = "vm-reexec-test")]
+    if std::process::id() == 1 && std::env::var_os("RYNIT_VM_TEST_PANIC").is_some() {
+        panic!("VM-injected PID 1 manager panic");
+    }
+
     let mut rollback_info = match rollback_argument() {
         // SAFETY: PID 1 adopts the private recovery bundle once, before
         // constructing manager state or spawning any children.

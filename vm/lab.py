@@ -871,7 +871,8 @@ def guest_kernel(args, init, extra="", *, image=SOURCE_BASE, root_label="RYNIT_A
 
 
 def supervise(args, log, timeout, *, inject=None, select_dinit=False, success=None, stop_at=None, echo=False,
-              serial_login=None, after_login=None, on_start=None, ignore_fatal=False, success_reply=None):
+              serial_login=None, after_login=None, on_start=None, ignore_fatal=False, success_reply=None,
+              success_reply_delay=0):
     validate_qemu_arguments(args)
     started = time.monotonic_ns()
     timestamps = {}
@@ -913,6 +914,8 @@ def supervise(args, log, timeout, *, inject=None, select_dinit=False, success=No
                 timestamps.setdefault("console_login_ms", elapsed_ms)
         timestamps.setdefault("success_ms", elapsed_ms)
         if success_reply is not None and not replied_to_success:
+            if success_reply_delay > 0:
+                time.sleep(success_reply_delay)
             child.stdin.write(success_reply.encode())
             child.stdin.flush()
             replied_to_success = True
@@ -2451,6 +2454,44 @@ def test_reexec(options, *, fail_exec=False, fail_restore=False, multi_service=F
     print(json.dumps(report, indent=2))
 
 
+def test_panic_recovery(options):
+    image = options.image or IMAGE
+    args = guest_kernel(
+        qemu(image, options.memory, options.cpus, snapshot=True),
+        "init=/usr/bin/bash",
+        image=image,
+    )
+    password = "rynit-panic-test"
+    command = (
+        "set -e; "
+        f"printf 'root:{password}\\n' | chpasswd; "
+        "printf '%s\\n' '#!/bin/sh' 'echo RYNIT_PANIC_RECOVERY_AUTHENTICATED' "
+        "'/usr/lib/initcpio/busybox poweroff -f' > /root/rynit-recovery-shell; "
+        "chmod 700 /root/rynit-recovery-shell; "
+        "RYNIT_VM_TEST_PANIC=1 SUSHELL=/root/rynit-recovery-shell exec /usr/bin/rynit"
+    )
+    serial = STATE / f"{image.stem}-panic-recovery-test.serial"
+    report = supervise(
+        args,
+        serial,
+        max(options.timeout, 60),
+        inject=command,
+        success=lambda line: "Enter root password for system maintenance" in line,
+        success_reply=f"{password}\n",
+        # sulogin prints the prompt before switching the tty with TCSAFLUSH.
+        success_reply_delay=0.25,
+        echo=options.verbose,
+    )
+    captured = serial.read_text(errors="replace")
+    if (
+        "rynit: panic in manager; entering authenticated emergency recovery" not in captured
+        or "RYNIT_PANIC_RECOVERY_AUTHENTICATED" not in captured
+        or report.get("qemu_status") != 0
+    ):
+        raise RuntimeError("PID 1 did not catch the injected panic and enter authenticated recovery")
+    print(json.dumps(report, indent=2))
+
+
 def test_reexec_calendar(options):
     image = options.image or IMAGE
     target = "reexec-calendar.target"
@@ -3186,8 +3227,10 @@ def test(options):
     supervisor = getattr(options, "supervisor", "rynit")
     if supervisor != "rynit" and options.kind != "desktop":
         raise RuntimeError("alternate supervisor options are supported only for desktop readiness tests")
-    if options.launch_mode and options.kind in ("clone3", "reexec", "reexec-full-run", "reexec-child-exit", "reexec-handoff-manifest", "reexec-handoff-version", "reexec-failure", "reexec-rollback", "reexec-rollback-late", "reexec-config-race", "reexec-multi", "reexec-notify", "reexec-calendar", "reexec-path", "reexec-socket", "reexec-automount", "reexec-mount", "reexec-automount-active", "reexec-automount-refusal", "rollback", "grub", "dinit", "dinit-marker-failure", "logging", "shutdown-timeout", "interactive", "desktop", "desktop-audio", "desktop-gaming", "desktop-reexec", "display-manager", "display-manager-greeter", "display-manager-reexec"):
+    if options.launch_mode and options.kind in ("clone3", "reexec", "reexec-full-run", "reexec-child-exit", "reexec-handoff-manifest", "reexec-handoff-version", "reexec-failure", "reexec-rollback", "reexec-rollback-late", "reexec-config-race", "reexec-multi", "reexec-notify", "reexec-calendar", "reexec-path", "reexec-socket", "reexec-automount", "reexec-mount", "reexec-automount-active", "reexec-automount-refusal", "panic-recovery", "rollback", "grub", "dinit", "dinit-marker-failure", "logging", "shutdown-timeout", "interactive", "desktop", "desktop-audio", "desktop-gaming", "desktop-reexec", "display-manager", "display-manager-greeter", "display-manager-reexec"):
         raise RuntimeError("this suite does not accept a launch mode override")
+    if options.kind == "panic-recovery":
+        return test_panic_recovery(options)
     if options.kind == "clone3":
         return test_clone3(options, options.image or IMAGE)
     if options.kind == "rollback":
@@ -3973,7 +4016,7 @@ def main():
     export.add_argument("--packages", action="store_true", help="also export the guest's installed Rynit packages")
     export.add_argument("--verbose", action="store_true")
     smoke = commands.add_parser("test")
-    smoke.add_argument("kind", choices=["smoke", "clone3", "reexec", "reexec-full-run", "reexec-child-exit", "reexec-handoff-manifest", "reexec-handoff-version", "reexec-failure", "reexec-rollback", "reexec-rollback-late", "reexec-config-race", "reexec-multi", "reexec-notify", "reexec-calendar", "reexec-path", "reexec-socket", "reexec-automount", "reexec-mount", "reexec-automount-active", "reexec-automount-refusal", "rollback", "grub", "dinit", "dinit-marker-failure", "dinit-migrate", "systemd-migrate", "logging", "shutdown-timeout", "syslog", "network", "wifi", "seatd", "polkit", "zram", "swapfile", "caps", "seccomp", "namespace", "luks", "graph", "gaming", "gamemode", "type-semantics", "condition-path", "environment-file", "memprofile", "reload", "isolation", "delegation", "activation", "socket", "sdlisten", "sdnotify", "launch", "mount", "automount", "forking", "fstab", "artix", "session", "restart-policies", "restart-delay", "fish-completions", "interactive", "desktop", "desktop-audio", "desktop-gaming", "desktop-reexec", "display-manager", "display-manager-greeter", "display-manager-reexec", "endurance"], default="smoke", nargs="?")
+    smoke.add_argument("kind", choices=["smoke", "clone3", "reexec", "reexec-full-run", "reexec-child-exit", "reexec-handoff-manifest", "reexec-handoff-version", "reexec-failure", "reexec-rollback", "reexec-rollback-late", "reexec-config-race", "reexec-multi", "reexec-notify", "reexec-calendar", "reexec-path", "reexec-socket", "reexec-automount", "reexec-mount", "reexec-automount-active", "reexec-automount-refusal", "panic-recovery", "rollback", "grub", "dinit", "dinit-marker-failure", "dinit-migrate", "systemd-migrate", "logging", "shutdown-timeout", "syslog", "network", "wifi", "seatd", "polkit", "zram", "swapfile", "caps", "seccomp", "namespace", "luks", "graph", "gaming", "gamemode", "type-semantics", "condition-path", "environment-file", "memprofile", "reload", "isolation", "delegation", "activation", "socket", "sdlisten", "sdnotify", "launch", "mount", "automount", "forking", "fstab", "artix", "session", "restart-policies", "restart-delay", "fish-completions", "interactive", "desktop", "desktop-audio", "desktop-gaming", "desktop-reexec", "display-manager", "display-manager-greeter", "display-manager-reexec", "endurance"], default="smoke", nargs="?")
     smoke.add_argument("--image", type=Path)
     smoke.add_argument("--launch-mode", choices=("sync", "async"), help="select the launch mode for a direct Rynit service test")
     smoke.add_argument("--learn", action="store_true", help="enable boot-sample collection for the smoke command audit")
