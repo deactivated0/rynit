@@ -34,6 +34,13 @@ struct PendingClient {
     deadline: Instant,
 }
 
+struct BrokerRequest {
+    stream: std::os::unix::net::UnixStream,
+    peer: rustix::net::UCred,
+    peer_pidfd: OwnedFd,
+    cpuset: bool,
+}
+
 #[derive(Default)]
 struct RequestReader {
     bytes: [u8; 24],
@@ -282,10 +289,12 @@ fn run_broker() -> io::Result<u8> {
                         RequestProgress::Valid(cpuset) => {
                             let _ = epoll::delete(&poll, client.stream.as_fd());
                             handle_broker_request(
-                                client.stream,
-                                client.peer,
-                                client.peer_pidfd,
-                                cpuset,
+                                BrokerRequest {
+                                    stream: client.stream,
+                                    peer: client.peer,
+                                    peer_pidfd: client.peer_pidfd,
+                                    cpuset,
+                                },
                                 &poll,
                                 &mut next_token,
                                 &mut groups,
@@ -410,15 +419,18 @@ fn discard_pending_clients(
 }
 
 fn handle_broker_request(
-    mut stream: std::os::unix::net::UnixStream,
-    peer: rustix::net::UCred,
-    peer_pidfd: OwnedFd,
-    cpuset: bool,
+    request: BrokerRequest,
     poll: &OwnedFd,
     next_token: &mut u64,
     groups: &mut std::collections::HashMap<u64, BrokerGroup>,
     sources: &mut std::collections::HashMap<u64, BrokerSource>,
 ) -> io::Result<()> {
+    let BrokerRequest {
+        mut stream,
+        peer,
+        peer_pidfd,
+        cpuset,
+    } = request;
     if groups.len()
         + sources
             .values()

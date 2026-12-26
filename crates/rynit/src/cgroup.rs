@@ -1,5 +1,5 @@
 use crate::config::CgroupLimits;
-use rustix::process::{self, Gid, Pid, PidfdFlags, Signal, Uid};
+use rustix::process::{self, Gid, Pid, Signal, Uid};
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::mem::MaybeUninit;

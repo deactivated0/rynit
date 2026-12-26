@@ -40,11 +40,6 @@ GUEST_BUILD_SOURCES = (
     "fuzz/Cargo.lock",
     "fuzz/README.md",
     "fuzz/fuzz_targets",
-    "fuzz/artifacts",
-    "fuzz/corpus/reexec_handoff/minimal-v5-path-watch",
-    "fuzz/corpus/reexec_handoff/minimal-v5-path-route",
-    "fuzz/corpus/reexec_handoff/minimal-v6-socket-queue",
-    "fuzz/corpus/reexec_handoff/minimal-v7-automount",
     "packaging",
 )
 GUEST_SOURCE_EXCLUDES = (

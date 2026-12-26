@@ -1636,17 +1636,6 @@ fn parse_launch(value: Option<&str>) -> io::Result<bool> {
     }
 }
 
-#[cfg(test)]
-mod panic_tests {
-    use super::catch_manager_entry;
-
-    #[test]
-    fn pid1_entry_catches_panics_for_emergency_recovery() {
-        assert!(catch_manager_entry(|| {}).is_ok());
-        assert!(catch_manager_entry(|| panic!("injected PID 1 panic")).is_err());
-    }
-}
-
 fn parse_storage_jobs(value: Option<&str>) -> io::Result<usize> {
     value
         .and_then(|value| value.parse().ok())
@@ -1657,6 +1646,17 @@ fn parse_storage_jobs(value: Option<&str>) -> io::Result<usize> {
                 "storage job limit must be 1–64",
             )
         })
+}
+
+#[cfg(test)]
+mod panic_tests {
+    use super::catch_manager_entry;
+
+    #[test]
+    fn pid1_entry_catches_panics_for_emergency_recovery() {
+        assert!(catch_manager_entry(|| {}).is_ok());
+        assert!(catch_manager_entry(|| panic!("injected PID 1 panic")).is_err());
+    }
 }
 
 #[cfg(all(test, feature = "vm-reexec-test"))]

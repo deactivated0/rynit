@@ -6461,6 +6461,30 @@ mod tests {
         }
     }
 
+    fn encode_legacy_handoff(handoff: &HandoffSnapshot, version: u16) -> Vec<u8> {
+        let current = handoff.encode().unwrap();
+        let (header_len, first_omitted_section) = match version {
+            HANDOFF_V5_VERSION => (HANDOFF_HEADER_LEN_V5, 44),
+            HANDOFF_V6_VERSION => (HANDOFF_HEADER_LEN_V6, 48),
+            HANDOFF_V7_VERSION => (HANDOFF_HEADER_LEN_V7, 52),
+            HANDOFF_V8_VERSION => (HANDOFF_HEADER_LEN_V8, 56),
+            HANDOFF_V9_VERSION => (HANDOFF_HEADER_LEN, 60),
+            _ => panic!("unsupported test handoff version {version}"),
+        };
+        let omitted_len = (first_omitted_section..HANDOFF_HEADER_LEN)
+            .step_by(4)
+            .map(|offset| read_u32(&current, offset).unwrap() as usize)
+            .sum::<usize>();
+        let body_end = current.len() - omitted_len;
+        let mut legacy = Vec::with_capacity(header_len + body_end - HANDOFF_HEADER_LEN);
+        legacy.extend_from_slice(&current[..header_len]);
+        legacy.extend_from_slice(&current[HANDOFF_HEADER_LEN..body_end]);
+        legacy[8..10].copy_from_slice(&version.to_le_bytes());
+        let legacy_len = legacy.len() as u32;
+        legacy[12..16].copy_from_slice(&legacy_len.to_le_bytes());
+        legacy
+    }
+
     fn quiescent_handoff_sample() -> HandoffSnapshot {
         let mut handoff = handoff_sample();
         handoff.manifest.entries.retain(|entry| {
@@ -7155,11 +7179,12 @@ mod tests {
     }
 
     #[test]
-    fn checked_in_v5_handoff_seed_decodes_with_path_watch_section() {
-        let snapshot = HandoffSnapshot::decode(include_bytes!(
-            "../../../fuzz/corpus/reexec_handoff/minimal-v5-path-watch"
-        ))
-        .unwrap();
+    fn v5_handoff_decodes_with_path_watch_section() {
+        let mut handoff = quiescent_handoff_sample();
+        handoff.log_ring.ring.cursor.seq = 0;
+        handoff.log_ring.ring.records.clear();
+        let snapshot =
+            HandoffSnapshot::decode(&encode_legacy_handoff(&handoff, HANDOFF_V5_VERSION)).unwrap();
         assert!(!snapshot.requests.clients.is_empty());
         assert_eq!(snapshot.log_ring.ring.cursor.seq, 0);
         assert!(snapshot.log_ring.ring.records.is_empty());
@@ -7167,14 +7192,53 @@ mod tests {
     }
 
     #[test]
-    fn checked_in_v5_path_route_seed_decodes_and_matches_descriptor_owners() {
-        let snapshot = HandoffSnapshot::decode(include_bytes!(
-            "../../../fuzz/corpus/reexec_handoff/minimal-v5-path-route"
-        ))
-        .unwrap();
+    fn v5_path_route_decodes_and_matches_descriptor_owners() {
+        let mut handoff = quiescent_handoff_sample();
+        handoff.manifest.entries.extend([
+            DescriptorEntry {
+                fd: 23,
+                role: DescriptorRole::ActivationWatch,
+                process: ProcessRole::None,
+                unit: Some(0),
+                source: Some(20),
+            },
+            DescriptorEntry {
+                fd: 24,
+                role: DescriptorRole::PathSubjectParent,
+                process: ProcessRole::None,
+                unit: Some(0),
+                source: Some(20),
+            },
+        ]);
+        for next_source in [
+            &mut handoff.lifecycle.next_source_token,
+            &mut handoff.requests.next_source_token,
+            &mut handoff.log_readers.next_source_token,
+            &mut handoff.scheduler.next_source_token,
+        ] {
+            *next_source = 21;
+        }
+        handoff.path_watches.watches.push(PathWatchRecord {
+            source: 20,
+            unit: 0,
+            last_fire_monotonic_ns: u64::MAX,
+            monitors: vec![PathMonitorRecord {
+                observed: None,
+                subject_parent_fd: Some(24),
+                subject_directory_fd: None,
+                routes: vec![PathRouteRecord {
+                    watch_descriptor: 1,
+                    child: Some(b"nested".to_vec()),
+                    glob: Some(b"*.ready".to_vec()),
+                    terminal: true,
+                }],
+            }],
+        });
+        let snapshot =
+            HandoffSnapshot::decode(&encode_legacy_handoff(&handoff, HANDOFF_V5_VERSION)).unwrap();
         assert_eq!(snapshot.path_watches.watches.len(), 1);
         let watch = &snapshot.path_watches.watches[0];
-        assert_eq!(watch.source, 15);
+        assert_eq!(watch.source, 20);
         assert_eq!(
             watch.monitors[0].routes[0].child.as_deref(),
             Some(&b"nested"[..])
@@ -7187,8 +7251,9 @@ mod tests {
 
     #[test]
     fn legacy_v6_seed_with_unrepresented_automount_descriptors_is_rejected() {
-        let result = HandoffSnapshot::decode(include_bytes!(
-            "../../../fuzz/corpus/reexec_handoff/minimal-v6-socket-queue"
+        let result = HandoffSnapshot::decode(&encode_legacy_handoff(
+            &handoff_sample(),
+            HANDOFF_V6_VERSION,
         ));
         assert!(result.is_err());
 
@@ -7198,19 +7263,7 @@ mod tests {
             .manifest
             .entries
             .retain(|entry| entry.source != Some(9));
-        let current = legacy.encode().unwrap();
-        let automount_len = read_u32(&current, 48).unwrap() as usize;
-        let timer_len = read_u32(&current, 52).unwrap() as usize;
-        let storage_len = read_u32(&current, 56).unwrap() as usize;
-        assert_eq!(automount_len, AUTOMOUNT_HEADER_LEN);
-        assert_eq!(timer_len, TIMER_ACTIVATION_HEADER_LEN);
-        assert_eq!(storage_len, STORAGE_HEADER_LEN);
-        let section_end = current.len() - automount_len - timer_len - storage_len;
-        let mut version_six = current[..48].to_vec();
-        version_six[8..10].copy_from_slice(&HANDOFF_V6_VERSION.to_le_bytes());
-        let legacy_length = HANDOFF_HEADER_LEN_V6 + section_end - HANDOFF_HEADER_LEN;
-        version_six[12..16].copy_from_slice(&(legacy_length as u32).to_le_bytes());
-        version_six.extend_from_slice(&current[HANDOFF_HEADER_LEN..section_end]);
+        let version_six = encode_legacy_handoff(&legacy, HANDOFF_V6_VERSION);
         let restored = HandoffSnapshot::decode(&version_six).unwrap();
         assert!(restored.automounts.watches.is_empty());
         assert!(restored.storage.mounts.is_empty());
@@ -7254,11 +7307,12 @@ mod tests {
     }
 
     #[test]
-    fn checked_in_v7_automount_seed_preserves_pending_request_state() {
-        let snapshot = HandoffSnapshot::decode(include_bytes!(
-            "../../../fuzz/corpus/reexec_handoff/minimal-v7-automount"
-        ))
-        .unwrap();
+    fn v7_automount_handoff_preserves_pending_request_state() {
+        let mut handoff = socket_handoff_sample();
+        handoff.automounts.watches[0].request_kind = 1;
+        handoff.automounts.watches[0].request_token = 44;
+        let snapshot =
+            HandoffSnapshot::decode(&encode_legacy_handoff(&handoff, HANDOFF_V7_VERSION)).unwrap();
         assert_eq!(snapshot.automounts.watches.len(), 1);
         assert_eq!(snapshot.automounts.watches[0].source, 9);
         assert_eq!(snapshot.automounts.watches[0].unit, 1);

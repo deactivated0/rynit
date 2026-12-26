@@ -136,6 +136,12 @@ class LabStateTests(unittest.TestCase):
             finally:
                 lab.STATE = previous_state
 
+    def test_guest_build_archive_sources_are_present(self):
+        missing = [
+            name for name in lab.GUEST_BUILD_SOURCES if not (lab.ROOT / name).exists()
+        ]
+        self.assertEqual(missing, [])
+
     def test_deploy_checks_image_and_build_headroom_before_cargo(self):
         with tempfile.TemporaryDirectory(dir=lab.SOURCE_STATE) as temporary:
             root = Path(temporary)

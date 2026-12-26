@@ -1776,6 +1776,64 @@ fn exec_start_pre_runs_in_order_and_failure_timeout_and_stop_prevent_main_exec()
 }
 
 #[test]
+fn type_exec_start_pre_does_not_publish_readiness_before_main_exec() {
+    let session = Session::new().unwrap();
+    let pre_started = session.root.join("exec-pre-started");
+    let pre_release = session.root.join("exec-pre-release");
+    let main_started = session.root.join("exec-main-started");
+    let dependent_started = session.root.join("exec-dependent-started");
+    write(
+        &session.root,
+        "exec-with-pre.service",
+        &format!(
+            "[Service]\nType=exec\nExecStartPre=/usr/bin/sh -c 'echo started > {}; while [ ! -e {} ]; do /usr/bin/sleep 0.01; done'\nExecStart=/usr/bin/sh -c 'echo started > {}; exec /usr/bin/sleep 30'\nTimeoutStartSec=10s\n",
+            pre_started.display(),
+            pre_release.display(),
+            main_started.display(),
+        ),
+    );
+    write(
+        &session.root,
+        "exec-pre-dependent.service",
+        &format!(
+            "[Unit]\nRequires=exec-with-pre.service\nAfter=exec-with-pre.service\n[Service]\nType=oneshot\nExecStart=/usr/bin/touch {}\n",
+            dependent_started.display()
+        ),
+    );
+    assert!(session.ctl(&["daemon-reload"]).status.success());
+    let queued = session.ctl(&["--no-block", "start", "exec-pre-dependent"]);
+    assert!(queued.status.success(), "{queued:?}");
+    wait_lines(&pre_started, 1);
+
+    for _ in 0..5 {
+        let status = session.ctl(&["show", "exec-with-pre"]);
+        assert!(status.status.success(), "{status:?}");
+        let status = String::from_utf8(status.stdout).unwrap();
+        assert!(status.contains("ActiveState=starting"), "{status}");
+        assert!(status.contains("Ready=no"), "{status}");
+        assert!(
+            !main_started.exists(),
+            "main ExecStart ran before its pre-hook"
+        );
+        assert!(
+            !dependent_started.exists(),
+            "dependency became ready when only ExecStartPre had execed"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+
+    fs::write(&pre_release, "release\n").unwrap();
+    wait_lines(&main_started, 1);
+    let status = session.ctl(&["show", "exec-with-pre"]);
+    assert!(status.status.success(), "{status:?}");
+    let status = String::from_utf8(status.stdout).unwrap();
+    assert!(status.contains("ActiveState=active"), "{status}");
+    assert!(status.contains("Ready=yes"), "{status}");
+    let stopped = session.ctl(&["stop", "exec-with-pre"]);
+    assert!(stopped.status.success(), "{stopped:?}");
+}
+
+#[test]
 fn config_reload_remaps_a_running_start_hook() {
     let session = Session::new().unwrap();
     let started = session.root.join("pre-started");

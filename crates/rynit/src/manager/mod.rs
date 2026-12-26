@@ -1866,19 +1866,27 @@ impl Manager {
     ) {
         self.sources.remove(&token);
         let state = &mut self.states[id];
-        if let Some(child) = &mut state.process {
-            child.exec_status = None;
-            child.tokens.retain(|source| *source != token);
-        }
+        let main_exec = state.process.as_mut().is_some_and(|child| {
+            if child
+                .exec_status
+                .is_some_and(|status| status.get() == token)
+            {
+                child.exec_status = None;
+                child.tokens.retain(|source| *source != token);
+                true
+            } else {
+                false
+            }
+        });
         if state.phase != Phase::Starting || state.failure.is_some() {
             return;
         }
         match result {
             Ok(()) if !exited_by_signal => {
-                if self.graph.units[id].kind == Kind::Exec {
+                if main_exec && self.graph.units[id].kind == Kind::Exec {
                     self.mark_ready(id);
                 }
-                if self.graph.units[id].kind != Kind::Simple {
+                if main_exec && self.graph.units[id].kind != Kind::Simple {
                     self.notify_service_launch(id);
                 }
             }
@@ -1998,7 +2006,7 @@ impl Manager {
         let exponent = u32::from(retry.saturating_sub(1)).min(63);
         base_ms
             .saturating_mul(1_u64 << exponent)
-            .clamp(1, configured_max_ms.min(MAX_RESTART_DELAY_MS).max(1))
+            .clamp(1, configured_max_ms.clamp(1, MAX_RESTART_DELAY_MS))
     }
 
     fn propagate_loss(&mut self, id: usize) {
