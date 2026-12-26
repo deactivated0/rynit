@@ -17,13 +17,13 @@ Scope is frozen to the 16 findings below. No additional audit items were added.
 | 11 | Emergency recovery dependency on `sulogin` | Confirmed packaging dependency gap | Fixed. The built core archive `.PKGINFO` declares `depend = util-linux`; all 7 Artix package archives built, passed pacman integrity checks, installed in the guest and were exported. |
 | 12 | Missing physical hardware and GPU validation | Blocked by user constraint | No physical deployment, GPU test or passthrough was attempted. |
 | 13 | Missing current-release performance benchmarks | Not measured | No current-source competitive benchmark was run. TCG results are functional checks only; no performance claim is made. |
-| 14 | Limited distribution and architecture validation | Validation scope limitation | Artix Linux x86_64 was tested in disposable QEMU TCG VMs. Smoke boot/shutdown, Dinit recovery, cgroup delegation, labwc desktop readiness and PID 1 re-exec passed. The re-exec run used a feature-enabled test binary installed into a linked disposable image. Panic recovery reached the panic handler and `sulogin`, but authenticated-shell completion was inconclusive after two serial-input timeouts. KVM was unavailable to this user and no other distribution or architecture was tested. |
+| 14 | Limited distribution and architecture validation | Validation scope limitation | Artix Linux x86_64 was tested in disposable QEMU TCG VMs. Smoke boot/shutdown, Dinit recovery, cgroup delegation, labwc desktop readiness and PID 1 re-exec passed. The re-exec run used a feature-enabled test binary installed into a linked disposable image. Panic recovery reached the panic handler and `sulogin`, but authenticated-shell completion was inconclusive after two serial-input timeouts. `/dev/kvm` exists as `root:root` mode `0660`, but this account has no access; no host permissions were changed. No other distribution or architecture was tested. |
 | 15 | Dynamic library dependencies of portable binaries | Confirmed packaging characteristic | Current release binaries were rebuilt and inspected. They are dynamically linked against glibc (`libc.so.6`, `libpthread.so.0`, `libdl.so.2`); static linkage remains optional. |
 | 16 | Restrictive build-script filesystem requirements | Intentional user-required constraint | Retained: VM state, temporary files, Cargo/XDG caches, PGO data and build output remain on Games2; the SSD was not used for those paths. |
 
 ## Validation environment
 
-All VM files and caches were on Games2. A local Zig linker wrapper and QEMU 11.1.3 were used; KVM access was unavailable, so VM checks used TCG and provide no timing benchmark. No host packages, bootloader or essential host configuration were changed.
+All VM files and caches were on Games2. A local Zig linker wrapper and QEMU 11.1.3 were used. `/dev/kvm` was present but inaccessible to this account (`root:root`, mode `0660`), so VM checks used TCG and provide no timing benchmark. No host packages, device permissions, bootloader or essential host configuration were changed.
 
 - `cargo fmt --all --check`: passed.
 - `cargo clippy --workspace --all-targets --locked -- -D warnings`: passed.
@@ -47,6 +47,6 @@ All VM files and caches were on Games2. A local Zig linker wrapper and QEMU 11.1
 - Automated tests: 381 Rust workspace tests and 23 Python harness tests passed; 0 failed.
 - Targeted fix checks: 6 passed.
 - VM scenarios: 5 passed (smoke boot/service supervision/shutdown, Dinit recovery, cgroup delegation, labwc desktop readiness and PID 1 re-exec); 1 failed to complete (authenticated panic recovery, two timed-out attempts).
-- KVM acceleration: blocked because `/dev/kvm` was unavailable; functional VM checks used TCG.
+- KVM acceleration: blocked by `/dev/kvm` being inaccessible to this account (`root:root`, mode `0660`); functional VM checks used TCG.
 - Artix packages: 7 built, integrity-checked and installed in the guest.
 - Portable release binaries: 14 inspected; all dynamic dependencies resolved.
