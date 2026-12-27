@@ -1,0 +1,230 @@
+{
+  "mode": "functional-only",
+  "accelerator": "tcg",
+  "performance_measurements": "blocked: account cannot read/write /dev/kvm",
+  "qemu_version": "QEMU emulator version 11.1.3",
+  "host_kernel": "7.4.0-lfs-x86_64",
+  "host_cpu": "AMD Ryzen 5 3600 6-Core Processor",
+  "kvm_read_write_access": false,
+  "guest_vcpus": 4,
+  "guest_memory_mib": 4096,
+  "fixed_timeout_seconds": 45,
+  "randomized_order": [
+    "systemd",
+    "rynit",
+    "dinit",
+    "openrc",
+    "runit",
+    "s6"
+  ],
+  "images": {
+    "rynit": {
+      "path": "artix.compare-r75.qcow2",
+      "size_bytes": 14942208,
+      "sha256": "178f9f482f5727238cc6a8c3c2936e728a3930377299db0041ae94a453fc4256"
+    },
+    "dinit": {
+      "path": "artix.compare-dinit-r31.qcow2",
+      "size_bytes": 5963776,
+      "sha256": "925c168ce167030865e79bdf671614d70db10a1b409894eeb689f126517583d9"
+    },
+    "openrc": {
+      "path": "artix.compare-openrc-r5.qcow2",
+      "size_bytes": 13107200,
+      "sha256": "c7e0fefceddcbe8a8108fc24dbed3dd39657010aaf32c9700f7159bd9e2fafb0"
+    },
+    "runit": {
+      "path": "artix.compare-runit-r2.qcow2",
+      "size_bytes": 11010048,
+      "sha256": "94d85d08ffd09b0bda929cb9fbfab114dbdfc77c53a830c25288274e66a854cf"
+    },
+    "s6": {
+      "path": "artix.compare-s6-r31.qcow2",
+      "size_bytes": 15990784,
+      "sha256": "e2cd4cc1c50d82c934fb8f4e448d6dc632497c3b5376e7166215143493dfd1cf"
+    },
+    "systemd": {
+      "path": "arch.compare-systemd-r3.qcow2",
+      "size_bytes": 858652672,
+      "sha256": "cff06c89a480fc99e10b508c3a4ac0f098700a0f2071d63abc4807928da98cef"
+    }
+  },
+  "kernel_and_initramfs": {
+    "rynit": {
+      "kernel": {
+        "path": "vmlinuz",
+        "size_bytes": 17465856,
+        "sha256": "cbd78121ab6520ad3553a8de136ac26a511f92545b07d1a8be8d284a68cde777"
+      },
+      "initramfs": {
+        "path": "initramfs",
+        "size_bytes": 11287133,
+        "sha256": "b797e61be62b1614ba476d38f3a009925c35bf9c2fdc239e657032c7b3e74574"
+      }
+    },
+    "dinit": {
+      "kernel": {
+        "path": "vmlinuz",
+        "size_bytes": 17453568,
+        "sha256": "b35a9d6ac7d7daeed4860ffee4e5c2869942d96af39d6150c4847f4075a0c37c"
+      },
+      "initramfs": {
+        "path": "initramfs",
+        "size_bytes": 11287131,
+        "sha256": "5e3d301c9d0b7cec2ee599d9fecc9a42fecac45cdd0ac0540b59aa54e4e3ce79"
+      }
+    },
+    "openrc": {
+      "kernel": {
+        "path": "vmlinuz",
+        "size_bytes": 17441280,
+        "sha256": "e3616934d8dab22d89a22af50f819f81b537b2aa42da3b2c82e376b9b7fd32e2"
+      },
+      "initramfs": {
+        "path": "initramfs",
+        "size_bytes": 11269256,
+        "sha256": "96bceebbea18987fefff888979a6d03fb36c768ae1ded5c3e9526f7e51277570"
+      }
+    },
+    "runit": {
+      "kernel": {
+        "path": "vmlinuz",
+        "size_bytes": 17441280,
+        "sha256": "e3616934d8dab22d89a22af50f819f81b537b2aa42da3b2c82e376b9b7fd32e2"
+      },
+      "initramfs": {
+        "path": "initramfs",
+        "size_bytes": 11269256,
+        "sha256": "96bceebbea18987fefff888979a6d03fb36c768ae1ded5c3e9526f7e51277570"
+      }
+    },
+    "s6": {
+      "kernel": {
+        "path": "vmlinuz",
+        "size_bytes": 17453568,
+        "sha256": "b35a9d6ac7d7daeed4860ffee4e5c2869942d96af39d6150c4847f4075a0c37c"
+      },
+      "initramfs": {
+        "path": "initramfs",
+        "size_bytes": 11287131,
+        "sha256": "5e3d301c9d0b7cec2ee599d9fecc9a42fecac45cdd0ac0540b59aa54e4e3ce79"
+      }
+    },
+    "systemd": {
+      "kernel": {
+        "path": "vmlinuz",
+        "size_bytes": 17441280,
+        "sha256": "e3616934d8dab22d89a22af50f819f81b537b2aa42da3b2c82e376b9b7fd32e2"
+      },
+      "initramfs": {
+        "path": "initramfs",
+        "size_bytes": 11269256,
+        "sha256": "96bceebbea18987fefff888979a6d03fb36c768ae1ded5c3e9526f7e51277570"
+      }
+    }
+  },
+  "boot_method": "direct kernel/initramfs; serial ttyS0; shared compare init bootstrap",
+  "boot_arguments": {
+    "rynit": "root=LABEL=RYNIT_ARTIX rw console=ttyS0,115200n8 panic=1 init=/usr/lib/rynit/guest-compare-init.sh rynit.compare=rynit rynit.target=compare.target",
+    "dinit": "root=LABEL=RYNIT_ARTIX rw console=ttyS0,115200n8 panic=1 init=/usr/lib/rynit/guest-compare-init.sh rynit.compare=dinit rynit.target=compare.target",
+    "openrc": "root=LABEL=RYNIT_ARTIX rw console=ttyS0,115200n8 panic=1 init=/usr/lib/rynit/guest-compare-init.sh rynit.compare=openrc rynit.target=compare.target",
+    "runit": "root=LABEL=RYNIT_ARTIX rw console=ttyS0,115200n8 panic=1 init=/usr/lib/rynit/guest-compare-init.sh rynit.compare=runit rynit.target=compare.target",
+    "s6": "root=LABEL=RYNIT_ARTIX rw console=ttyS0,115200n8 panic=1 init=/usr/lib/rynit/guest-compare-init.sh rynit.compare=s6 rynit.target=compare.target",
+    "systemd": "root=LABEL=RYNIT_ARCH rw console=ttyS0,115200n8 panic=1 init=/usr/lib/rynit/guest-compare-init.sh rynit.compare=systemd rynit.target=compare.target TERM=dumb systemd.tty.rows.console=24 systemd.tty.columns.console=80"
+  },
+  "workload": {
+    "mounts": {
+      "type": "oneshot",
+      "command": "/usr/bin/mount -a",
+      "dependencies": []
+    },
+    "hostname": {
+      "type": "oneshot",
+      "command": "/usr/lib/rynit/rynit-hostname",
+      "dependencies": []
+    },
+    "loopback": {
+      "type": "oneshot",
+      "command": "/usr/bin/ip link set lo up",
+      "dependencies": []
+    },
+    "getty": {
+      "type": "exec",
+      "command": "/usr/bin/agetty --keep-baud 115200 ttyS0 vt220",
+      "dependencies": [
+        "mounts",
+        "hostname"
+      ]
+    },
+    "a": {
+      "type": "notify",
+      "command": "/usr/lib/rynit/compare-boot worker a",
+      "dependencies": [
+        "mounts"
+      ]
+    },
+    "b": {
+      "type": "notify",
+      "command": "/usr/lib/rynit/compare-boot worker b",
+      "dependencies": [
+        "loopback"
+      ]
+    },
+    "c": {
+      "type": "notify",
+      "command": "/usr/lib/rynit/compare-boot worker c",
+      "dependencies": [
+        "a",
+        "b"
+      ]
+    },
+    "ready": {
+      "type": "oneshot",
+      "command": "/usr/lib/rynit/compare-boot report",
+      "dependencies": [
+        "getty",
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    "shutdown": {
+      "type": "exec",
+      "command": "/usr/lib/rynit/compare-boot shutdown",
+      "dependencies": [
+        "ready"
+      ]
+    }
+  },
+  "not_integrated": {
+    "sysvinit": "No SysVinit service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
+    "busybox-init": "No BusyBox init service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
+    "gnu-shepherd": "No GNU Shepherd service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
+    "finit": "No Finit service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh."
+  },
+  "timing_policy": "Do not interpret TCG timestamps as performance measurements.",
+  "init_system_versions": {
+    "rynit": "0.1.0-37",
+    "dinit": "0.23.0-1",
+    "openrc": "0.64.1-2",
+    "runit": "2.3.1-2",
+    "s6": "s6 2.15.1.1-1; s6-rc 0.8.0.2-2; s6-linux-init 1.2.0.2-2; execline 2.10.0.0-1",
+    "systemd": "262.2-1"
+  },
+  "guest_kernel_releases": {
+    "rynit": "7.3.8-artix1-1",
+    "dinit": "7.3.7-artix1-1",
+    "openrc": "7.3.6-artix1-1",
+    "runit": "7.3.6-artix1-1",
+    "s6": "7.3.7-artix1-1",
+    "systemd": "7.3.6-artix1-1"
+  },
+  "qemu_machine": "q35",
+  "qemu_cpu_model": "max (TCG)",
+  "qemu_disk": "VirtIO QCOW2, cache=none, disposable snapshot",
+  "qemu_network": "VirtIO user-mode networking",
+  "display_and_audio": "none",
+  "host_distribution": "Linux From Scratch x86_64",
+  "host_memory_kib": 24529812,
+  "raw_trace_directory": "benchmarks/runs/console-functional-20261227T151856Z-bba338fc"
+}

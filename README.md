@@ -6,24 +6,24 @@ Rynit is designed for Linux distributions across the spectrum, from Linux From S
 
 Rynit can run as system PID 1 or as a per-user service manager. It supervises services, coordinates startup and shutdown, manages cgroups, and provides a control CLI, structured logging, and boot analysis tools.
 
-**Portability is the project goal. Validation is narrower today.** Rynit 1.0.0 and its package integration have been validated on Artix Linux x86_64. Rynit targets all Linux distributions and systems. The init systems below are comparison targets for minimal console boots; listing one does not mean Rynit integration or comparative boot timing has been validated for it.
+**Portability is the project goal. Validation is narrower today.** Rynit 1.0.0 and its package integration have been validated on Artix Linux x86_64. Rynit targets all Linux distributions and systems. The init systems below are comparison targets for minimal console boots; each status distinguishes functional validation from performance measurement.
 
 ## Linux init systems and benchmark scope
 
 | Init system | Current status | Integration and benchmark notes |
 | --- | --- | --- |
-| systemd | Benchmark target, unmeasured | Use a minimal console profile and measure time to serial TTY login. |
-| SysVinit | Benchmark target, unmeasured | Use the same kernel, service workload, and serial TTY readiness point. |
-| OpenRC | Benchmark target, unmeasured | Pin the service profile and measure time to serial TTY login. |
-| runit | Benchmark target, unmeasured | Pin the service supervision tree and measure time to serial TTY login. |
-| s6 and s6-rc | Benchmark target, unmeasured | Pin the supervision and startup configuration and measure time to serial TTY login. |
-| dinit | Benchmark target, unmeasured | Pin the service profile and measure time to serial TTY login. |
-| BusyBox init | Benchmark target, unmeasured | Document the minimal startup scripts and measure time to serial TTY login. |
-| GNU Shepherd | Benchmark target, unmeasured | Pin the service configuration and measure time to serial TTY login. |
-| Finit | Benchmark target, unmeasured | Pin the service configuration and measure time to serial TTY login. |
-| Rynit | Targets all Linux systems; per-system integration and boot timing unverified | Artix Linux x86_64 has functional validation. No comparative boot timing is recorded. |
+| systemd | TCG functional check passed; performance blocked | Arch Linux console fixture; not combined with Artix measurements. |
+| SysVinit | Unintegrated and unmeasured | No service adapter or reproducible console guest in the current fixture. |
+| OpenRC | TCG functional check passed; performance blocked | Artix console fixture. |
+| runit | TCG functional check passed; performance blocked | Artix console fixture. |
+| s6 and s6-rc | TCG functional check passed; performance blocked | Artix console fixture. |
+| dinit | TCG functional check passed; performance blocked | Artix console fixture. |
+| BusyBox init | Unintegrated and unmeasured | No service adapter or reproducible console guest in the current fixture. |
+| GNU Shepherd | Unintegrated and unmeasured | No service adapter or reproducible console guest in the current fixture. |
+| Finit | Unintegrated and unmeasured | No service adapter or reproducible console guest in the current fixture. |
+| Rynit | TCG functional check passed on legacy `0.1.0-37`; current 1.0.0 performance unmeasured | Artix console fixture. |
 
-A fair comparison needs equivalent minimal console service workloads, fixed VM resources, and the same boot-to-login milestone. TCG results can check functionality but do not establish comparative boot performance.
+A fair comparison needs equivalent minimal console service workloads, fixed VM resources, and the same boot-to-login milestone. The current account cannot read or write `/dev/kvm` (mode `0660`, owned by `root:root`), so no performance run was made. QEMU 11.1.3 is available in the Games2-local VM bundle; TCG was used only for functional checks. The shared fixture does not yet record a separate PID 1 readiness timestamp. See the [scope report, exact environment, image/kernel hashes, and functional evidence](benchmarks/results/linux-init-console-scope-r1/README.md).
 ## Features
 
 - Single-threaded, event-driven PID 1 using epoll, signalfd, timerfd, pidfds, and child reaping.

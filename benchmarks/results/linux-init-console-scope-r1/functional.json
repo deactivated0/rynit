@@ -1,0 +1,72 @@
+{
+  "mode": "functional-only",
+  "performance_measurements": "blocked: no KVM access",
+  "results": [
+    {
+      "system": "systemd",
+      "distribution": "Arch Linux",
+      "status": "pass",
+      "workload_ready_marker_verified": true,
+      "serial_login_marker_verified": true,
+      "failure_reason": null,
+      "serial_trace": "systemd.serial",
+      "timings_retained": false
+    },
+    {
+      "system": "rynit",
+      "distribution": "Artix Linux",
+      "status": "pass",
+      "workload_ready_marker_verified": true,
+      "serial_login_marker_verified": true,
+      "failure_reason": null,
+      "serial_trace": "rynit.serial",
+      "timings_retained": false
+    },
+    {
+      "system": "dinit",
+      "distribution": "Artix Linux",
+      "status": "pass",
+      "workload_ready_marker_verified": true,
+      "serial_login_marker_verified": true,
+      "failure_reason": null,
+      "serial_trace": "dinit.serial",
+      "timings_retained": false
+    },
+    {
+      "system": "openrc",
+      "distribution": "Artix Linux",
+      "status": "pass",
+      "workload_ready_marker_verified": true,
+      "serial_login_marker_verified": true,
+      "failure_reason": null,
+      "serial_trace": "openrc.serial",
+      "timings_retained": false
+    },
+    {
+      "system": "runit",
+      "distribution": "Artix Linux",
+      "status": "pass",
+      "workload_ready_marker_verified": true,
+      "serial_login_marker_verified": true,
+      "failure_reason": null,
+      "serial_trace": "runit.serial",
+      "timings_retained": false
+    },
+    {
+      "system": "s6",
+      "distribution": "Artix Linux",
+      "status": "pass",
+      "workload_ready_marker_verified": true,
+      "serial_login_marker_verified": true,
+      "failure_reason": null,
+      "serial_trace": "s6.serial",
+      "timings_retained": false
+    }
+  ],
+  "not_integrated": {
+    "sysvinit": "No SysVinit service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
+    "busybox-init": "No BusyBox init service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
+    "gnu-shepherd": "No GNU Shepherd service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
+    "finit": "No Finit service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh."
+  }
+}
