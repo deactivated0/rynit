@@ -64,9 +64,9 @@
     }
   ],
   "not_integrated": {
-    "sysvinit": "No SysVinit service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
-    "busybox-init": "No BusyBox init service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
-    "gnu-shepherd": "No GNU Shepherd service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
-    "finit": "No Finit service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh."
+    "sysvinit": "pacman -Si sysvinit found no package in refreshed Artix or Arch databases; no separate SysVinit root or adapter has been prepared.",
+    "busybox-init": "Arch extra offered busybox 1.36.1-4, but fixture preparation stopped before installation: the helper Cargo build timed out fetching locked crate cc from crates.io; no BusyBox init was booted.",
+    "gnu-shepherd": "pacman -Si shepherd found no package in the refreshed Artix database; no separate GNU Shepherd distribution root or adapter has been prepared.",
+    "finit": "pacman -Si finit found no package in the refreshed Artix database; no separate Finit source build or guest adapter has been prepared."
   }
 }
