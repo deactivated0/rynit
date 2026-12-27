@@ -24,6 +24,8 @@ Rynit can run as system PID 1 or as a per-user service manager. It supervises se
 | Rynit | 1 pass (legacy `0.1.0-37`, Artix) | 0 / 0 / 0 | n=0; current 1.0.0 unmeasured |
 
 A fair comparison needs equivalent minimal console service workloads, fixed VM resources, and the same boot-to-login milestone. KVM benchmark boots started: 0; target: 30 per system; valid samples: 0/30 each. The three milestone counts shown above are PID 1 readiness, essential-service readiness, and serial TTY login. Since each milestone has n=0, mean, minimum, maximum, median, P95, P99, standard deviation, and 95% confidence intervals are unavailable, not zero milliseconds. TCG was used only for functional checks; its timings are excluded. See the [scope report and detailed numeric summary](benchmarks/results/linux-init-console-scope-r1/README.md) and [machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
+
+That report also separates older 30-pair KVM timing summaries for Rynit `0.1.0-61` against Dinit, OpenRC, runit, s6, and systemd. They include workload-ready and serial-login medians plus published distribution details where available; they are not measurements of Rynit `1.0.0` and are not combined with the current unmeasured matrix.
 ## Features
 
 - Single-threaded, event-driven PID 1 using epoll, signalfd, timerfd, pidfds, and child reaping.

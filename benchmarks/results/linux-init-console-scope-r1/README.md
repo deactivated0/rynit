@@ -8,6 +8,38 @@ No performance samples were collected for this scope. The account running the la
 
 QEMU 11.1.3 is available in the Games2-local bundle at `vm/state/vendor/usr/bin/qemu-system-x86_64`; it was not on the shell's default `PATH`. The execution environment reported Linux From Scratch x86_64, kernel `7.4.0-lfs-x86_64`, and an AMD Ryzen 5 3600. No host permissions or configuration were changed.
 
+## Historical matched KVM timings
+
+The current scope above has no timing samples. To give numeric context without treating TCG as a speed test, this section summarizes five older, matched KVM comparisons against Rynit `0.1.0-61`. Each experiment completed 30 paired boots and used its own common service workload. These results are not measurements of current Rynit `1.0.0`, and different rows are separate runs; do not combine them into a cross-system ranking. The historical reports and their setup notes are linked below. Their raw per-boot samples are not present in this checkout.
+
+“Manager to ready” measures manager exec to the shared essential-workload-ready marker. “Serial login” measures QEMU launch to the serial TTY login prompt. Neither is a PID 1-ready measurement or a kernel-to-login full-boot metric. Values are milliseconds. The paired interval is a 95% median-rank interval for Rynit minus the target; negative values mean the Rynit observation was lower in that paired series.
+
+| Target and pinned version | Paired boots | Workload-ready median, Rynit / target | Paired median difference (95% median-rank interval) | Serial-login median, Rynit / target | Paired median difference (95% median-rank interval) | Report |
+|---|---:|---:|---:|---:|---:|---|
+| Dinit `0.23.0-1` | 30 | 24.157 / 76.828 | −46.983 (−67.182 to −32.190) | 2,979.413 / 3,214.657 | −213.004 (−435.733 to +18.100) | [details](../matched-dinit-r61/README.md) |
+| OpenRC `0.64.4-1` (`libeinfo 0.64.4-1`) | 30 | 753.432 / 1,601.481 | −727.291 (−1,002.961 to −327.566) | 5,131.065 / 6,172.398 | −896.453 (−1,594.333 to −401.113) | [details](../matched-openrc-r61/README.md) |
+| runit `2.3.1-2` | 30 | 246.210 / 271.288 | −10.411 (−57.246 to +72.786) | 4,025.722 / 3,921.688 | −37.473 (−116.795 to +86.071) | [details](../matched-runit-r61/README.md) |
+| s6 `2.15.1.1-1`, s6-rc `0.8.0.2-2`, execline `2.10.0.0-1`, skalibs `2.16.0.0-1`, s6-linux-init `1.2.0.2-2` | 30 | 22.560 / 48.719 | −27.338 (−31.620 to −20.767) | 2,620.668 / 2,693.200 | −39.035 (−111.514 to +19.146) | [details](../matched-s6-r61/README.md) |
+| systemd `262.2-1` | 30 | 9.649 / 222.992 | −213.198 (−216.529 to −206.725) | 2,480.451 / 2,688.393 | −212.234 (−237.162 to −183.829) | [details](../matched-systemd-r61/README.md) |
+
+The reports publish these additional per-manager distribution statistics (mean; minimum–maximum; sample standard deviation; P95). P99 was omitted by the original reports. The s6 report published medians and paired intervals only, so its other statistics are unavailable here.
+
+| Target | Metric | Rynit mean; min–max; SD; P95 | Target mean; min–max; SD; P95 |
+|---|---|---|---|
+| Dinit | Workload ready | 46.745; 15.831–229.751; 50.295; 167.806 | 100.217; 22.879–357.823; 72.431; 300.861 |
+| Dinit | Serial login | 3,061.106; 2,630.501–3,732.660; 288.532; 3,651.644 | 3,243.887; 2,788.359–3,894.283; 330.455; 3,841.172 |
+| OpenRC | Workload ready | 787.052; 168.455–1,492.168; 353.878; 1,393.788 | 1,590.856; 513.288–2,927.703; 605.688; 2,651.443 |
+| OpenRC | Serial login | 5,248.502; 3,544.749–6,576.942; 749.425; 6,423.209 | 6,210.925; 4,191.003–7,995.312; 838.261; 7,698.463 |
+| runit | Workload ready | 348.410; 22.987–1,251.137; 290.625; 826.898 | 364.873; 32.644–1,127.326; 270.279; 774.578 |
+| runit | Serial login | 3,866.869; 2,538.574–5,993.540; 914.967; 5,322.901 | 3,828.211; 2,583.798–5,807.208; 879.766; 5,092.658 |
+| s6/s6-rc | Workload ready and serial login | Not included in archived report summary | Not included in archived report summary |
+| systemd | Workload ready | 10.563; 7.914–19.531; 2.919; 17.694 | 224.729; 210.845–246.879; 9.160; 240.744 |
+| systemd | Serial login | 2,488.310; 2,447.212–2,574.246; 31.608; 2,548.960 | 2,736.404; 2,633.995–3,424.082; 155.981; 3,074.562 |
+
+The systemd comparison used an Arch root with the same Artix kernel and initramfs for both managers; it is a separate distro context from the Artix rows. The old Rynit-to-target readiness intervals for Dinit login, s6 login, and runit readiness/login include zero and do not establish a timing winner for those metrics. SysVinit, BusyBox init, GNU Shepherd, and Finit have no matched KVM timing result in this scope.
+
+The machine-readable copy of these published summaries is [historical-paired-context.json](historical-paired-context.json). It records the missing raw-sample status instead of presenting the summarized values as raw data.
+
 ## Functional-only console matrix
 
 The six initial fixtures each booted once in randomized order under TCG. A separate BusyBox follow-up used the same 4 vCPUs, 4096 MiB RAM, Q35, CPU model `max`, VirtIO QCOW2 snapshot with `cache=none`, serial `ttyS0`, no display or audio device, and the same fixed 45-second functional timeout. TCG timestamps are not retained as performance evidence.
