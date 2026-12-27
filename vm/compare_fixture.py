@@ -4,9 +4,10 @@ from pathlib import Path
 
 FIXTURE = "/usr/lib/rynit/compare-boot"
 WORKLOAD = {
-    "mounts": ("oneshot", "/usr/bin/mount -a", ()),
-    "hostname": ("oneshot", "/usr/lib/rynit/rynit-hostname", ()),
-    "loopback": ("oneshot", "/usr/bin/ip link set lo up", ()),
+    "pid1-ready": ("oneshot", f"{FIXTURE} mark pid1-ready", ()),
+    "mounts": ("oneshot", "/usr/bin/mount -a", ("pid1-ready",)),
+    "hostname": ("oneshot", "/usr/lib/rynit/rynit-hostname", ("pid1-ready",)),
+    "loopback": ("oneshot", "/usr/bin/ip link set lo up", ("pid1-ready",)),
     "getty": ("exec", "/usr/bin/agetty --keep-baud 115200 ttyS0 vt220", ("mounts", "hostname")),
     "a": ("notify", f"{FIXTURE} worker a", ("mounts",)),
     "b": ("notify", f"{FIXTURE} worker b", ("loopback",)),
@@ -79,6 +80,7 @@ def stage_finit(path: Path):
     sysinit.write_text(
         "#!/bin/sh\n"
         "set -eu\n"
+        "/usr/lib/rynit/compare-boot mark pid1-ready finit\n"
         "mount -a\n"
         "if [ -r /etc/hostname ]; then cat /etc/hostname >/proc/sys/kernel/hostname; fi\n"
         "/usr/bin/ip link set lo up\n"
@@ -102,8 +104,9 @@ def stage_busybox(path: Path):
         "::shutdown:/usr/bin/sync\n"
     )
     scripts = {
-        "sysinit": """#!/bin/sh
+        "sysinit": f"""#!/bin/sh
 set -eu
+{FIXTURE} mark pid1-ready busybox
 printf '\\nRYNIT_BUSYBOX_PID1_READY\\n' >/dev/ttyS0
 mkdir -p /run/rynit-compare
 if ! grep -q ' /run ' /proc/mounts; then
@@ -136,7 +139,7 @@ case "$name" in
 esac
 exec 4</run/rynit-compare/keepalive
 """,
-        "ready": """#!/bin/sh
+        "ready": f"""#!/bin/sh
 set -eu
 count=0
 exec 3<>/run/rynit-compare/ready
@@ -147,6 +150,7 @@ while [ "$count" -lt 4 ]; do
         *) exit 2 ;;
     esac
 done
+{FIXTURE} mark service-ready busybox
 printf '\\nRYNIT_BUSYBOX_READY workers=a,b,c getty=started\\n' >/dev/ttyS0
 exec 4</run/rynit-compare/keepalive
 """,
@@ -178,8 +182,9 @@ def stage_sysvinit(path: Path):
         "sh:06:shutdown:/usr/bin/sync\n"
     )
     scripts = {
-        "sysinit": """#!/bin/sh
+        "sysinit": f"""#!/bin/sh
 set -eu
+{FIXTURE} mark pid1-ready sysvinit
 printf '\\nRYNIT_SYSVINIT_PID1_READY\\n' >/dev/ttyS0
 if ! grep -q ' /run ' /proc/mounts; then
     mount -t tmpfs -o mode=755,size=16M tmpfs /run
@@ -211,7 +216,7 @@ case "$name" in
 esac
 exec 4</run/rynit-compare/keepalive
 """,
-        "ready": """#!/bin/sh
+        "ready": f"""#!/bin/sh
 set -eu
 count=0
 exec 3<>/run/rynit-compare/ready
@@ -222,6 +227,7 @@ while [ "$count" -lt 4 ]; do
         *) exit 2 ;;
     esac
 done
+{FIXTURE} mark service-ready sysvinit
 printf '\\nRYNIT_SYSVINIT_READY workers=a,b,c getty=started\\n' >/dev/ttyS0
 exec 4</run/rynit-compare/keepalive
 """,
@@ -259,12 +265,13 @@ def stage_shepherd(path: Path):
            #:respawn? #t))
 
 (define services
-  (list (run-once "mounts" '())
-        (run-once "hostname" '())
-        (run-once "loopback" '())
-        (run-long "a" '("mounts"))
-        (run-long "b" '("loopback"))
-        (run-long "c" '("a" "b"))
+  (list (run-once "pid1-ready" '())
+        (run-once "mounts" '("pid1-ready"))
+        (run-once "hostname" '("pid1-ready"))
+        (run-once "loopback" '("pid1-ready"))
+        (run-long "a" '("pid1-ready" "mounts"))
+        (run-long "b" '("pid1-ready" "loopback"))
+        (run-long "c" '("pid1-ready" "a" "b"))
         (run-long "getty" '("mounts" "hostname"))
         (run-once "ready" '("getty" "a" "b" "c"))))
 
@@ -292,6 +299,9 @@ set -eu
 name=${1:?service name required}
 runtime=/run/rynit-compare
 case "$name" in
+    pid1-ready)
+        exec /usr/lib/rynit/compare-boot mark pid1-ready shepherd
+        ;;
     mounts)
         mount -a
         ;;
@@ -335,6 +345,7 @@ case "$name" in
                 *) exit 2 ;;
             esac
         done
+        /usr/lib/rynit/compare-boot mark service-ready shepherd
         printf '\\nRYNIT_SHEPHERD_READY workers=a,b,c getty=started\\n' >/dev/ttyS0
         ;;
     *) exit 2 ;;
@@ -407,13 +418,16 @@ def stage_runit(path: Path):
                           f"{FIXTURE} await {' '.join(dependencies)}", command,
                           f": >{runtime}/ready/ready",
                           "exec /usr/bin/sleep infinity"]
-                directory = source / "services" / name
-                directory.mkdir(parents=True)
-                (directory / "run").write_text("\n".join(script) + "\n")
-                (directory / "run").chmod(0o755)
             else:
-                stage2.append(f"( {command} && : >{runtime}/ready/{name} || "
-                              f"echo RYNIT_COMPARE_TEST_FAILED runit-{name} ) &")
+                script = ["#!/usr/bin/bash", "set -Eeuo pipefail",
+                          f"trap 'echo RYNIT_COMPARE_TEST_FAILED runit-{name}-line=$LINENO' ERR"]
+                if dependencies:
+                    script.append(f"{FIXTURE} await {' '.join(dependencies)}")
+                script += [command, f": >{runtime}/ready/{name}", "exec /usr/bin/sleep infinity"]
+            directory = source / "services" / name
+            directory.mkdir(parents=True)
+            (directory / "run").write_text("\n".join(script) + "\n")
+            (directory / "run").chmod(0o755)
             continue
         script = ["#!/usr/bin/bash", "set -Eeuo pipefail",
                   f"trap 'echo RYNIT_COMPARE_TEST_FAILED runit-{name}-line=$LINENO' ERR"]
@@ -428,7 +442,6 @@ def stage_runit(path: Path):
         directory.mkdir(parents=True)
         (directory / "run").write_text("\n".join(script) + "\n")
         (directory / "run").chmod(0o755)
-    # Start the independent one-shots while runsvdir brings up the supervisors.
     stage2.append(f"exec /usr/bin/runsvdir -P {runtime}/services")
     (stages / "2").write_text("\n".join(stage2) + "\n")
 

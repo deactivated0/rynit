@@ -41,6 +41,53 @@ fn diagnostics_tty() -> io::Result<&'static str> {
     Ok(diagnostics_tty_for(&fs::read_to_string("/proc/cmdline")?))
 }
 
+fn mark(mut arguments: impl Iterator<Item = String>) -> io::Result<()> {
+    let milestone = arguments
+        .next()
+        .ok_or_else(|| invalid("mark requires pid1-ready or service-ready"))?;
+    if !matches!(milestone.as_str(), "pid1-ready" | "service-ready") {
+        return Err(invalid("unsupported comparison readiness milestone"));
+    }
+    let manager = if let Some(manager) = arguments.next() {
+        manager
+    } else {
+        fs::read_to_string("/proc/cmdline")?
+            .split_ascii_whitespace()
+            .find_map(|argument| argument.strip_prefix("rynit.compare="))
+            .ok_or_else(|| invalid("mark requires a manager outside the shared bootstrap"))?
+            .to_owned()
+    };
+    if arguments.next().is_some()
+        || !matches!(
+            manager.as_str(),
+            "rynit"
+                | "dinit"
+                | "s6"
+                | "openrc"
+                | "runit"
+                | "systemd"
+                | "busybox"
+                | "sysvinit"
+                | "shepherd"
+                | "finit"
+        )
+    {
+        return Err(invalid("unsupported comparison manager"));
+    }
+    let mut serial = OpenOptions::new().write(true).open(diagnostics_tty()?)?;
+    writeln!(
+        serial,
+        "RYNIT_COMPARE_{} manager={} boottime_ns={}",
+        milestone.replace('-', "_").to_ascii_uppercase(),
+        manager,
+        now_ns()
+    )?;
+    if unsafe { libc::tcdrain(serial.as_raw_fd()) } < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
 fn handoff(manager: &str) -> io::Result<()> {
     if std::process::id() != 1
         || rustix::process::geteuid().as_raw() != 0
@@ -725,6 +772,7 @@ fn main() -> std::process::ExitCode {
     let mut arguments = std::env::args().skip(1);
     let result = match arguments.next().as_deref() {
         Some("handoff") => handoff(&arguments.next().unwrap_or_default()),
+        Some("mark") => mark(arguments),
         Some("worker") => worker(
             &arguments.next().unwrap_or_default(),
             arguments.next().as_deref(),
@@ -734,7 +782,7 @@ fn main() -> std::process::ExitCode {
         Some("getty") => getty(),
         Some("shutdown") => shutdown(),
         _ => Err(invalid(
-            "expected handoff, worker, await, report or shutdown",
+            "expected handoff, mark, worker, await, report or shutdown",
         )),
     };
     match result {

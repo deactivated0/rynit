@@ -17,6 +17,7 @@ import secrets
 import subprocess
 import sys
 import time
+import re
 
 import compare
 import lab
@@ -39,6 +40,9 @@ SYSVINIT_READY = "RYNIT_SYSVINIT_READY workers=a,b,c getty=started"
 SHEPHERD_PID1_READY = "RYNIT_SHEPHERD_PID1_READY"
 SHEPHERD_READY = "RYNIT_SHEPHERD_READY workers=a,b,c getty=started"
 FINIT_PID1_READY = "RYNIT_FINIT_PID1_READY"
+MILESTONE_MARKER = re.compile(
+    r"^RYNIT_COMPARE_(PID1_READY|SERVICE_READY) manager=(rynit|dinit|s6|openrc|runit|systemd|finit|busybox|sysvinit|shepherd) boottime_ns=([1-9][0-9]*)$"
+)
 BUSYBOX_WORKLOAD_ADAPTER = {
     "init_model": "BusyBox init reading /etc/inittab through /usr/local/sbin/init",
     "sysinit": "mount -a, BusyBox hostname -F /etc/hostname, and ip link set lo up run sequentially",
@@ -69,6 +73,33 @@ SYSVINIT_WORKLOAD_ADAPTER = {
         "Mount, hostname, and loopback setup run serially from one sysinit action.",
     ],
 }
+SHEPHERD_WORKLOAD_ADAPTER = {
+    "init_model": "GNU Shepherd 1.0.9 as PID 1",
+    "workload": "native Shepherd service requirements, synchronous one-shot constructors, forkexec-supervised long-running workers, FIFO readiness, and serial agetty",
+    "differences": [
+        "The service graph is expressed as a Scheme program and dependencies use Shepherd service requirements.",
+        "The common /run fixture and readiness FIFOs are prepared by an execing PID 1 bootstrap before Shepherd starts.",
+    ],
+}
+FINIT_WORKLOAD_ADAPTER = {
+    "init_model": "Finit 4.17 as PID 1",
+    "workload": "native Finit service conditions, systemd notification readiness, a bootstrap setup task, and serial agetty",
+    "differences": [
+        "Finit uses its native service-ready conditions to gate worker c and the final readiness task.",
+        "A small wrapper sends Finit READY=1 for the serial getty immediately before execing util-linux agetty.",
+        "Mount, hostname, and loopback setup run sequentially in the Finit bootstrap runlevel.",
+    ],
+}
+
+
+def workload_adapters(systems) -> dict:
+    adapters = {
+        "busybox": BUSYBOX_WORKLOAD_ADAPTER,
+        "sysvinit": SYSVINIT_WORKLOAD_ADAPTER,
+        "shepherd": SHEPHERD_WORKLOAD_ADAPTER,
+        "finit": FINIT_WORKLOAD_ADAPTER,
+    }
+    return {system: adapters[system] for system in systems if system in adapters}
 
 
 def sha256(path: Path) -> str:
@@ -87,9 +118,38 @@ def pinned_file(path: Path) -> dict:
     }
 
 
-def run_one(system: str, image: Path, run_dir: Path) -> dict:
-    serial = run_dir / f"{system}.serial"
-    diagnostics = run_dir / f"{system}.diagnostics"
+def parse_milestones(diagnostic_text: str, system: str) -> dict:
+    markers = {}
+    ready_records = []
+    for line in diagnostic_text.splitlines():
+        line = line.strip()
+        if match := MILESTONE_MARKER.fullmatch(line):
+            milestone, manager, boot_ns = match.groups()
+            if manager != system or milestone in markers:
+                raise ValueError("readiness markers have a wrong manager or duplicate milestone")
+            markers[milestone] = int(boot_ns)
+        if match := compare.READY.fullmatch(line):
+            if match.group(1) == system:
+                ready_records.append(match)
+    if "PID1_READY" not in markers:
+        raise ValueError("missing unique PID 1 dispatch-ready marker")
+    if system in ("busybox", "sysvinit", "shepherd"):
+        if "SERVICE_READY" not in markers or ready_records:
+            raise ValueError("missing unique essential-service-ready marker")
+        service_ready_ns = markers["SERVICE_READY"]
+    else:
+        if len(ready_records) != 1 or "SERVICE_READY" in markers:
+            raise ValueError("missing or duplicate essential-service-ready record")
+        service_ready_ns = int(ready_records[0].group(3))
+    if service_ready_ns < markers["PID1_READY"]:
+        raise ValueError("service readiness preceded PID 1 dispatch readiness")
+    return {
+        "pid1_ready_guest_boottime_ms": markers["PID1_READY"] / 1_000_000,
+        "essential_service_ready_guest_boottime_ms": service_ready_ns / 1_000_000,
+    }
+
+
+def boot_parameters(system: str) -> tuple[str, str, str]:
     extra = f"rynit.compare={system} rynit.target=compare.target"
     init = "init=/usr/lib/rynit/guest-compare-init.sh"
     root_label = "RYNIT_ARCH" if system == "systemd" else "RYNIT_ARTIX"
@@ -109,6 +169,13 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
         root_label = "RYNIT_ARCH"
     elif system == "finit":
         root_label = "RYNIT_ARCH"
+    return init, extra, root_label
+
+
+def run_one(system: str, image: Path, run_dir: Path, *, retain_timings=False, timeout=TIMEOUT_SECONDS) -> dict:
+    serial = run_dir / f"{system}.serial"
+    diagnostics = run_dir / f"{system}.diagnostics"
+    init, extra, root_label = boot_parameters(system)
     command = lab.qemu(image, MEMORY_MIB, VCPUS, snapshot=True)
     command += ["-serial", f"file:{diagnostics}"]
     args = lab.guest_kernel(
@@ -127,6 +194,10 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
             diagnostic_text = lab.ANSI.sub(b"", diagnostics.read_bytes()).decode(errors="replace")
         except OSError:
             return False
+        try:
+            parse_milestones(diagnostic_text, system)
+        except ValueError:
+            return False
         lines = [line.strip() for line in text.splitlines()]
         if system == "busybox":
             return BUSYBOX_READY in lines and BUSYBOX_PID1_READY in lines
@@ -135,51 +206,42 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
         if system == "shepherd":
             return SHEPHERD_READY in lines and SHEPHERD_PID1_READY in lines
         if system == "finit":
-            diagnostic_lines = [line.strip() for line in diagnostic_text.splitlines()]
-            return FINIT_PID1_READY in lines and any(
-                (record := compare.READY.fullmatch(line)) is not None
-                and record.group(1) == "finit"
-                for line in diagnostic_lines
-            )
-        return any(
-            (record := compare.READY.fullmatch(line.strip())) is not None and record.group(1) == system
-            for line in diagnostic_text.splitlines()
-        )
+            return FINIT_PID1_READY in lines
+        return True
 
-    pid1_ready = False if system in ("busybox", "sysvinit", "shepherd", "finit") else None
+    pid1_ready = False
+    report = {}
+    milestone_times = None
     try:
-        report = lab.supervise(args, serial, TIMEOUT_SECONDS, stop_at=ready_and_login)
+        report = lab.supervise(args, serial, timeout, stop_at=ready_and_login)
         text = lab.ANSI.sub(b"", serial.read_bytes())
         diagnostic_text = lab.ANSI.sub(b"", diagnostics.read_bytes())
+        milestone_times = parse_milestones(diagnostic_text.decode(errors="replace"), system)
+        pid1_ready = True
         if system == "busybox":
             lines = [line.strip() for line in text.decode(errors="replace").splitlines()]
-            pid1_ready = lines.count(BUSYBOX_PID1_READY) == 1
             ready = lines.count(BUSYBOX_READY) == 1
-            if not pid1_ready or not ready:
-                raise RuntimeError("BusyBox PID 1 or service readiness marker was missing or duplicated")
+            if not ready:
+                raise RuntimeError("BusyBox service readiness marker was missing or duplicated")
         elif system == "sysvinit":
             lines = [line.strip() for line in text.decode(errors="replace").splitlines()]
-            pid1_ready = lines.count(SYSVINIT_PID1_READY) == 1
             ready = lines.count(SYSVINIT_READY) == 1
-            if not pid1_ready or not ready:
-                raise RuntimeError("SysVinit PID 1 or service readiness marker was missing or duplicated")
+            if not ready:
+                raise RuntimeError("SysVinit service readiness marker was missing or duplicated")
         elif system == "shepherd":
             lines = [line.strip() for line in text.decode(errors="replace").splitlines()]
-            pid1_ready = lines.count(SHEPHERD_PID1_READY) == 1
             ready = lines.count(SHEPHERD_READY) == 1
-            if not pid1_ready or not ready:
-                raise RuntimeError("GNU Shepherd PID 1 or service readiness marker was missing or duplicated")
+            if not ready:
+                raise RuntimeError("GNU Shepherd service readiness marker was missing or duplicated")
         elif system == "finit":
             lines = [line.strip() for line in text.decode(errors="replace").splitlines()]
-            pid1_ready = lines.count(FINIT_PID1_READY) == 1
-            if not pid1_ready:
-                raise RuntimeError("Finit PID 1 readiness marker was missing or duplicated")
+            if lines.count(FINIT_PID1_READY) != 1:
+                raise RuntimeError("Finit PID 1 marker was missing or duplicated")
             compare.read_ready(diagnostic_text, system)
             ready = True
         else:
             compare.read_ready(diagnostic_text, system)
-            pid1_ready = None
-        ready = True
+            ready = True
         login = "console_login_ms" in report
         reason = None if login else "serial login marker missing before fixed timeout"
     except (OSError, RuntimeError, ValueError, KeyError) as error:
@@ -200,11 +262,9 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
             if failure:
                 reason = failure
     finally:
-        # supervise writes an intermediate JSON with elapsed timestamps. TCG
-        # artifacts must remain functional-only, so retain the serial trace
-        # and discard that timing record.
-        serial.with_suffix(".json").unlink(missing_ok=True)
-    return {
+        if not retain_timings:
+            serial.with_suffix(".json").unlink(missing_ok=True)
+    result = {
         "system": system,
         "distribution": "Arch Linux" if system in ("systemd", "busybox", "sysvinit", "shepherd", "finit") else "Artix Linux",
         "status": "pass" if ready and login else "fail",
@@ -214,8 +274,18 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
         "failure_reason": reason,
         "serial_trace": serial.name,
         "diagnostics_trace": diagnostics.name,
-        "timings_retained": False,
+        "timings_retained": bool(retain_timings and milestone_times and login),
     }
+    if retain_timings and milestone_times and login:
+        result["timings"] = {
+            **milestone_times,
+            "qemu_launch_to_serial_tty_login_ms": report["console_login_ms"],
+            "clock_sources": {
+                "pid1_and_services": "guest CLOCK_BOOTTIME since guest kernel boot",
+                "serial_login": "host monotonic time since QEMU launch",
+            },
+        }
+    return result
 
 
 def main() -> int:
@@ -361,27 +431,7 @@ def main() -> int:
             name: {"type": kind, "command": command, "dependencies": list(dependencies)}
             for name, (kind, command, dependencies) in WORKLOAD.items()
         },
-        "workload_adapter": {
-            **({"busybox": BUSYBOX_WORKLOAD_ADAPTER} if "busybox" in args.systems else {}),
-            **({"sysvinit": SYSVINIT_WORKLOAD_ADAPTER} if "sysvinit" in args.systems else {}),
-            **({"shepherd": {
-                "init_model": "GNU Shepherd 1.0.9 as PID 1",
-                "workload": "native Shepherd service requirements, synchronous one-shot constructors, forkexec-supervised long-running workers, FIFO readiness, and serial agetty",
-                "differences": [
-                    "The service graph is expressed as a Scheme program and dependencies use Shepherd service requirements.",
-                    "The common /run fixture and readiness FIFOs are prepared by an execing PID 1 bootstrap before Shepherd starts.",
-                ],
-            }} if "shepherd" in args.systems else {}),
-            **({"finit": {
-                "init_model": "Finit 4.17 as PID 1",
-                "workload": "native Finit service conditions, systemd notification readiness, a bootstrap setup task, and serial agetty",
-                "differences": [
-                    "Finit uses its native service-ready conditions to gate worker c and the final readiness task.",
-                    "A small wrapper sends Finit READY=1 for the serial getty immediately before execing util-linux agetty.",
-                    "Mount, hostname, and loopback setup run sequentially in the Finit bootstrap runlevel.",
-                ],
-            }} if "finit" in args.systems else {}),
-        },
+        "workload_adapter": workload_adapters(args.systems),
         "not_integrated": {
             key: value for key, value in NOT_INTEGRATED.items()
             if not (
