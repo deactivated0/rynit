@@ -10,20 +10,20 @@ Rynit can run as system PID 1 or as a per-user service manager. It supervises se
 
 ## Linux init systems and benchmark scope
 
-| Init system | Current status | Integration and benchmark notes |
-| --- | --- | --- |
-| systemd | TCG functional check passed; performance blocked | Arch Linux console fixture; not combined with Artix measurements. |
-| SysVinit | Unintegrated and unmeasured | Not found in the refreshed Artix or Arch package databases checked; no separate guest or adapter. |
-| OpenRC | TCG functional check passed; performance blocked | Artix console fixture. |
-| runit | TCG functional check passed; performance blocked | Artix console fixture. |
-| s6 and s6-rc | TCG functional check passed; performance blocked | Artix console fixture. |
-| dinit | TCG functional check passed; performance blocked | Artix console fixture. |
-| BusyBox init | TCG functional check passed; performance blocked | Arch Linux console fixture using BusyBox `1.36.1-4`; PID 1, workload-ready, and serial login markers verified. Inittab and FIFO workload differences are documented. |
-| GNU Shepherd | Unintegrated and unmeasured | No Artix package in the refreshed database checked; no separate GNU Shepherd guest or adapter. |
-| Finit | Unintegrated and unmeasured | No Artix package in the refreshed database checked; no source-built guest or adapter. |
-| Rynit | TCG functional check passed on legacy `0.1.0-37`; current 1.0.0 performance unmeasured | Artix console fixture. |
+| Init system | TCG functional boots | Valid KVM samples (PID 1 / service / login) | Boot-time statistics |
+| --- | ---: | ---: | --- |
+| systemd | 1 pass (Arch) | 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
+| SysVinit | 0; source build did not produce its expected init executable | 0 / 0 / 0 | n=0; no boot or timing |
+| OpenRC | 1 pass (Artix) | 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
+| runit | 1 pass (Artix) | 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
+| s6 and s6-rc | 1 pass (Artix) | 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
+| dinit | 1 pass (Artix) | 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
+| BusyBox init | 1 pass (Arch) | 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
+| GNU Shepherd | 0; source fixture build blocked | 0 / 0 / 0 | n=0; no boot or timing |
+| Finit | 0; no guest integration | 0 / 0 / 0 | n=0; no boot or timing |
+| Rynit | 1 pass (legacy `0.1.0-37`, Artix) | 0 / 0 / 0 | n=0; current 1.0.0 unmeasured |
 
-A fair comparison needs equivalent minimal console service workloads, fixed VM resources, and the same boot-to-login milestone. The current account cannot read or write `/dev/kvm` (mode `0660`, owned by `root:root`), so no performance run was made. QEMU 11.1.3 is available in the Games2-local VM bundle; TCG was used only for functional checks. The shared fixture does not yet record a separate PID 1 readiness timestamp. See the [scope report, exact environment, image/kernel hashes, and functional evidence](benchmarks/results/linux-init-console-scope-r1/README.md).
+A fair comparison needs equivalent minimal console service workloads, fixed VM resources, and the same boot-to-login milestone. Each system has 0 of 30 requested valid KVM boots, for 0 of 300 overall. The three milestone counts shown above are PID 1 readiness, essential-service readiness, and serial TTY login. Since each milestone has n=0, mean, minimum, maximum, median, P95, P99, standard deviation, and 95% confidence intervals are unavailable, not zero milliseconds. TCG was used only for functional checks; its timings are excluded. See the [scope report and detailed numeric summary](benchmarks/results/linux-init-console-scope-r1/README.md) and [machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
 ## Features
 
 - Single-threaded, event-driven PID 1 using epoll, signalfd, timerfd, pidfds, and child reaping.

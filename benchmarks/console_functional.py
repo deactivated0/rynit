@@ -23,11 +23,11 @@ import lab
 from compare_fixture import WORKLOAD
 
 
-SYSTEMS = ("rynit", "dinit", "openrc", "runit", "s6", "systemd", "busybox")
+SYSTEMS = ("rynit", "dinit", "openrc", "runit", "s6", "systemd", "busybox", "sysvinit", "shepherd")
 NOT_INTEGRATED = {
-    "sysvinit": "No SysVinit service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
+    "sysvinit": "Pinned source built without producing its expected init executable; see the source-build attempts in the scope report.",
     "busybox-init": "No BusyBox init guest image was supplied to this functional run.",
-    "gnu-shepherd": "No GNU Shepherd service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
+    "gnu-shepherd": "No GNU Shepherd fixture image was supplied to this functional run.",
     "finit": "No Finit service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
 }
 TIMEOUT_SECONDS = 45
@@ -35,6 +35,10 @@ MEMORY_MIB = 4096
 VCPUS = 4
 BUSYBOX_PID1_READY = "RYNIT_BUSYBOX_PID1_READY"
 BUSYBOX_READY = "RYNIT_BUSYBOX_READY workers=a,b,c getty=started"
+SYSVINIT_PID1_READY = "RYNIT_SYSVINIT_PID1_READY"
+SYSVINIT_READY = "RYNIT_SYSVINIT_READY workers=a,b,c getty=started"
+SHEPHERD_PID1_READY = "RYNIT_SHEPHERD_PID1_READY"
+SHEPHERD_READY = "RYNIT_SHEPHERD_READY workers=a,b,c getty=started"
 BUSYBOX_WORKLOAD_ADAPTER = {
     "init_model": "BusyBox init reading /etc/inittab through /usr/local/sbin/init",
     "sysinit": "mount -a, BusyBox hostname -F /etc/hostname, and ip link set lo up run sequentially",
@@ -48,6 +52,21 @@ BUSYBOX_WORKLOAD_ADAPTER = {
     "differences": [
         "BusyBox init has no native dependency graph or service notification protocol; shell scripts and FIFOs provide those edges and readiness signals.",
         "Mount, hostname, and loopback setup run serially from one inittab sysinit action.",
+    ],
+}
+SYSVINIT_WORKLOAD_ADAPTER = {
+    "init_model": "SysVinit 3.18 reading /etc/inittab as PID 1",
+    "sysinit": "mount -a, hostname setup through procfs, and ip link set lo up run sequentially",
+    "workers": {
+        "a": "respawn worker signals through the a-to-c and readiness FIFOs",
+        "b": "respawn worker signals through the b-to-c and readiness FIFOs",
+        "c": "respawn worker blocks on both a-to-c and b-to-c before signaling readiness",
+    },
+    "getty": "inittab respawn action launches util-linux agetty on ttyS0",
+    "readiness": "a blocking FIFO watcher waits for a, b, c, and getty before printing the service-ready marker",
+    "differences": [
+        "SysVinit has no native dependency graph or service notification protocol; inittab actions and shell scripts with FIFOs provide those edges and readiness signals.",
+        "Mount, hostname, and loopback setup run serially from one sysinit action.",
     ],
 }
 
@@ -79,6 +98,14 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
         extra = ""
         init = "init=/usr/local/sbin/init"
         root_label = "RYNIT_ARCH"
+    elif system == "sysvinit":
+        extra = ""
+        init = "init=/usr/lib/rynit/sysvinit/init"
+        root_label = "RYNIT_ARCH"
+    elif system == "shepherd":
+        extra = ""
+        init = "init=/usr/lib/rynit/guest-compare-shepherd-init.sh"
+        root_label = "RYNIT_ARCH"
     command = lab.qemu(image, MEMORY_MIB, VCPUS, snapshot=True)
     args = lab.guest_kernel(
         command,
@@ -98,12 +125,16 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
         lines = [line.strip() for line in text.splitlines()]
         if system == "busybox":
             return BUSYBOX_READY in lines and BUSYBOX_PID1_READY in lines
+        if system == "sysvinit":
+            return SYSVINIT_READY in lines and SYSVINIT_PID1_READY in lines
+        if system == "shepherd":
+            return SHEPHERD_READY in lines and SHEPHERD_PID1_READY in lines
         return any(
             (record := compare.READY.fullmatch(line)) is not None and record.group(1) == system
             for line in lines
         )
 
-    pid1_ready = False if system == "busybox" else None
+    pid1_ready = False if system in ("busybox", "sysvinit", "shepherd") else None
     try:
         report = lab.supervise(args, serial, TIMEOUT_SECONDS, stop_at=ready_and_login)
         text = lab.ANSI.sub(b"", serial.read_bytes())
@@ -113,6 +144,18 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
             ready = lines.count(BUSYBOX_READY) == 1
             if not pid1_ready or not ready:
                 raise RuntimeError("BusyBox PID 1 or service readiness marker was missing or duplicated")
+        elif system == "sysvinit":
+            lines = [line.strip() for line in text.decode(errors="replace").splitlines()]
+            pid1_ready = lines.count(SYSVINIT_PID1_READY) == 1
+            ready = lines.count(SYSVINIT_READY) == 1
+            if not pid1_ready or not ready:
+                raise RuntimeError("SysVinit PID 1 or service readiness marker was missing or duplicated")
+        elif system == "shepherd":
+            lines = [line.strip() for line in text.decode(errors="replace").splitlines()]
+            pid1_ready = lines.count(SHEPHERD_PID1_READY) == 1
+            ready = lines.count(SHEPHERD_READY) == 1
+            if not pid1_ready or not ready:
+                raise RuntimeError("GNU Shepherd PID 1 or service readiness marker was missing or duplicated")
         else:
             compare.read_ready(text, system)
             pid1_ready = None
@@ -138,7 +181,7 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
         serial.with_suffix(".json").unlink(missing_ok=True)
     return {
         "system": system,
-        "distribution": "Arch Linux" if system in ("systemd", "busybox") else "Artix Linux",
+        "distribution": "Arch Linux" if system in ("systemd", "busybox", "sysvinit", "shepherd") else "Artix Linux",
         "status": "pass" if ready and login else "fail",
         "workload_ready_marker_verified": ready,
         "pid1_ready_marker_verified": pid1_ready,
@@ -256,17 +299,25 @@ def main() -> int:
             system: (
                 "direct kernel/initramfs; serial ttyS0; BusyBox init applet"
                 if system == "busybox"
+                else "direct kernel/initramfs; serial ttyS0; SysVinit 3.18"
+                if system == "sysvinit"
+                else "direct kernel/initramfs; serial ttyS0; GNU Shepherd 1.0.9 PID 1 after execing fixture bootstrap"
+                if system == "shepherd"
                 else "direct kernel/initramfs; serial ttyS0; shared compare init bootstrap"
             )
             for system in args.systems
         },
         "boot_arguments": {
             system: (
-                f"root=LABEL={'RYNIT_ARCH' if system in ('systemd', 'busybox') else 'RYNIT_ARTIX'} "
+                f"root=LABEL={'RYNIT_ARCH' if system in ('systemd', 'busybox', 'sysvinit', 'shepherd') else 'RYNIT_ARTIX'} "
                 "rw console=ttyS0,115200n8 panic=1 "
                 + (
                     "init=/usr/local/sbin/init"
                     if system == "busybox"
+                    else "init=/usr/lib/rynit/sysvinit/init"
+                    if system == "sysvinit"
+                    else "init=/usr/lib/rynit/guest-compare-shepherd-init.sh"
+                    if system == "shepherd"
                     else "init=/usr/lib/rynit/guest-compare-init.sh "
                     f"rynit.compare={system} rynit.target=compare.target"
                 )
@@ -278,13 +329,25 @@ def main() -> int:
             name: {"type": kind, "command": command, "dependencies": list(dependencies)}
             for name, (kind, command, dependencies) in WORKLOAD.items()
         },
-        "workload_adapter": (
-            {"busybox": BUSYBOX_WORKLOAD_ADAPTER}
-            if "busybox" in args.systems else {}
-        ),
+        "workload_adapter": {
+            **({"busybox": BUSYBOX_WORKLOAD_ADAPTER} if "busybox" in args.systems else {}),
+            **({"sysvinit": SYSVINIT_WORKLOAD_ADAPTER} if "sysvinit" in args.systems else {}),
+            **({"shepherd": {
+                "init_model": "GNU Shepherd 1.0.9 as PID 1",
+                "workload": "native Shepherd service requirements, synchronous one-shot constructors, forkexec-supervised long-running workers, FIFO readiness, and serial agetty",
+                "differences": [
+                    "The service graph is expressed as a Scheme program and dependencies use Shepherd service requirements.",
+                    "The common /run fixture and readiness FIFOs are prepared by an execing PID 1 bootstrap before Shepherd starts.",
+                ],
+            }} if "shepherd" in args.systems else {}),
+        },
         "not_integrated": {
             key: value for key, value in NOT_INTEGRATED.items()
-            if not (key == "busybox-init" and "busybox" in args.systems)
+            if not (
+                (key == "busybox-init" and "busybox" in args.systems)
+                or (key == "sysvinit" and "sysvinit" in args.systems)
+                or (key == "gnu-shepherd" and "shepherd" in args.systems)
+            )
         },
         "timing_policy": "Do not interpret TCG timestamps as performance measurements.",
     }
@@ -303,7 +366,11 @@ def main() -> int:
         "results": results,
         "not_integrated": {
             key: value for key, value in NOT_INTEGRATED.items()
-            if not (key == "busybox-init" and "busybox" in args.systems)
+            if not (
+                (key == "busybox-init" and "busybox" in args.systems)
+                or (key == "sysvinit" and "sysvinit" in args.systems)
+                or (key == "gnu-shepherd" and "shepherd" in args.systems)
+            )
         },
     }
     (run_dir / "functional.json").write_text(json.dumps(result_document, indent=2) + "\n")

@@ -274,5 +274,157 @@
     "run_directory": "benchmarks/runs/console-functional-20261227T174721Z-c3b09d54",
     "trace_sha256": "986f6d75af645ba22ead2a218268ec2a6848f43a41f6996c6a08de43ddf1d32e",
     "status": "PID 1 marker, workload-ready marker, and serial login verified under TCG; no timing retained."
+  },
+  "performance_sample_status": {
+    "requested_completed_boots_per_system": 30,
+    "valid_kvm_boots_per_system": 0,
+    "systems_in_scope": [
+      "systemd",
+      "sysvinit",
+      "openrc",
+      "runit",
+      "s6/s6-rc",
+      "dinit",
+      "busybox-init",
+      "gnu-shepherd",
+      "finit",
+      "rynit"
+    ],
+    "milestones": [
+      "pid1_ready",
+      "essential_service_ready",
+      "serial_tty_login"
+    ],
+    "median_p95_95ci": "not computed: zero valid KVM samples",
+    "tcg_timestamps_retained_as_performance": false,
+    "valid_kvm_boots_total": 0,
+    "raw_sample_count": 0,
+    "per_milestone_sample_count_per_system": 0
+  },
+  "sysvinit_source_build": {
+    "mode": "functional fixture preparation only; no successful boot",
+    "source": {
+      "version": "3.18",
+      "url": "https://codeberg.org/thejessesmith/sysvinit/releases/download/3.18/sysvinit-3.18.tar.xz",
+      "path": "/mnt/Games2/rynit/vm/state/sysvinit-3.18.tar.xz",
+      "size_bytes": 237776,
+      "sha256": "793d7427e219f1ccf122e7c55655cef5f3419adc620ec2ee0ed557e8c94b438f"
+    },
+    "guest": {
+      "distribution": "Arch Linux x86_64",
+      "base_image": "/mnt/Games2/rynit/vm/state/arch.compare-systemd-r3.qcow2",
+      "base_image_sha256": "cff06c89a480fc99e10b508c3a4ac0f098700a0f2071d63abc4807928da98cef",
+      "kernel_version": "7.3.6-artix1-1",
+      "kernel_sha256": "e3616934d8dab22d89a22af50f819f81b537b2aa42da3b2c82e376b9b7fd32e2",
+      "initramfs_sha256": "96bceebbea18987fefff888979a6d03fb36c768ae1ded5c3e9526f7e51277570",
+      "toolchain": "Arch base-devel 1-2, GCC 16.2.1, make 4.4.1-3"
+    },
+    "qemu": {
+      "version": "QEMU emulator version 11.1.3",
+      "accelerator": "TCG",
+      "vcpus": 4,
+      "memory_mib": 4096,
+      "machine": "q35",
+      "cpu": "max",
+      "root_disk": "VirtIO QCOW2 overlay, cache=none, all overlay and scratch files on Games2",
+      "console": "serial ttyS0; no display or audio device",
+      "performance_measurement": "not attempted; KVM access unavailable"
+    },
+    "attempts": [
+      {
+        "run": "r1",
+        "failure": "Arch package databases had no configured server; stopped before toolchain installation."
+      },
+      {
+        "run": "r2",
+        "failure": "After configuring the guest mirror and installing base-devel, make failed because GCC could not execute cc1 from the build directory."
+      },
+      {
+        "run": "cc1-diagnostic",
+        "result": "COMPILER_PATH=/usr/lib/gcc/x86_64-pc-linux-gnu/16 compiled a trivial C program successfully."
+      },
+      {
+        "run": "r3",
+        "command": "make -C /var/tmp/rynit-sysvinit-3.18/sysvinit-3.18/src VERSION=3.18 -j2",
+        "failure": "Command returned success but expected src/init was absent."
+      },
+      {
+        "run": "r4",
+        "command": "make -B -C /var/tmp/rynit-sysvinit-3.18/sysvinit-3.18/src VERSION=3.18 -j2 init",
+        "failure": "Command returned success but expected src/init was absent."
+      },
+      {
+        "run": "r5",
+        "command": "make -B -C /var/tmp/rynit-sysvinit-3.18/sysvinit-3.18 VERSION=3.18 -j2",
+        "failure": "Upstream top-level make returned success but expected src/init was absent; preparation stopped before install."
+      }
+    ],
+    "expected_init": "/usr/lib/rynit/sysvinit/init",
+    "boot_arguments_if_build_succeeded": "root=LABEL=RYNIT_ARCH rw console=ttyS0,115200n8 panic=1 init=/usr/lib/rynit/sysvinit/init",
+    "functional_boots": 0,
+    "valid_kvm_timing_boots": "0/30",
+    "logs_manifest": "benchmarks/results/linux-init-console-scope-r1/sysvinit-preparation.SHA256SUMS"
+  },
+  "gnu_shepherd_source_build": {
+    "status": "source preparation failed before install or boot; no performance measurement",
+    "versions": {
+      "gnu_shepherd": "1.0.9",
+      "guile_fibers": "1.1.0",
+      "guile": "3.0.12-1"
+    },
+    "sources": [
+      {
+        "url": "https://ftp.gnu.org/gnu/shepherd/shepherd-1.0.9.tar.gz",
+        "path": "/mnt/Games2/rynit/vm/state/shepherd-1.0.9.tar.gz",
+        "size_bytes": 891001,
+        "sha256": "e488c585c8418df6e8f476dca81b72910f337c9cd3608fb467de5260004000d6"
+      },
+      {
+        "url": "https://github.com/wingo/fibers/releases/download/v1.1.0/fibers-1.1.0.tar.gz",
+        "path": "/mnt/Games2/rynit/vm/state/fibers-1.1.0.tar.gz",
+        "size_bytes": 557262,
+        "sha256": "a06698a3a41b608d5b3d3b46561cb4607d0f228d5c6c7fa12b2e420a751a1fd3"
+      }
+    ],
+    "guest": {
+      "distribution": "Arch Linux x86_64 disposable overlay",
+      "base_image": "/mnt/Games2/rynit/vm/state/arch.compare-systemd-r3.qcow2",
+      "base_image_sha256": "cff06c89a480fc99e10b508c3a4ac0f098700a0f2071d63abc4807928da98cef",
+      "kernel_version": "7.3.6-artix1-1",
+      "kernel_sha256": "e3616934d8dab22d89a22af50f819f81b537b2aa42da3b2c82e376b9b7fd32e2",
+      "initramfs_sha256": "96bceebbea18987fefff888979a6d03fb36c768ae1ded5c3e9526f7e51277570",
+      "toolchain": "Arch base-devel 1-2; GCC 16.2.1; make 4.4.1-3; Guile 3.0.12-1"
+    },
+    "qemu": {
+      "version": "QEMU emulator version 11.1.3",
+      "accelerator": "TCG; functional build fixture only",
+      "vcpus": 4,
+      "memory_mib": 4096,
+      "machine": "q35",
+      "cpu": "max",
+      "disk": "VirtIO QCOW2 overlay on Games2, cache=none",
+      "serial": "ttyS0",
+      "display_and_audio": "none",
+      "performance_measurement": "not attempted; KVM access unavailable"
+    },
+    "commands": [
+      "RYNIT_LAB_STATE=/mnt/Games2/rynit/vm/state RYNIT_LAB_ACCEL=tcg python3 vm/lab.py prepare-shepherd --output /mnt/Games2/rynit/vm/state/arch.compare-shepherd-r2.qcow2",
+      "RYNIT_LAB_STATE=/mnt/Games2/rynit/vm/state RYNIT_LAB_ACCEL=tcg python3 vm/lab.py prepare-shepherd --resume --output /mnt/Games2/rynit/vm/state/arch.compare-shepherd-r2.qcow2"
+    ],
+    "attempts": [
+      {
+        "attempt": 1,
+        "result": "Fibers 1.1.0 configure stopped at the C compiler check: C compiler cannot create executables. No init binary was installed."
+      },
+      {
+        "attempt": 2,
+        "repair": "Added /usr/bin to guest COMPILER_PATH. A standalone trivial C link completed with exit status 0, but Fibers configure repeated C compiler cannot create executables. Stopped within the two-attempt limit."
+      }
+    ],
+    "diagnostic_detail": "A separate default-environment GCC probe reported collect2: fatal error: cannot find ld while /usr/bin/ld was installed. The repaired standalone probe linked successfully; configure still failed. The source-build trace was not a boot sample.",
+    "functional_boots": 0,
+    "valid_kvm_timing_boots": "0/30",
+    "logs_manifest": "benchmarks/results/linux-init-console-scope-r1/shepherd-preparation.SHA256SUMS",
+    "adapter": "A Scheme service graph is staged in vm/compare_fixture.py; it was not boot-tested."
   }
 }

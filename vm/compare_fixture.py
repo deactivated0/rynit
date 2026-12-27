@@ -53,6 +53,10 @@ def stage_compare(path: Path, *, rival=None):
         stage_systemd(path)
     elif rival == "busybox":
         stage_busybox(path)
+    elif rival == "sysvinit":
+        stage_sysvinit(path)
+    elif rival == "shepherd":
+        stage_shepherd(path)
 
 
 def stage_busybox(path: Path):
@@ -128,6 +132,187 @@ exec /usr/bin/agetty --local-line --keep-baud 115200 ttyS0 vt220
         script = source / name
         script.write_text(contents)
         script.chmod(0o755)
+
+
+def stage_sysvinit(path: Path):
+    """Stage the same serial-console workload for SysVinit's inittab model."""
+    source = path / "sysvinit"
+    source.mkdir()
+    (source / "inittab").write_text(
+        "id:3:initdefault:\n"
+        "si::sysinit:/usr/lib/rynit/sysvinit/sysinit\n"
+        "a1:3:respawn:/usr/lib/rynit/sysvinit/worker a\n"
+        "b1:3:respawn:/usr/lib/rynit/sysvinit/worker b\n"
+        "c1:3:respawn:/usr/lib/rynit/sysvinit/worker c\n"
+        "rd:3:respawn:/usr/lib/rynit/sysvinit/ready\n"
+        "s0:3:respawn:/usr/lib/rynit/sysvinit/getty\n"
+        "ca:12345:ctrlaltdel:/sbin/shutdown -t1 -h now\n"
+        "sh:06:shutdown:/usr/bin/sync\n"
+    )
+    scripts = {
+        "sysinit": """#!/bin/sh
+set -eu
+printf '\\nRYNIT_SYSVINIT_PID1_READY\\n' >/dev/ttyS0
+if ! grep -q ' /run ' /proc/mounts; then
+    mount -t tmpfs -o mode=755,size=16M tmpfs /run
+fi
+mkdir -p /run/rynit-compare
+mkfifo /run/rynit-compare/ready /run/rynit-compare/a-to-c /run/rynit-compare/b-to-c /run/rynit-compare/keepalive
+mount -a
+cat /etc/hostname >/proc/sys/kernel/hostname
+ip link set lo up
+""",
+        "worker": """#!/bin/sh
+set -eu
+name=${1:?worker name required}
+case "$name" in
+    a)
+        printf 'a\\n' >/run/rynit-compare/a-to-c
+        printf 'a\\n' >/run/rynit-compare/ready
+        ;;
+    b)
+        printf 'b\\n' >/run/rynit-compare/b-to-c
+        printf 'b\\n' >/run/rynit-compare/ready
+        ;;
+    c)
+        IFS= read -r _ </run/rynit-compare/a-to-c
+        IFS= read -r _ </run/rynit-compare/b-to-c
+        printf 'c\\n' >/run/rynit-compare/ready
+        ;;
+    *) exit 2 ;;
+esac
+exec 4</run/rynit-compare/keepalive
+""",
+        "ready": """#!/bin/sh
+set -eu
+count=0
+exec 3<>/run/rynit-compare/ready
+while [ "$count" -lt 4 ]; do
+    IFS= read -r event <&3
+    case "$event" in
+        a|b|c|getty) count=$((count + 1)) ;;
+        *) exit 2 ;;
+    esac
+done
+printf '\\nRYNIT_SYSVINIT_READY workers=a,b,c getty=started\\n' >/dev/ttyS0
+exec 4</run/rynit-compare/keepalive
+""",
+        "getty": """#!/bin/sh
+set -eu
+printf 'getty\\n' >/run/rynit-compare/ready
+exec /usr/bin/agetty --local-line --keep-baud 115200 ttyS0 vt220
+""",
+    }
+    for name, contents in scripts.items():
+        script = source / name
+        script.write_text(contents)
+        script.chmod(0o755)
+
+
+def stage_shepherd(path: Path):
+    """Stage the matched workload as GNU Shepherd services."""
+    source = path / "shepherd"
+    source.mkdir()
+    (source / "init.scm").write_text("""(use-modules (shepherd service))
+
+(define (run-once name requirements)
+  (service (list (string->symbol name))
+           #:requirement (map string->symbol requirements)
+           #:start (lambda ()
+                     (zero? (system* "/usr/lib/rynit/shepherd/worker" name)))
+           #:one-shot? #t))
+
+(define (run-long name requirements)
+  (service (list (string->symbol name))
+           #:requirement (map string->symbol requirements)
+           #:start (make-forkexec-constructor
+                    (list "/usr/lib/rynit/shepherd/worker" name))
+           #:stop (make-kill-destructor)
+           #:respawn? #t))
+
+(define services
+  (list (run-once "mounts" '())
+        (run-once "hostname" '())
+        (run-once "loopback" '())
+        (run-long "a" '("mounts"))
+        (run-long "b" '("loopback"))
+        (run-long "c" '("a" "b"))
+        (run-long "getty" '("mounts" "hostname"))
+        (run-once "ready" '("getty" "a" "b" "c"))))
+
+(register-services services)
+(start-in-the-background '(ready))
+(let ((port (open-file "/dev/ttyS0" "a")))
+  (display "\\nRYNIT_SHEPHERD_PID1_READY\\n" port)
+  (force-output port)
+  (close-port port))
+""")
+    (source / "init.sh").write_text("""#!/bin/sh
+set -eu
+if ! grep -q ' /run ' /proc/mounts; then
+    mount -t tmpfs -o mode=755,size=16M tmpfs /run
+fi
+mkdir -p /run/shepherd /run/rynit-compare
+mkfifo /run/rynit-compare/ready /run/rynit-compare/a-to-c \
+    /run/rynit-compare/b-to-c /run/rynit-compare/keepalive
+exec /usr/bin/shepherd --config=/etc/shepherd.scm
+""")
+    (source / "init.sh").chmod(0o755)
+    worker = source / "worker"
+    worker.write_text("""#!/bin/sh
+set -eu
+name=${1:?service name required}
+runtime=/run/rynit-compare
+case "$name" in
+    mounts)
+        mount -a
+        ;;
+    hostname)
+        cat /etc/hostname >/proc/sys/kernel/hostname
+        ;;
+    loopback)
+        /usr/bin/ip link set lo up
+        ;;
+    a)
+        printf 'a\\n' >"$runtime/a-to-c"
+        printf 'a\\n' >"$runtime/ready"
+        exec 4<"$runtime/keepalive"
+        ;;
+    b)
+        printf 'b\\n' >"$runtime/b-to-c"
+        printf 'b\\n' >"$runtime/ready"
+        exec 4<"$runtime/keepalive"
+        ;;
+    c)
+        IFS= read -r _ <"$runtime/a-to-c"
+        IFS= read -r _ <"$runtime/b-to-c"
+        printf 'c\\n' >"$runtime/ready"
+        exec 4<"$runtime/keepalive"
+        ;;
+    getty)
+        printf 'getty\\n' >"$runtime/ready"
+        exec /usr/bin/agetty --keep-baud 115200 ttyS0 vt220
+        ;;
+    ready)
+        count=0
+        seen=
+        exec 3<>"$runtime/ready"
+        while [ "$count" -lt 4 ]; do
+            IFS= read -r event <&3
+            case ",$seen," in
+                *",$event,"*) exit 2 ;;
+            esac
+            case "$event" in
+                a|b|c|getty) seen=${seen:+$seen,}$event; count=$((count + 1)) ;;
+                *) exit 2 ;;
+            esac
+        done
+        printf '\\nRYNIT_SHEPHERD_READY workers=a,b,c getty=started\\n' >/dev/ttyS0
+        ;;
+    *) exit 2 ;;
+esac
+""")
+    worker.chmod(0o755)
 
 
 def stage_s6(path: Path):

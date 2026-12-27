@@ -1,0 +1,140 @@
+{
+  "report_date": "2026-12-27",
+  "status": "blocked-no-kvm-performance-samples",
+  "accelerator_for_functional_checks": "QEMU TCG",
+  "performance_accelerator_required": "KVM",
+  "kvm_access": {
+    "read_write": false,
+    "device": "/dev/kvm",
+    "mode": "0660",
+    "owner": "root:root",
+    "reason": "The unprivileged benchmark account cannot read or write /dev/kvm; host permissions and configuration were not changed."
+  },
+  "requested_completed_kvm_boots_per_system": 30,
+  "valid_completed_kvm_boots_total": 0,
+  "milestones": [
+    "pid1_ready",
+    "essential_service_ready",
+    "serial_tty_login"
+  ],
+  "statistics": {
+    "unit": "ms",
+    "quantiles": "nearest-rank",
+    "confidence_interval": "not computed because n=0",
+    "minimum_ms": null,
+    "maximum_ms": null,
+    "mean_ms": null,
+    "median_ms": null,
+    "p95_ms": null,
+    "p99_ms": null,
+    "sample_standard_deviation_ms": null,
+    "confidence_interval_95_ms": null,
+    "interpretation": "Null means unavailable, not zero milliseconds. TCG timestamps are excluded from performance results."
+  },
+  "systems": {
+    "systemd": {
+      "guest_distribution": "Arch Linux",
+      "accepted_tcg_functional_boots": 1,
+      "valid_kvm_samples": {
+        "pid1_ready": 0,
+        "essential_service_ready": 0,
+        "serial_tty_login": 0
+      },
+      "reason": "KVM unavailable; the Arch guest differs from the Artix roots and is kept separate."
+    },
+    "sysvinit": {
+      "guest_distribution": "Arch Linux",
+      "accepted_tcg_functional_boots": 0,
+      "valid_kvm_samples": {
+        "pid1_ready": 0,
+        "essential_service_ready": 0,
+        "serial_tty_login": 0
+      },
+      "reason": "Pinned 3.18 source build did not produce the expected init executable."
+    },
+    "openrc": {
+      "guest_distribution": "Artix Linux",
+      "accepted_tcg_functional_boots": 1,
+      "valid_kvm_samples": {
+        "pid1_ready": 0,
+        "essential_service_ready": 0,
+        "serial_tty_login": 0
+      },
+      "reason": "KVM unavailable."
+    },
+    "runit": {
+      "guest_distribution": "Artix Linux",
+      "accepted_tcg_functional_boots": 1,
+      "valid_kvm_samples": {
+        "pid1_ready": 0,
+        "essential_service_ready": 0,
+        "serial_tty_login": 0
+      },
+      "reason": "KVM unavailable."
+    },
+    "s6/s6-rc": {
+      "guest_distribution": "Artix Linux",
+      "accepted_tcg_functional_boots": 1,
+      "valid_kvm_samples": {
+        "pid1_ready": 0,
+        "essential_service_ready": 0,
+        "serial_tty_login": 0
+      },
+      "reason": "KVM unavailable."
+    },
+    "dinit": {
+      "guest_distribution": "Artix Linux",
+      "accepted_tcg_functional_boots": 1,
+      "valid_kvm_samples": {
+        "pid1_ready": 0,
+        "essential_service_ready": 0,
+        "serial_tty_login": 0
+      },
+      "reason": "KVM unavailable."
+    },
+    "busybox-init": {
+      "guest_distribution": "Arch Linux",
+      "accepted_tcg_functional_boots": 1,
+      "valid_kvm_samples": {
+        "pid1_ready": 0,
+        "essential_service_ready": 0,
+        "serial_tty_login": 0
+      },
+      "reason": "KVM unavailable; the run is functional-only."
+    },
+    "gnu-shepherd": {
+      "guest_distribution": "Arch Linux",
+      "accepted_tcg_functional_boots": 0,
+      "valid_kvm_samples": {
+        "pid1_ready": 0,
+        "essential_service_ready": 0,
+        "serial_tty_login": 0
+      },
+      "reason": "Source fixture preparation stopped at the Fibers 1.1.0 configure C compiler check; no Shepherd boot was attempted."
+    },
+    "finit": {
+      "guest_distribution": null,
+      "accepted_tcg_functional_boots": 0,
+      "valid_kvm_samples": {
+        "pid1_ready": 0,
+        "essential_service_ready": 0,
+        "serial_tty_login": 0
+      },
+      "reason": "No package was present in the checked Artix package databases; source build and guest integration were not attempted."
+    },
+    "rynit": {
+      "guest_distribution": "Artix Linux",
+      "accepted_tcg_functional_boots": 1,
+      "valid_kvm_samples": {
+        "pid1_ready": 0,
+        "essential_service_ready": 0,
+        "serial_tty_login": 0
+      },
+      "reason": "KVM unavailable; accepted TCG fixture contains legacy package 0.1.0-37, not current 1.0.0."
+    }
+  },
+  "raw_performance_samples": [],
+  "raw_performance_sample_count": 0,
+  "functional_evidence": "functional.json and busybox-functional.json",
+  "configuration": "configuration.json"
+}

@@ -4,7 +4,22 @@ The benchmark source, dated report narratives, and SVG plots are public project 
 
 ## Linux init systems and console benchmark scope
 
-The ten-system console matrix is not yet a performance benchmark. KVM is unavailable to the current account, so all requested performance measurements are blocked and no speed claims are made. QEMU 11.1.3 from the Games2-local bundle has one TCG functional check for Rynit, Dinit, OpenRC, runit, s6/s6-rc, systemd, and BusyBox init. Each check reached its workload-ready marker and serial login; BusyBox also has a distinct PID 1 marker. These checks use separate Artix and Arch roots, and the BusyBox adapter uses an inittab/FIFO service model instead of systemd's native dependency and notification model, so no direct timing comparison is made. Package discovery found no SysVinit package in the refreshed Artix or Arch databases checked. GNU Shepherd and Finit were not found in Artix's refreshed databases; no separate distribution guest or source build has been attempted. The [status report](results/linux-init-console-scope-r1/README.md) records versions, image/kernel hashes, package probe commands, raw trace checksums, discarded attempts, and exact blockers.
+The ten-system console matrix has no valid performance samples. The account cannot read or write `/dev/kvm`, and TCG runs are functional checks only. Seven systems each have one accepted TCG functional boot (Rynit, Dinit, OpenRC, runit, s6/s6-rc, systemd, and BusyBox); none has a retained timing. SysVinit source build did not produce the expected init executable. GNU Shepherd source fixture preparation stopped at its Fibers C compiler check; Finit was not source-built. Each system has 0 of 30 requested valid KVM boots (0/300 total). For PID 1 readiness, essential-service readiness, and serial TTY login, every system has `n=0`; mean, minimum, maximum, median, P95, P99, standard deviation, and 95% CI are unavailable, not 0 ms.
+
+| Init system | Accepted TCG functional boots | Valid KVM samples: PID 1 / services / login | n per milestone | Mean / min / max / median / P95 / P99 / SD / 95% CI (ms) |
+| --- | ---: | ---: | ---: | --- |
+| systemd | 1 | 0 / 0 / 0 | 0 | unavailable |
+| SysVinit | 0 | 0 / 0 / 0 | 0 | unavailable; build blocked before boot |
+| OpenRC | 1 | 0 / 0 / 0 | 0 | unavailable |
+| runit | 1 | 0 / 0 / 0 | 0 | unavailable |
+| s6/s6-rc | 1 | 0 / 0 / 0 | 0 | unavailable |
+| dinit | 1 | 0 / 0 / 0 | 0 | unavailable |
+| BusyBox init | 1 | 0 / 0 / 0 | 0 | unavailable |
+| GNU Shepherd | 0 | 0 / 0 / 0 | 0 | unavailable; source setup blocked before boot |
+| Finit | 0 | 0 / 0 / 0 | 0 | unavailable; guest not integrated |
+| Rynit | 1 | 0 / 0 / 0 | 0 | unavailable; functional fixture contains legacy `0.1.0-37` |
+
+The [status report](results/linux-init-console-scope-r1/README.md) records versions, image/kernel hashes, workload and adapter differences, exact commands, raw trace checksums, discarded attempts, and blockers. The [machine-readable performance summary](results/linux-init-console-scope-r1/performance-summary.json) contains `null` for timing statistics because there are no valid samples.
 
 The real GameMode Artix integration check is functional validation only: it verifies session D-Bus activation, client registration, Rynit cgroup cleanup, orderly shutdown, and Dinit recovery using a held shell probe. GPU optimization is disabled; no GPU test, passthrough, or game performance measurement is included. [Run report and raw traces](results/gaming-real-dbus-r1/README.md).
 

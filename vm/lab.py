@@ -5,6 +5,7 @@ import argparse
 from contextlib import contextmanager
 import errno
 import fcntl
+import hashlib
 import json
 from math import comb
 import os
@@ -483,6 +484,14 @@ def is_state_child(path):
         return parent in {require_vm_state_storage(), SOURCE_STATE.resolve()}
     except (OSError, RuntimeError):
         return False
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def report_path(path):
@@ -1425,6 +1434,133 @@ def prepare_busybox(options):
             max(options.timeout, 900),
             inject=command,
             success="RYNIT_BUSYBOX_FIXTURE_PREPARED version=1.36.1-4",
+        )
+        run(["qemu-img", "check", pending])
+        output_kernel = boot_files(output)
+        output_kernel[0].parent.mkdir(parents=True)
+        for source, destination in zip(source_boot, output_kernel, strict=True):
+            shutil.copy2(source, destination)
+        pending.rename(output)
+
+
+def prepare_sysvinit(options):
+    from compare_fixture import stage_compare
+
+    base, output = options.base.resolve(), options.output.resolve()
+    archive = options.source.resolve()
+    if (not base.is_file() or not is_state_child(base)
+            or not is_state_child(output) or output.exists()
+            or not archive.is_file() or not is_state_child(archive)):
+        raise RuntimeError("provide an existing Arch guest, pinned SysVinit source archive, and new output under vm/state")
+    source_boot = boot_files(base)
+    if not all(path.is_file() for path in source_boot):
+        raise RuntimeError("the Arch base must already have pinned kernel and initramfs artifacts")
+    if sha256_file(archive) != "793d7427e219f1ccf122e7c55655cef5f3419adc620ec2ee0ed557e8c94b438f":
+        raise RuntimeError("SysVinit source archive SHA-256 does not match pinned version 3.18")
+    scratch_storage(minimum_free=9 * 1024**3)
+    pending = output.with_suffix(".pending.qcow2")
+    if pending.exists():
+        raise RuntimeError(f"preserved prior provisioning disk {pending}")
+
+    with tempfile.TemporaryDirectory(prefix="sysvinit-compare-", dir=STATE) as temp:
+        temp = Path(temp)
+
+        def stage(path):
+            stage_compare(path / "compare", rival="sysvinit")
+            shutil.copy2(ROOT / "vm/guest-compare-sysvinit-prepare.sh", path)
+            shutil.copy2(archive, path / archive.name)
+
+        seed = mkseed(temp, stage)
+        run(["qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", base, pending])
+        args = qemu(pending, options.memory, options.cpus, seed=seed)
+        args = guest_kernel(args, "init=/usr/bin/bash", image=base, root_label="RYNIT_ARCH")
+        command = (
+            "mkdir -p /run/rynit-seed && "
+            "mount -o ro,noload,nodev,nosuid,noexec /dev/vdb /run/rynit-seed && "
+            "bash /run/rynit-seed/guest-compare-sysvinit-prepare.sh"
+        )
+        supervise(
+            args,
+            STATE / f"{output.stem}-provision.serial",
+            max(options.timeout, 900),
+            inject=command,
+            success="RYNIT_SYSVINIT_FIXTURE_PREPARED version=3.18",
+            echo=options.verbose,
+        )
+        run(["qemu-img", "check", pending])
+        output_kernel = boot_files(output)
+        output_kernel[0].parent.mkdir(parents=True)
+        for source, destination in zip(source_boot, output_kernel, strict=True):
+            shutil.copy2(source, destination)
+        pending.rename(output)
+
+
+def prepare_shepherd(options):
+    from compare_fixture import stage_compare
+
+    base, output = options.base.resolve(), options.output.resolve()
+    shepherd_archive, fibers_archive = options.shepherd_source.resolve(), options.fibers_source.resolve()
+    expected_sources = {
+        shepherd_archive: "e488c585c8418df6e8f476dca81b72910f337c9cd3608fb467de5260004000d6",
+        fibers_archive: "a06698a3a41b608d5b3d3b46561cb4607d0f228d5c6c7fa12b2e420a751a1fd3",
+    }
+    if (not base.is_file() or not is_state_child(base)
+            or not is_state_child(output) or output.exists()
+            or any(not path.is_file() or not is_state_child(path) for path in expected_sources)):
+        raise RuntimeError("provide an existing Arch guest, pinned GNU Shepherd/Fibers archives, and a new output under vm/state")
+    if any(sha256_file(path) != digest for path, digest in expected_sources.items()):
+        raise RuntimeError("GNU Shepherd or Fibers source archive SHA-256 did not match its pin")
+    source_boot = boot_files(base)
+    if not all(path.is_file() for path in source_boot):
+        raise RuntimeError("the Arch base must already have pinned kernel and initramfs artifacts")
+    scratch_storage(minimum_free=9 * 1024**3)
+    pending = output.with_suffix(".pending.qcow2")
+    resume = options.resume
+    if resume:
+        if not pending.is_file() or not is_state_child(pending):
+            raise RuntimeError(f"cannot resume; pending Shepherd overlay is missing: {pending}")
+        info = json.loads(run(
+            ["qemu-img", "info", "--output=json", str(pending)],
+            stdout=subprocess.PIPE, text=True,
+        ).stdout)
+        backing_name = info.get("backing-filename") if isinstance(info, dict) else None
+        if not isinstance(backing_name, str) or not backing_name:
+            raise RuntimeError("pending Shepherd overlay has no backing image")
+        backing = Path(backing_name)
+        if not backing.is_absolute():
+            backing = pending.parent / backing
+        if backing.resolve() != base:
+            raise RuntimeError("pending Shepherd overlay is backed by a different Arch image")
+    elif pending.exists():
+        raise RuntimeError(f"preserved prior provisioning disk {pending}; use --resume after reviewing it")
+
+    with tempfile.TemporaryDirectory(prefix="shepherd-compare-", dir=STATE) as temp:
+        temp = Path(temp)
+
+        def stage(path):
+            stage_compare(path / "compare", rival="shepherd")
+            shutil.copy2(ROOT / "vm/guest-compare-shepherd-prepare.sh", path)
+            shutil.copy2(shepherd_archive, path / shepherd_archive.name)
+            shutil.copy2(fibers_archive, path / fibers_archive.name)
+
+        seed = mkseed(temp, stage)
+        if not resume:
+            run(["qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", base, pending])
+        args = qemu(pending, options.memory, options.cpus, seed=seed)
+        args = guest_kernel(args, "init=/usr/bin/bash", image=base, root_label="RYNIT_ARCH")
+        command = (
+            "mkdir -p /run/rynit-seed && "
+            "mount -o ro,noload,nodev,nosuid,noexec /dev/vdb /run/rynit-seed && "
+            "bash /run/rynit-seed/guest-compare-shepherd-prepare.sh"
+        )
+        provision_log = STATE / f"{output.stem}-provision{'-resume' if resume else ''}.serial"
+        supervise(
+            args,
+            provision_log,
+            max(options.timeout, 1800),
+            inject=command,
+            success="RYNIT_SHEPHERD_FIXTURE_PREPARED shepherd=1.0.9 fibers=1.1.0",
+            echo=options.verbose,
         )
         run(["qemu-img", "check", pending])
         output_kernel = boot_files(output)
@@ -4007,6 +4143,16 @@ def main():
     busybox = commands.add_parser("prepare-busybox", help="provision an isolated Arch BusyBox init fixture")
     busybox.add_argument("--base", type=Path, default=STATE / "arch.compare-systemd-r3.qcow2")
     busybox.add_argument("--output", type=Path, required=True)
+    sysvinit = commands.add_parser("prepare-sysvinit", help="build a pinned SysVinit console fixture in an Arch overlay")
+    sysvinit.add_argument("--base", type=Path, default=STATE / "arch.compare-systemd-r3.qcow2")
+    sysvinit.add_argument("--source", type=Path, default=STATE / "sysvinit-3.18.tar.xz")
+    sysvinit.add_argument("--output", type=Path, required=True)
+    shepherd = commands.add_parser("prepare-shepherd", help="build a pinned GNU Shepherd console fixture in an Arch overlay")
+    shepherd.add_argument("--base", type=Path, default=STATE / "arch.compare-systemd-r3.qcow2")
+    shepherd.add_argument("--shepherd-source", type=Path, default=STATE / "shepherd-1.0.9.tar.gz")
+    shepherd.add_argument("--fibers-source", type=Path, default=STATE / "fibers-1.1.0.tar.gz")
+    shepherd.add_argument("--resume", action="store_true", help="retry fixture preparation in its existing pending overlay")
+    shepherd.add_argument("--output", type=Path, required=True)
     systemd_desktop = commands.add_parser(
         "prepare-systemd-desktop", help="provision an Arch-root headless desktop fixture"
     )
@@ -4090,6 +4236,10 @@ def main():
             return prepare_systemd(options)
         if options.command == "prepare-busybox":
             return prepare_busybox(options)
+        if options.command == "prepare-sysvinit":
+            return prepare_sysvinit(options)
+        if options.command == "prepare-shepherd":
+            return prepare_shepherd(options)
         if options.command == "prepare-systemd-desktop":
             return prepare_systemd_desktop(options)
         if options.command == "provision": provision(options)
