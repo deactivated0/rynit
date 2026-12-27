@@ -1,6 +1,6 @@
 # Rynit
 
-**A distro-independent Linux init and service manager written in Rust.**
+**Independent Rust Linux init system and service manager, designed for all Linux distributions.**
 
 Rynit is designed for Linux distributions across the spectrum, from Linux From Scratch and source-built systems to Arch, Debian, Ubuntu, Fedora, RHEL, Gentoo, NixOS, Void Linux, and more. The manager is built around Linux kernel interfaces and Rynit's own unit format, rather than a particular distribution's package manager.
 
