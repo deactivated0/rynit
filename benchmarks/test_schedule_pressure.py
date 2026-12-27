@@ -14,12 +14,11 @@ class SchedulerPressureTests(unittest.TestCase):
         self.assertEqual(int(match[1]), 128)
         self.assertIsNone(schedule.MEMORY_PRESSURE.search("RYNIT_MEMORY_PRESSURE unavailable"))
 
-    def test_image_reference_handles_external_games2_state(self):
-        self.assertEqual(
-            schedule.image_reference(Path("/srv/rynit/vm/state/guest.qcow2")),
-            "vm/state/guest.qcow2",
-        )
-        self.assertEqual(schedule.image_reference(Path("/tmp/guest.qcow2")), "/tmp/guest.qcow2")
+    def test_image_reference_distinguishes_checkout_and_external_state(self):
+        image = Path("vm/state/guest.qcow2")
+        self.assertEqual(schedule.image_reference(schedule.lab.ROOT / image), str(image))
+        external = schedule.lab.ROOT.parent / "external-state/guest.qcow2"
+        self.assertEqual(schedule.image_reference(external), str(external))
 
 
 if __name__ == "__main__":

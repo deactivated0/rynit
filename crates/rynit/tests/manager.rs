@@ -1589,6 +1589,35 @@ fn lifecycle_and_transactional_reload_preserve_running_identity() {
 }
 
 #[test]
+fn a_client_can_send_its_request_after_accept() {
+    use rynit::ipc;
+
+    let session = Session::new().unwrap();
+    let address = SocketAddrUnix::new(session.root.join("rynit/control")).unwrap();
+    let connect = || {
+        let fd = ipc::socket(SocketFlags::empty()).unwrap();
+        net::sockopt::set_socket_timeout(
+            &fd,
+            net::sockopt::Timeout::Recv,
+            Some(Duration::from_secs(5)),
+        )
+        .unwrap();
+        net::connect(&fd, &address).unwrap();
+        fd
+    };
+    let assert_active = |fd: rustix::fd::OwnedFd| {
+        net::send(&fd, b"R1\nis-active\ndefault.target", SendFlags::NOSIGNAL).unwrap();
+        let response = ipc::receive(fd).unwrap();
+        assert_eq!((response.code, response.body.as_str()), (0, "active\n"));
+    };
+    let delayed = connect();
+    // Getting the next connection's response proves the listener has
+    // already accepted the earlier connection with no packet waiting.
+    assert_active(connect());
+    assert_active(delayed);
+}
+
+#[test]
 fn malformed_and_oversized_requests_leave_service_manager_responsive() {
     let session = Session::new().unwrap();
     let address = SocketAddrUnix::new(session.root.join("rynit/control")).unwrap();
@@ -1945,7 +1974,8 @@ fn exec_stop_post_runs_in_order_and_reports_failures_and_timeouts() {
 
     let started = session.ctl(&["start", "post-order"]);
     assert!(started.status.success(), "{started:?}");
-    std::thread::sleep(Duration::from_millis(30));
+    // Type=simple acknowledges launch before the shell writes its marker.
+    wait_lines(&events, 1);
     assert_eq!(fs::read_to_string(&events).unwrap().trim(), "main");
     let stopped = session.ctl(&["stop", "post-order"]);
     assert!(stopped.status.success(), "{stopped:?}");

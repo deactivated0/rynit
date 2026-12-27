@@ -323,25 +323,42 @@ fn decode_response(input: &str) -> io::Result<(u8, &str)> {
 pub fn json_string(out: &mut String, value: &str) {
     use std::fmt::Write;
     out.push('"');
-    for ch in value.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            ch if ch <= '\u{1f}' => {
-                let _ = write!(out, "\\u{:04x}", ch as u32);
-            }
-            ch => out.push(ch),
+    let mut copied = 0;
+    for (offset, byte) in value.bytes().enumerate() {
+        if byte > 0x1f && !matches!(byte, b'"' | b'\\') {
+            continue;
         }
+        // Only ASCII bytes need escaping and each is a UTF-8 boundary.
+        out.push_str(&value[copied..offset]);
+        match byte {
+            b'"' => out.push_str("\\\""),
+            b'\\' => out.push_str("\\\\"),
+            b'\n' => out.push_str("\\n"),
+            b'\r' => out.push_str("\\r"),
+            b'\t' => out.push_str("\\t"),
+            byte => {
+                let _ = write!(out, "\\u{byte:04x}");
+            }
+        }
+        copied = offset + 1;
     }
+    out.push_str(&value[copied..]);
     out.push('"');
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn json_escapes_ascii_without_splitting_unicode() {
+        let mut output = String::from("prefix:");
+        json_string(&mut output, "あ\"é\\🦀\n\r\t\0\u{1f}\u{7f}終");
+        assert_eq!(
+            output,
+            "prefix:\"あ\\\"é\\\\🦀\\n\\r\\t\\u0000\\u001f\u{7f}終\""
+        );
+    }
 
     #[test]
     fn decodes_bounded_versioned_request() {

@@ -465,11 +465,16 @@ class BootReadinessTests(unittest.TestCase):
                 extract_mock.assert_called_once_with(external)
 
     def test_vm_state_guard_accepts_symlinked_state_and_rejects_siblings(self):
-        with TemporaryDirectory(dir="vm/state") as temporary:
-            child = Path(temporary).parent / "candidate.qcow2"
-            sibling = Path("vm") / "candidate.qcow2"
-            self.assertTrue(is_state_child(child))
-            self.assertFalse(is_state_child(sibling))
+        with TemporaryDirectory(dir=STATE) as temporary:
+            root = Path(temporary)
+            state = root / "real-state"
+            state.mkdir()
+            alias = root / "state"
+            alias.symlink_to(state, target_is_directory=True)
+            with patch("lab.STATE", alias), patch("lab.SOURCE_STATE", alias):
+                self.assertTrue(is_state_child(alias / "candidate.qcow2"))
+                self.assertTrue(is_state_child(state / "candidate.qcow2"))
+                self.assertFalse(is_state_child(root / "candidate.qcow2"))
 
     def test_manager_marker_can_follow_an_unterminated_getty_prompt(self):
         line = (
@@ -927,6 +932,7 @@ class RootPartitionTests(unittest.TestCase):
             (target / "examples").mkdir(parents=True)
             for fixture in ("lab-fixture", "schedule-work", "pam-session"):
                 (target / "examples" / fixture).write_bytes(b"fixture")
+            (target / "rynit").write_bytes(b"reexec-test-binary")
             stage = root / "stage"
             stage.mkdir()
             options = SimpleNamespace(
@@ -942,6 +948,8 @@ class RootPartitionTests(unittest.TestCase):
             )
             stage_deploy(stage, options, target)
             self.assertTrue((stage / "fixtures-only").is_file())
+            self.assertTrue((stage / "reexec-test-binary").is_file())
+            self.assertEqual((stage / "bin/rynit").read_bytes(), b"reexec-test-binary")
             self.assertTrue((stage / "fixture-reexec-system-units").is_file())
             deploy_script = (Path(__file__).parent / "guest-deploy.sh").read_text()
             self.assertIn("if [[ -f \"$seed/fixture-reexec-system-units\" ]]; then", deploy_script)
@@ -1155,7 +1163,10 @@ class RootPartitionTests(unittest.TestCase):
                  seed=outside / "rynit-test-seed-do-not-create.img")
 
     def test_qemu_temporary_files_are_redirected_to_private_vm_state(self):
-        child_env = env()
+        with patch.dict(os.environ):
+            os.environ.pop("CARGO_HOME", None)
+            os.environ.pop("CARGO_TARGET_DIR", None)
+            child_env = env()
         temporary = Path(child_env["TMPDIR"])
         cache = Path(child_env["XDG_CACHE_HOME"])
         cargo_home = Path(child_env["CARGO_HOME"])

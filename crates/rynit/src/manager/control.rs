@@ -58,6 +58,7 @@ const MAX_LOG_WAITERS: usize = 8;
 
 enum Reply {
     Now(u8, String),
+    Static(u8, &'static str),
     Pending(usize, Goal),
     WaitForLogs(Cursor),
     Reexec,
@@ -96,6 +97,9 @@ impl Manager {
                 ipc::respond(fd, 1, "manager IPC is busy\n");
                 continue;
             }
+            if self.reply_to_ready_query(&fd) {
+                continue;
+            }
             let deadline_monotonic_ns =
                 self.monotonic_ns_at(Instant::now() + Duration::from_secs(2));
             if let Ok(token) = self.add_source(
@@ -112,6 +116,53 @@ impl Manager {
         }
     }
 
+    // Only queries that always reply immediately can bypass client
+    // registration. Lifecycle operations, re-exec and log followers keep the
+    // ordinary epoll path. Peek so deferred and late requests stay queued.
+    fn reply_to_ready_query(&mut self, fd: &OwnedFd) -> bool {
+        let mut packet = [0; ipc::MAX_REQUEST];
+        let Ok((_, length)) = net::recv(
+            fd,
+            &mut packet[..],
+            net::RecvFlags::PEEK | net::RecvFlags::TRUNC,
+        ) else {
+            return false;
+        };
+        let Some((command, arg)) = packet
+            .get(..length)
+            .and_then(|packet| ipc::decode_request(packet).ok().flatten())
+        else {
+            return false;
+        };
+        if !matches!(
+            command,
+            "is-active"
+                | "is-failed"
+                | "system-state"
+                | "logs-fetch"
+                | "logs"
+                | "logs-json"
+                | "logs-err"
+                | "logs-err-json"
+        ) {
+            return false;
+        }
+
+        // No other reader shares this socket. The first packet is still
+        // queued, and consuming it avoids closing with unread request data.
+        let mut consumed = [0; ipc::MAX_REQUEST];
+        match ipc::request(fd, &mut consumed) {
+            Ok(Some(_)) => match self.handle(command, arg) {
+                Reply::Now(code, body) => ipc::respond(fd, code, &body),
+                Reply::Static(code, body) => ipc::respond(fd, code, body),
+                _ => ipc::respond(fd, 1, "control query could not reply immediately\n"),
+            },
+            Ok(None) => {}
+            Err(error) => ipc::respond(fd, 2, &format!("{error}\n")),
+        }
+        true
+    }
+
     pub(super) fn client_event(&mut self, token: u64) {
         let Some(Source::Client(mut client)) = self.sources.remove(&token) else {
             return;
@@ -126,6 +177,7 @@ impl Manager {
         match ipc::request(&client.fd, &mut request) {
             Ok(Some((command, arg))) => match self.handle(command, arg) {
                 Reply::Now(code, body) => ipc::respond(client.fd, code, &body),
+                Reply::Static(code, body) => ipc::respond(client.fd, code, body),
                 Reply::Reexec => {
                     let client_fd = client.fd.as_raw_fd();
                     self.clients.insert((client.deadline_monotonic_ns, token));
@@ -622,15 +674,15 @@ impl Manager {
                     },
                     "dependencies" => self.dependencies(id),
                     "is-active" => {
-                        return Reply::Now(
+                        return Reply::Static(
                             if phase == Phase::Active { 0 } else { 3 },
-                            format!("{}\n", phase.name()),
+                            phase.status_line(),
                         );
                     }
                     "is-failed" => {
-                        return Reply::Now(
+                        return Reply::Static(
                             if phase == Phase::Failed { 0 } else { 1 },
-                            format!("{}\n", phase.name()),
+                            phase.status_line(),
                         );
                     }
                     "is-enabled" => {

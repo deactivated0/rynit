@@ -153,14 +153,19 @@ enum ChildRole {
 
 impl Phase {
     fn name(self) -> &'static str {
+        let line = self.status_line();
+        &line[..line.len() - 1]
+    }
+
+    fn status_line(self) -> &'static str {
         match self {
-            Self::Inactive => "inactive",
-            Self::Waiting => "waiting",
-            Self::Starting => "starting",
-            Self::Active => "active",
-            Self::Stopping | Self::Cleaning => "stopping",
-            Self::Backoff => "backoff",
-            Self::Failed => "failed",
+            Self::Inactive => "inactive\n",
+            Self::Waiting => "waiting\n",
+            Self::Starting => "starting\n",
+            Self::Active => "active\n",
+            Self::Stopping | Self::Cleaning => "stopping\n",
+            Self::Backoff => "backoff\n",
+            Self::Failed => "failed\n",
         }
     }
     fn terminal(self) -> bool {

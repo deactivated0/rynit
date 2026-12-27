@@ -64,6 +64,17 @@ cargo build --locked --release --workspace
 cargo test --locked --workspace
 ```
 
+Workspace tests also build the PAM fixture. Install your distribution's PAM
+development files so the linker can find `libpam`. The optional `pgo-dump`
+feature uses Rust's LLVM profiling runtime, so enable profile generation for an
+all-features test run:
+
+```sh
+mkdir -p target/test-profiles
+RUSTFLAGS="-C profile-generate=$PWD/target/test-profiles" \
+  cargo test --locked --workspace --all-features
+```
+
 For the portable x86_64 release profile, including the workspace's optimized release settings:
 
 ```sh

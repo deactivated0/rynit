@@ -63,6 +63,11 @@ __pycache__/
 !/fuzz/corpus/log_stream/cursor
 !/fuzz/corpus/log_stream/entry
 !/fuzz/corpus/log_stream/batch
+/fuzz/corpus/reexec_handoff/*
+!/fuzz/corpus/reexec_handoff/minimal-v5-path-watch
+!/fuzz/corpus/reexec_handoff/minimal-v5-path-route
+!/fuzz/corpus/reexec_handoff/minimal-v6-socket-queue
+!/fuzz/corpus/reexec_handoff/minimal-v7-automount
 /fuzz/corpus/unit/*
 !/fuzz/corpus/unit/sample.service
 !/fuzz/corpus/unit/mount-graph
