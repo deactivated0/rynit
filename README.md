@@ -1,95 +1,102 @@
-# Rynit — Rust Linux Init System and Service Manager
+# Rynit
 
-**Maximum performance. Minimal overhead.**
+**A distro-independent Linux init and service manager written in Rust.**
 
-Rynit is an independent, performance-focused **Linux init system written in Rust**. It runs as PID 1, supervises Linux services with process and cgroup facilities, and provides a systemd-style management CLI (`rynctl`), structured logging (`rynlog`), and boot analysis (`rynalyze`). Rynit targets Artix Linux x86_64 and keeps gaming workload management outside the critical PID 1 path.
+Rynit is designed for Linux distributions across the spectrum, from Linux From Scratch and source-built systems to Arch, Debian, Ubuntu, Fedora, RHEL, Gentoo, NixOS, Void Linux, and more. The manager is built around Linux kernel interfaces and Rynit's own unit format, rather than a particular distribution's package manager.
 
-**Rynit 1.0.0** is the first stable release for Artix Linux x86_64. The release packages and portable binaries are built from the same source version. Functional validation uses a disposable Artix guest under QEMU TCG when KVM is unavailable; TCG results establish functionality, not speed. The release has no new competitive benchmark claims.
+Rynit can run as system PID 1 or as a per-user service manager. It supervises services, coordinates startup and shutdown, manages cgroups, and provides a control CLI, structured logging, and boot analysis tools.
+
+**Portability is the project goal. Validation is narrower today.** Rynit 1.0.0 and its package integration have been validated on Artix Linux x86_64. Other distributions below are porting targets and are not yet certified or officially packaged by this repository. A distribution needs its own service profiles, packaging, boot integration, and recovery tests.
+
+## Distribution scope
+
+| Distribution or family | Current status | Integration notes |
+| --- | --- | --- |
+| Artix Linux | Validated on x86_64 | PKGBUILDs and Artix service profiles are included. Disposable VM tests cover boot, desktop readiness, shutdown, and Dinit recovery. |
+| Arch Linux | Port target, unverified | No Arch package or service profile is maintained here yet. |
+| Debian | Port target, unverified | No DEB package or Debian service profile is maintained here yet. |
+| Ubuntu | Port target, unverified | No DEB package or Ubuntu service profile is maintained here yet. |
+| Fedora | Port target, unverified | No RPM package or Fedora service profile is maintained here yet. |
+| RHEL and compatible systems | Port target, unverified | Includes Rocky Linux, AlmaLinux, CentOS Stream, and other RHEL-compatible systems. No RPM package or profile is maintained here yet. |
+| Gentoo | Port target, unverified | No ebuild or Gentoo service profile is maintained here yet. |
+| NixOS | Port target, unverified | No NixOS module or declarative service integration is maintained here yet. |
+| Void Linux | Port target, unverified | No Void package or runit migration profile is maintained here yet. |
+| openSUSE | Port target, unverified | No RPM package or openSUSE service profile is maintained here yet. |
+| Alpine Linux | Port target, unverified | Alpine uses musl by default. The portable release is currently built for glibc, so musl builds and integration need separate validation. |
+| Slackware | Port target, unverified | No SlackBuild or Slackware service profile is maintained here yet. |
+| Linux From Scratch and DIY systems | Port target, unverified | Building from source is possible; boot, initramfs, service setup, and recovery must be integrated and tested for each system. |
+| Other Linux distributions | Port target, unverified | Contributions should include packaging and boot/recovery validation for the target distribution. |
+
+This table describes the repository's current validation and integration work. It does not imply that every listed distribution has a ready-to-install package, service definitions, or tested boot path. Rynit targets Linux; it is not a BSD or other Unix init system.
 
 ## Features
 
-- Single-threaded, event-driven PID 1 using `epoll`, `signalfd`, `timerfd`, pidfds, and child reaping.
-- Dependency-aware parallel service startup, readiness tracking, startup deadlines, watchdogs, restart limits, and reverse-order shutdown.
+- Single-threaded, event-driven PID 1 using epoll, signalfd, timerfd, pidfds, and child reaping.
+- Dependency-aware parallel startup, readiness tracking, startup deadlines, watchdogs, configurable restart limits, and reverse-order shutdown.
 - Service, exec, forking, oneshot, notification, socket, timer, path, mount, automount, swap, crypt, target, and user-manager workflows.
-- Cgroup v2 process containment, CPU and I/O weights, memory limits, task limits, and bounded `Delegate=yes` subtrees for service-managed workloads.
-- Transactional configuration reloads and validated compiled unit graphs with safe text-configuration fallback.
+- Cgroup v2 process containment, CPU and I/O weights, memory and task limits, and bounded service-managed delegation.
+- Transactional configuration reloads and validated compiled unit graphs with text-configuration fallback.
 - Authenticated Unix-socket control, service logs, persistent log history, and event-driven log following.
-- Artix service profiles for udev, D-Bus, elogind, seatd, NetworkManager, PipeWire, WirePlumber, labwc, and display managers.
-- Optional gaming workload management through cgroups, with per-launch policy restoration and no continuous inactive polling.
-- Optional `systemctl` command translation and reviewed migration from supported Dinit and systemd unit definitions.
+- Optional gaming workload management through cgroups.
+- Optional systemctl command translation and reviewed migration from supported Dinit and systemd unit definitions.
 
-Rynit does not implement the systemd manager D-Bus API or claim full systemd unit compatibility. The migration utility rejects unsupported directives and reports what needs review. The optional compatibility package installs its translator separately and does not replace the host's `systemctl` command.
+## Distribution integration
 
-## Commands
+The core manager uses Linux kernel facilities and Rynit unit files. Distribution integration supplies the package format, default service definitions, early-boot setup, and recovery path.
 
-```sh
-rynctl status
-rynctl status nginx.service
-rynctl start nginx
-rynctl enable --now nginx
-rynctl restart nginx
-rynctl list-units --all
-rynctl daemon-reload
-rynctl reboot
+For a new distribution, integration normally includes:
 
-rynlog -u nginx.service
-rynlog -f
-rynlog -b -1 --json
+1. A native package or a documented source installation method.
+2. Service definitions for that distribution's devices, networking, logging, seats, audio, and desktop services.
+3. Bootloader and initramfs configuration for starting Rynit as PID 1.
+4. A recovery entry that can start the existing init or a rescue environment.
+5. Tests for clean boot, service management, shutdown, upgrades, and recovery.
 
-rynalyze time
-rynalyze critical-chain
-rynalyze verify
-rynalyze graph
-```
+Systems that currently use systemd can evaluate Rynit from a separate boot entry while keeping the existing boot and recovery entries available. Rynit's optional systemctl translator does not replace the systemd manager API and does not provide full unit compatibility. Review migration output and service behavior before using it.
 
-See the [rynctl reference](docs/rynctl.md), [unit reference](docs/units.md), [logging guide](docs/logging.md), and [analyzer guide](docs/performance-analysis.md) for supported options and exact behavior.
+NixOS, immutable systems, source-built systems, and distributions with different initramfs or service conventions may need additional integration. Do not assume that a portable binary alone is a complete distribution port.
 
-## Build and install on Artix Linux
+## Install on Artix Linux
 
-The Artix PKGBUILDs, service package, desktop integrations, and optional compatibility and gaming packages are in [`packaging/artix/`](packaging/artix/). Build the core package set from a clean checkout:
+Artix is the only distribution with package recipes and release VM validation in this repository. The Artix PKGBUILDs, service package, desktop integrations, and optional compatibility and gaming packages are in [packaging/artix](packaging/artix/).
 
-```sh
+Build and install the core package set from a clean checkout on Artix:
+
+~~~sh
 cp packaging/artix/PKGBUILD PKGBUILD
 makepkg -si
-```
+~~~
 
-Optional packages are `rynit-artix`, `rynit-compat`, `rynit-gaming`, and `rynit-migrate`; each has its own PKGBUILD under [`packaging/artix/`](packaging/artix/). Built package archives are not stored in the source repository. Rynit has no mandatory systemd dependency.
+Optional packages include rynit-artix, rynit-compat, rynit-gaming, and rynit-migrate. Each has its own PKGBUILD under packaging/artix. Built package archives are not stored in the source repository. Rynit has no mandatory systemd dependency.
 
-The portable x86_64 build includes `rynit`, `rynctl`, `rynlog`, `rynlogd`, `rynalyze`, the optional `systemctl` translator, migration and gaming tools, and their helper executables.
+For other distributions, use the build instructions below as a development build. They do not install or configure Rynit as PID 1.
 
 ## Build from source
 
-```sh
+Install Rust and the native build dependencies required by your distribution. Workspace tests also build a PAM fixture, so install the PAM development files and linker library where your distribution packages them.
+
+~~~sh
 cargo build --locked --release --workspace
 cargo test --locked --workspace
-```
+~~~
 
-Workspace tests also build the PAM fixture. Install your distribution's PAM
-development files so the linker can find `libpam`. The optional `pgo-dump`
-feature uses Rust's LLVM profiling runtime, so enable profile generation for an
-all-features test run:
+The portable x86_64 build uses the optimized workspace release profile:
 
-```sh
-mkdir -p target/test-profiles
-RUSTFLAGS="-C profile-generate=$PWD/target/test-profiles" \
-  cargo test --locked --workspace --all-features
-```
-
-For the portable x86_64 release profile, including the workspace's optimized release settings:
-
-```sh
+~~~sh
 ./scripts/build.sh portable --workspace
-```
+~~~
 
-The optional `zen2` profile uses `-C target-cpu=znver2`; portable packages do not require Ryzen-specific instructions. Build settings are documented in [compiler profiles](docs/compiler-profiles.md).
+The portable release is dynamically linked against glibc by default. Static builds are available as an option, but that does not by itself establish support for every libc or distribution. The optional zen2 profile uses Ryzen Zen 2 instructions and should only be used on compatible CPUs. Build settings are documented in [compiler profiles](docs/compiler-profiles.md).
 
-## Isolated Artix VM
+The portable x86_64 build includes rynit, rynctl, rynlog, rynlogd, rynalyze, the optional systemctl translator, migration and gaming tools, and helper executables.
 
-The QEMU lab provisions an isolated Artix Linux x86_64 guest and keeps VM images, Cargo caches, and temporary files under its configured state directory. VM package and boot changes happen inside the guest. The lab retains a Dinit recovery entry and does not change the physical host's init or bootloader.
+## Test in an isolated Artix VM
+
+The included QEMU lab provisions disposable Artix Linux x86_64 guests. It keeps VM images, Cargo caches, and temporary files under its configured state directory. Guest package and boot changes stay inside the VM. The lab keeps a Dinit recovery entry and does not change the physical host's init or bootloader.
 
 Release QCOW2 images and serial traces are local lab artifacts and are intentionally excluded from this source repository. A linked QCOW2 overlay requires its backing image; keep both together.
 
-```sh
+~~~sh
 RYNIT_LAB_ACCEL=tcg python3 vm/lab.py deploy \
   --build-in-guest --with-extras all --desktop-guest --linked \
   --base vm/state/artix.base.qcow2 \
@@ -103,19 +110,21 @@ RYNIT_LAB_ACCEL=tcg python3 vm/lab.py test desktop \
   --image vm/state/artix-rynit-1.0.0-release.qcow2
 RYNIT_LAB_ACCEL=tcg python3 vm/lab.py test dinit \
   --image vm/state/artix-rynit-1.0.0-release.qcow2
-```
+~~~
 
-Use `RYNIT_LAB_ACCEL=kvm` when the account can access `/dev/kvm`. The runner refuses VM state that resolves outside its configured workspace.
+Use RYNIT_LAB_ACCEL=kvm when the account can access /dev/kvm. TCG runs establish functional behavior and do not measure performance.
 
-## Linux init and boot benchmarks
+## Performance and benchmarks
 
-The [`benchmarks/`](benchmarks/) directory contains the benchmark harness, analysis scripts, historical result reports, and SVG charts for boot scheduling, service readiness, shutdown, process launch, memory use, and supervisor comparisons. Every result is scoped to its dated source version, guest image, hardware, and workload. Historical comparisons are not results for Rynit 1.0.0. This release makes no claim that Rynit is faster than Dinit, s6, runit, OpenRC, or systemd. Raw VM images, serial logs, and generated build artifacts are excluded from the GitHub source upload.
+Rynit focuses on low overhead and responsive service management. Performance claims must name the exact source version, build, workload, host, guest, and measurement method.
 
-## Security and platform limits
+The benchmarks directory contains harnesses and historical reports for boot scheduling, service readiness, shutdown, process launch, memory use, and manager comparisons. Results apply only to their recorded version and test conditions. They do not establish that Rynit is faster than another init system on other hardware or distributions. User-manager IPC measurements do not establish system boot improvements.
+
+## Security and limits
 
 System IPC authenticates root peers with kernel credentials. Unit files and caches are bounded and validated. Service capabilities, seccomp, namespaces, resource limits, and delegated cgroups are opt-in and fail closed when requested kernel support is missing.
 
-Full process-tree containment requires a unified cgroup v2 hierarchy. Without it, the process-group fallback cannot contain a descendant that creates another session. Filesystem operations such as configuration reads, state synchronization, or shutdown can wait on a stalled filesystem. See the [threat model](docs/security.md) and [recovery guide](docs/installation.md).
+Full process-tree containment requires a unified cgroup v2 hierarchy. Without it, the process-group fallback cannot contain a descendant that creates another session. Filesystem operations such as configuration reads, state synchronization, and shutdown can wait on a stalled filesystem. See the [threat model](docs/security.md) and [installation and recovery guide](docs/installation.md).
 
 ## Documentation
 
@@ -124,7 +133,7 @@ Full process-tree containment requires a unified cgroup v2 hierarchy. Without it
 - [Artix integration](docs/artix-foundation.md)
 - [Desktop session](docs/desktop-session.md)
 - [Gaming workload policy](docs/gaming.md)
-- [Dinit and systemd migration](docs/units.md#migration-and-compatibility)
+- [Unit definitions and migration](docs/units.md)
 - [Release notes](docs/release-notes-1.0.0.md)
 - [Benchmark methodology and historical results](benchmarks/README.md)
 
