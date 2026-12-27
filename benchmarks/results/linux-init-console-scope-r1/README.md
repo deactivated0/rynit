@@ -38,6 +38,8 @@ The reports publish these additional per-manager distribution statistics (mean; 
 
 The systemd comparison used an Arch root with the same Artix kernel and initramfs for both managers; it is a separate distro context from the Artix rows. The old Rynit-to-target readiness intervals for Dinit login, s6 login, and runit readiness/login include zero and do not establish a timing winner for those metrics. SysVinit, BusyBox init, GNU Shepherd, and Finit have no matched KVM timing result in this scope.
 
+Historical median ratios (Rynit `0.1.0-61` relative to the listed target; negative means the Rynit median was lower) are: Dinit, workload ready −68.56% and serial login −7.32%; OpenRC, −52.95% and −16.87%; runit, −9.24% and +2.65%; s6/s6-rc, −53.69% and −2.69%; systemd, −95.67% and −7.73%. These are calculated from the two reported sample medians, not medians of paired percentage changes. They are separate 30-boot historical experiments, not a single ranking. The paired difference intervals above include zero for Dinit login, runit readiness and login, and s6 login; those rows do not show a resolved paired timing advantage.
+
 The machine-readable copy of these published summaries is [historical-paired-context.json](historical-paired-context.json). It records the missing raw-sample status instead of presenting the summarized values as raw data.
 
 ## Functional-only console matrix
