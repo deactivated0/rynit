@@ -10,7 +10,7 @@ QEMU 11.1.3 is available in the Games2-local bundle at `vm/state/vendor/usr/bin/
 
 ## Functional-only console matrix
 
-The six existing fixtures each booted once in randomized order under TCG. Every run used 4 vCPUs, 4096 MiB RAM, Q35, CPU model `max`, a disposable VirtIO QCOW2 snapshot with `cache=none`, serial `ttyS0`, and a fixed 45-second timeout. The VM had no display or audio device. The shared workload includes filesystem mounts, hostname setup, loopback setup, three supervised Unix-socket workers, and a serial getty. The final marker verifies the required workers and getty before the prompt check.
+The six initial fixtures each booted once in randomized order under TCG. A separate BusyBox follow-up used the same 4 vCPUs, 4096 MiB RAM, Q35, CPU model `max`, VirtIO QCOW2 snapshot with `cache=none`, serial `ttyS0`, no display or audio device, and the same fixed 45-second functional timeout. TCG timestamps are not retained as performance evidence.
 
 | Init system | Pinned package version in fixture | Guest root | Guest kernel | TCG functional result | Performance result |
 |---|---|---|---|---|---|
@@ -21,29 +21,29 @@ The six existing fixtures each booted once in randomized order under TCG. Every 
 | s6/s6-rc | `s6 2.15.1.1-1`; `s6-rc 0.8.0.2-2`; `s6-linux-init 1.2.0.2-2` | Artix Linux | `7.3.7-artix1-1` | Workload marker and serial login verified | Blocked |
 | systemd | `262.2-1` | Arch Linux | `7.3.6-artix1-1` | Workload marker and serial login verified | Blocked; kept separate from Artix results |
 | SysVinit | Not pinned | No fixture | Not available | Not run | Unintegrated; absent from the refreshed Artix and Arch package databases checked |
-| BusyBox init | Arch `busybox` `1.36.1-4` is available | No completed fixture | Not available | Not run | Unintegrated; fixture preparation stopped at the helper build when Cargo could not fetch locked crate `cc` |
+| BusyBox init | `1.36.1-4` | Arch Linux | `7.3.6-artix1-1` | PID 1 marker, workload-ready marker, and serial login verified | Blocked; TCG functional check only |
 | GNU Shepherd | Not pinned | No fixture | Not available | Not run | Unintegrated; absent from the refreshed Artix package database checked |
 | Finit | Not pinned | No fixture | Not available | Not run | Unintegrated; absent from the refreshed Artix package database checked |
 
-The package versions above come from the corresponding guest deployment or provisioning serial records. The checked-in [configuration](configuration.json) pins each image, kernel, and initramfs by SHA-256 and records the VM settings and randomized order. The [functional summary](functional.json) contains only pass/fail markers. The six raw serial traces remain on Games2 under `benchmarks/runs/console-functional-20261227T151856Z-bba338fc/`; [raw.SHA256SUMS](raw.SHA256SUMS) lists their digests. Raw serial traces are omitted from Git under the benchmark repository's existing artifact policy.
+The six initial package versions come from their guest deployment records. The checked-in [configuration](configuration.json) pins those images, kernels, and initramfs files by SHA-256. The separate [BusyBox configuration](busybox-configuration.json) records its pinned package, image backing chain, kernel, VM settings, and adapter differences; [busybox-functional.json](busybox-functional.json) contains the marker results. The six initial raw serial traces remain on Games2 under `benchmarks/runs/console-functional-20261227T151856Z-bba338fc/`; [raw.SHA256SUMS](raw.SHA256SUMS) lists their digests. BusyBox failed and passing traces are recorded in [busybox-functional.SHA256SUMS](busybox-functional.SHA256SUMS), and package/preparation traces in [busybox-preparation.SHA256SUMS](busybox-preparation.SHA256SUMS). Raw serial traces are omitted from Git under the benchmark repository's existing artifact policy.
 
-These images use different kernels and separate roots. The systemd fixture uses Arch Linux because systemd is not an Artix init choice. The other fixtures use Artix. These functional boots do not form an equivalent timing set and must not be ranked against one another. The Rynit fixture contains `0.1.0-37`, not the current 1.0.0 package.
+The six initial fixtures use separate roots and multiple kernel versions. The systemd fixture uses Arch Linux because systemd is not an Artix init choice. The BusyBox fixture is an Arch overlay cloned from that systemd root and uses the same kernel artifact. Its inittab adapter supplies dependency and readiness behavior with shell scripts and FIFOs because BusyBox init has no native dependency graph or notification protocol. These functional boots do not form an equivalent timing set and must not be ranked against one another. The Rynit fixture contains `0.1.0-37`, not the current 1.0.0 package.
 
-The shared fixture has no separate PID 1-ready timestamp. It records the manager-entry and workload-ready fields in one marker, followed by a serial login marker. A future KVM run needs an explicit PID 1 readiness marker before it can report all three requested stages separately.
+The six initial fixtures have no separate serial PID 1-ready marker; they report manager entry and workload readiness together, followed by serial login. BusyBox emits a distinct PID 1 marker, then a service-ready marker, then the login prompt. The BusyBox functional run discards all timestamps. A future KVM runner still needs separately retained PID 1, essential-service, and login times for every system.
 
-## Package availability and unintegrated systems
+## Package discovery for remaining systems
 
-The package discovery probes ran as disposable TCG guests and are not benchmark samples. After `pacman -Sy --noconfirm`, the Artix `system`, `galaxy`, and `world` databases had no package named `sysvinit`, `busybox`, `shepherd`, or `finit`. The refreshed Arch `core` and `extra` databases had no `sysvinit` package, but offered `busybox` `1.36.1-4` from `extra`.
+The package discovery probes ran as disposable TCG guests and are not benchmark samples. After `pacman -Sy --noconfirm`, the Artix `system`, `galaxy`, and `world` databases had no package named `sysvinit`, `busybox`, `shepherd`, or `finit`. The refreshed Arch `core` and `extra` databases had no `sysvinit` package, but offered BusyBox `1.36.1-4` from `extra`; that package was later installed and booted in the separate BusyBox fixture.
 
-## BusyBox fixture preparation blocker
+## BusyBox TCG functional follow-up
 
-A disposable TCG preparation attempt started an Arch root for the BusyBox package, but stopped before installing BusyBox or booting that init. The helper command `cargo build --locked --release -p rynit --example compare-boot` failed fetching locked crate `cc` for `libmimalloc-sys`: crates.io transferred no data for 30 seconds across three retries. A host-linker fallback could not find system libraries; the offline Cargo cache did not contain the complete locked source set (`windows-link 0.2.1` was unavailable). No BusyBox boot or timing is claimed. The provisioning serial log digest is in [busybox-preparation.SHA256SUMS](busybox-preparation.SHA256SUMS).
+A shell-based native inittab adapter avoided the helper build and installed Arch BusyBox `1.36.1-4` inside a disposable Arch guest. The accepted fixture was booted once under TCG with the fixed 45-second functional timeout. The trace verifies `RYNIT_BUSYBOX_PID1_READY`, `RYNIT_BUSYBOX_READY workers=a,b,c getty=started`, and the serial login prompt. No timing values were retained.
 
-Image hashes, exact guest commands, query limits, and package probe log paths are recorded in [configuration.json](configuration.json); the six console functional traces are listed in [raw.SHA256SUMS](raw.SHA256SUMS), and the two package-probe trace digests are in [package-probes.SHA256SUMS](package-probes.SHA256SUMS). All raw serial logs remain on Games2.
+The BusyBox workload uses one sequential inittab `sysinit` action for `mount -a`, the BusyBox hostname applet, and loopback setup. BusyBox `respawn` actions run workers `a`, `b`, and `c`; blocking FIFOs provide the `a`/`b` dependency edges and service-ready notifications. A FIFO watcher waits for those workers and getty before writing the ready marker. This adapter changes the manager implementation while retaining the same essential actions and readiness condition.
 
-The first Arch package probe stopped before querying because that minimal guest did not contain `dhcpcd`. A second reached pacman but found no configured mirror. The final probe configured the official Arch geo mirror, refreshed databases, and retrieved both package results; its trailing shutdown command used an Artix-only BusyBox path and failed after the query marker. That cleanup failure does not change the package query result and is not a boot test.
+The first source-helper preparation stalled fetching `cc` from crates.io. The first shell-adapter install attempt lacked guest DNS; the next synchronized package databases and downloaded BusyBox but failed signature verification because the Arch keyring was uninitialized. A third attempt initialized and populated the Arch keyring, installed the pinned package, and verified its `init` applet. The first functional boot found a missing hostname command and readiness workers that exited. The accepted refresh used the BusyBox hostname applet and persistent FIFO readers. A separate probe of the earlier interrupted partial disk reached Bash only at its 45-second limit while recovering the ext4 journal; it is not a benchmark sample. The provisioning and failed functional traces, with reasons, remain on Games2 and their digests are recorded in the manifests above.
 
-`vm/compare_fixture.py` has native service adapters only for Rynit, Dinit, OpenRC, runit, s6, and systemd. `vm/guest-compare-init.sh` dispatches only those six managers. SysVinit has no available package in either queried database and no separate SysVinit guest. BusyBox init has a discoverable Arch package but its fixture preparation failed before install. GNU Shepherd and Finit have no Artix packages in the refreshed database; no Guix or source-built Finit guest was prepared. None of these four systems has a pinned installed version or verified boot behavior.
+`vm/compare_fixture.py` has native service adapters for Rynit, Dinit, OpenRC, runit, s6, systemd, and BusyBox init. `vm/lab.py prepare-busybox` provisions the Arch BusyBox fixture. `vm/guest-compare-init.sh` dispatches the other six managers. SysVinit has no package in either queried database and no separate SysVinit guest. GNU Shepherd and Finit have no Artix packages in the refreshed database; no Guix or source-built Finit guest was prepared. These three systems remain unintegrated and unmeasured.
 
 ## Discarded functional attempts
 
@@ -75,3 +75,14 @@ python3 benchmarks/console_functional.py \
 ```
 
 The benchmark reports for older KVM runs remain separate historical artifacts. They do not replace the blocked current-version performance matrix above.
+
+Run the BusyBox check separately against its pinned Arch overlay:
+
+```sh
+RYNIT_LAB_STATE=/mnt/Games2/rynit/vm/state \
+RYNIT_LAB_ACCEL=tcg \
+python3 benchmarks/console_functional.py \
+  --systems busybox \
+  --image busybox=/mnt/Games2/rynit/vm/state/arch.compare-busybox-r4.qcow2 \
+  --init-version busybox=1.36.1-4
+```

@@ -23,16 +23,33 @@ import lab
 from compare_fixture import WORKLOAD
 
 
-SYSTEMS = ("rynit", "dinit", "openrc", "runit", "s6", "systemd")
+SYSTEMS = ("rynit", "dinit", "openrc", "runit", "s6", "systemd", "busybox")
 NOT_INTEGRATED = {
     "sysvinit": "No SysVinit service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
-    "busybox-init": "No BusyBox init service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
+    "busybox-init": "No BusyBox init guest image was supplied to this functional run.",
     "gnu-shepherd": "No GNU Shepherd service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
     "finit": "No Finit service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
 }
 TIMEOUT_SECONDS = 45
 MEMORY_MIB = 4096
 VCPUS = 4
+BUSYBOX_PID1_READY = "RYNIT_BUSYBOX_PID1_READY"
+BUSYBOX_READY = "RYNIT_BUSYBOX_READY workers=a,b,c getty=started"
+BUSYBOX_WORKLOAD_ADAPTER = {
+    "init_model": "BusyBox init reading /etc/inittab through /usr/local/sbin/init",
+    "sysinit": "mount -a, BusyBox hostname -F /etc/hostname, and ip link set lo up run sequentially",
+    "workers": {
+        "a": "respawn worker signals through the a-to-c and readiness FIFOs",
+        "b": "respawn worker signals through the b-to-c and readiness FIFOs",
+        "c": "respawn worker blocks on both a-to-c and b-to-c before signaling readiness",
+    },
+    "getty": "inittab respawn action launches util-linux agetty on ttyS0",
+    "readiness": "a blocking FIFO watcher waits for a, b, c, and getty before printing the service-ready marker",
+    "differences": [
+        "BusyBox init has no native dependency graph or service notification protocol; shell scripts and FIFOs provide those edges and readiness signals.",
+        "Mount, hostname, and loopback setup run serially from one inittab sysinit action.",
+    ],
+}
 
 
 def sha256(path: Path) -> str:
@@ -54,15 +71,21 @@ def pinned_file(path: Path) -> dict:
 def run_one(system: str, image: Path, run_dir: Path) -> dict:
     serial = run_dir / f"{system}.serial"
     extra = f"rynit.compare={system} rynit.target=compare.target"
+    init = "init=/usr/lib/rynit/guest-compare-init.sh"
+    root_label = "RYNIT_ARCH" if system == "systemd" else "RYNIT_ARTIX"
     if system == "systemd":
         extra += f" {compare.HEADLESS_CONSOLE}"
+    elif system == "busybox":
+        extra = ""
+        init = "init=/usr/local/sbin/init"
+        root_label = "RYNIT_ARCH"
     command = lab.qemu(image, MEMORY_MIB, VCPUS, snapshot=True)
     args = lab.guest_kernel(
         command,
-        "init=/usr/lib/rynit/guest-compare-init.sh",
+        init,
         extra,
         image=image,
-        root_label="RYNIT_ARCH" if system == "systemd" else "RYNIT_ARTIX",
+        root_label=root_label,
     )
 
     def ready_and_login(times: dict) -> bool:
@@ -72,16 +95,27 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
             text = lab.ANSI.sub(b"", serial.read_bytes()).decode(errors="replace")
         except OSError:
             return False
+        lines = [line.strip() for line in text.splitlines()]
+        if system == "busybox":
+            return BUSYBOX_READY in lines and BUSYBOX_PID1_READY in lines
         return any(
-            (record := compare.READY.fullmatch(line.strip())) is not None
-            and record.group(1) == system
-            for line in text.splitlines()
+            (record := compare.READY.fullmatch(line)) is not None and record.group(1) == system
+            for line in lines
         )
 
+    pid1_ready = False if system == "busybox" else None
     try:
         report = lab.supervise(args, serial, TIMEOUT_SECONDS, stop_at=ready_and_login)
         text = lab.ANSI.sub(b"", serial.read_bytes())
-        compare.read_ready(text, system)
+        if system == "busybox":
+            lines = [line.strip() for line in text.decode(errors="replace").splitlines()]
+            pid1_ready = lines.count(BUSYBOX_PID1_READY) == 1
+            ready = lines.count(BUSYBOX_READY) == 1
+            if not pid1_ready or not ready:
+                raise RuntimeError("BusyBox PID 1 or service readiness marker was missing or duplicated")
+        else:
+            compare.read_ready(text, system)
+            pid1_ready = None
         ready = True
         login = "console_login_ms" in report
         reason = None if login else "serial login marker missing before fixed timeout"
@@ -104,9 +138,10 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
         serial.with_suffix(".json").unlink(missing_ok=True)
     return {
         "system": system,
-        "distribution": "Arch Linux" if system == "systemd" else "Artix Linux",
+        "distribution": "Arch Linux" if system in ("systemd", "busybox") else "Artix Linux",
         "status": "pass" if ready and login else "fail",
         "workload_ready_marker_verified": ready,
+        "pid1_ready_marker_verified": pid1_ready,
         "serial_login_marker_verified": login,
         "failure_reason": reason,
         "serial_trace": serial.name,
@@ -217,13 +252,24 @@ def main() -> int:
         },
         "images": image_files,
         "kernel_and_initramfs": kernel_files,
-        "boot_method": "direct kernel/initramfs; serial ttyS0; shared compare init bootstrap",
+        "boot_method": {
+            system: (
+                "direct kernel/initramfs; serial ttyS0; BusyBox init applet"
+                if system == "busybox"
+                else "direct kernel/initramfs; serial ttyS0; shared compare init bootstrap"
+            )
+            for system in args.systems
+        },
         "boot_arguments": {
             system: (
-                f"root=LABEL={'RYNIT_ARCH' if system == 'systemd' else 'RYNIT_ARTIX'} "
+                f"root=LABEL={'RYNIT_ARCH' if system in ('systemd', 'busybox') else 'RYNIT_ARTIX'} "
                 "rw console=ttyS0,115200n8 panic=1 "
-                "init=/usr/lib/rynit/guest-compare-init.sh "
-                f"rynit.compare={system} rynit.target=compare.target"
+                + (
+                    "init=/usr/local/sbin/init"
+                    if system == "busybox"
+                    else "init=/usr/lib/rynit/guest-compare-init.sh "
+                    f"rynit.compare={system} rynit.target=compare.target"
+                )
                 + (f" {compare.HEADLESS_CONSOLE}" if system == "systemd" else "")
             )
             for system in args.systems
@@ -232,7 +278,14 @@ def main() -> int:
             name: {"type": kind, "command": command, "dependencies": list(dependencies)}
             for name, (kind, command, dependencies) in WORKLOAD.items()
         },
-        "not_integrated": NOT_INTEGRATED,
+        "workload_adapter": (
+            {"busybox": BUSYBOX_WORKLOAD_ADAPTER}
+            if "busybox" in args.systems else {}
+        ),
+        "not_integrated": {
+            key: value for key, value in NOT_INTEGRATED.items()
+            if not (key == "busybox-init" and "busybox" in args.systems)
+        },
         "timing_policy": "Do not interpret TCG timestamps as performance measurements.",
     }
     (run_dir / "configuration.json").write_text(json.dumps(configuration, indent=2) + "\n")
@@ -248,7 +301,10 @@ def main() -> int:
             "blocked: no KVM access" if not kvm_access else "not attempted"
         ),
         "results": results,
-        "not_integrated": NOT_INTEGRATED,
+        "not_integrated": {
+            key: value for key, value in NOT_INTEGRATED.items()
+            if not (key == "busybox-init" and "busybox" in args.systems)
+        },
     }
     (run_dir / "functional.json").write_text(json.dumps(result_document, indent=2) + "\n")
     print(f"functional artifacts: {run_dir}")

@@ -266,6 +266,13 @@
       "path": "/mnt/Games2/rynit/vm/state/arch.compare-console-busybox-r3-provision.serial",
       "sha256": "1cecdc15b9261c66fe6e61f6344bb546325cc7dcb7e9598f42e2cf82efd1197c"
     },
-    "measurement_status": "No BusyBox init was installed or booted; no timing retained."
+    "measurement_status": "This source-helper attempt stopped before BusyBox install/boot. A later shell-adapter follow-up installed and functionally booted BusyBox; see busybox-configuration.json and busybox-functional.json. No timing was retained."
+  },
+  "busybox_functional_followup": {
+    "configuration": "benchmarks/results/linux-init-console-scope-r1/busybox-configuration.json",
+    "result": "benchmarks/results/linux-init-console-scope-r1/busybox-functional.json",
+    "run_directory": "benchmarks/runs/console-functional-20261227T174721Z-c3b09d54",
+    "trace_sha256": "986f6d75af645ba22ead2a218268ec2a6848f43a41f6996c6a08de43ddf1d32e",
+    "status": "PID 1 marker, workload-ready marker, and serial login verified under TCG; no timing retained."
   }
 }

@@ -18,7 +18,7 @@ Rynit can run as system PID 1 or as a per-user service manager. It supervises se
 | runit | TCG functional check passed; performance blocked | Artix console fixture. |
 | s6 and s6-rc | TCG functional check passed; performance blocked | Artix console fixture. |
 | dinit | TCG functional check passed; performance blocked | Artix console fixture. |
-| BusyBox init | Unintegrated and unmeasured | Arch `extra` offered BusyBox `1.36.1-4`; fixture preparation stopped before install when the helper build timed out fetching a locked Cargo crate. |
+| BusyBox init | TCG functional check passed; performance blocked | Arch Linux console fixture using BusyBox `1.36.1-4`; PID 1, workload-ready, and serial login markers verified. Inittab and FIFO workload differences are documented. |
 | GNU Shepherd | Unintegrated and unmeasured | No Artix package in the refreshed database checked; no separate GNU Shepherd guest or adapter. |
 | Finit | Unintegrated and unmeasured | No Artix package in the refreshed database checked; no source-built guest or adapter. |
 | Rynit | TCG functional check passed on legacy `0.1.0-37`; current 1.0.0 performance unmeasured | Artix console fixture. |

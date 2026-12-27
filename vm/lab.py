@@ -1389,6 +1389,51 @@ def prepare_systemd(options):
         pending.rename(output)
 
 
+def prepare_busybox(options):
+    from compare_fixture import stage_compare
+
+    base, output = options.base.resolve(), options.output.resolve()
+    if not base.is_file() or not is_state_child(base) or not is_state_child(output) or output.exists():
+        raise RuntimeError("provide an existing Arch console guest and a new output under vm/state")
+    source_boot = boot_files(base)
+    if not all(path.is_file() for path in source_boot):
+        raise RuntimeError("the Arch base must already have pinned kernel and initramfs artifacts")
+    scratch_storage(minimum_free=9 * 1024**3)
+    pending = output.with_suffix(".pending.qcow2")
+    if pending.exists():
+        raise RuntimeError(f"preserved prior provisioning disk {pending}")
+
+    with tempfile.TemporaryDirectory(prefix="busybox-compare-", dir=STATE) as temp:
+        temp = Path(temp)
+
+        def stage(path):
+            stage_compare(path / "compare", rival="busybox")
+            shutil.copy2(ROOT / "vm/guest-compare-busybox-prepare.sh", path)
+
+        seed = mkseed(temp, stage)
+        run(["qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", base, pending])
+        args = qemu(pending, options.memory, options.cpus, seed=seed)
+        args = guest_kernel(args, "init=/usr/bin/bash", image=base, root_label="RYNIT_ARCH")
+        command = (
+            "mkdir -p /run/rynit-seed && "
+            "mount -o ro,noload,nodev,nosuid,noexec /dev/vdb /run/rynit-seed && "
+            "bash /run/rynit-seed/guest-compare-busybox-prepare.sh"
+        )
+        supervise(
+            args,
+            STATE / f"{output.stem}-provision.serial",
+            max(options.timeout, 900),
+            inject=command,
+            success="RYNIT_BUSYBOX_FIXTURE_PREPARED version=1.36.1-4",
+        )
+        run(["qemu-img", "check", pending])
+        output_kernel = boot_files(output)
+        output_kernel[0].parent.mkdir(parents=True)
+        for source, destination in zip(source_boot, output_kernel, strict=True):
+            shutil.copy2(source, destination)
+        pending.rename(output)
+
+
 def systemd_desktop_package_set():
     """Return the current packaged Rynit desktop components for the Arch fixture."""
     expected = {
@@ -3959,6 +4004,9 @@ def main():
     systemd = commands.add_parser("prepare-systemd", help="provision an isolated Arch comparison disk")
     systemd.add_argument("--base", type=Path, default=IMAGE)
     systemd.add_argument("--output", type=Path, required=True)
+    busybox = commands.add_parser("prepare-busybox", help="provision an isolated Arch BusyBox init fixture")
+    busybox.add_argument("--base", type=Path, default=STATE / "arch.compare-systemd-r3.qcow2")
+    busybox.add_argument("--output", type=Path, required=True)
     systemd_desktop = commands.add_parser(
         "prepare-systemd-desktop", help="provision an Arch-root headless desktop fixture"
     )
@@ -4040,6 +4088,8 @@ def main():
     try:
         if options.command == "prepare-systemd":
             return prepare_systemd(options)
+        if options.command == "prepare-busybox":
+            return prepare_busybox(options)
         if options.command == "prepare-systemd-desktop":
             return prepare_systemd_desktop(options)
         if options.command == "provision": provision(options)

@@ -1,0 +1,32 @@
+{
+  "mode": "functional-only",
+  "performance_measurements": "blocked: no KVM access",
+  "results": [
+    {
+      "system": "busybox",
+      "distribution": "Arch Linux",
+      "status": "pass",
+      "workload_ready_marker_verified": true,
+      "pid1_ready_marker_verified": true,
+      "serial_login_marker_verified": true,
+      "failure_reason": null,
+      "serial_trace": "busybox.serial",
+      "timings_retained": false
+    }
+  ],
+  "not_integrated": {
+    "sysvinit": "No SysVinit service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
+    "gnu-shepherd": "No GNU Shepherd service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
+    "finit": "No Finit service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh."
+  },
+  "run_directory": "benchmarks/runs/console-functional-20261227T174721Z-c3b09d54",
+  "fixed_timeout_seconds": 45,
+  "failed_attempts": [
+    {
+      "run_directory": "benchmarks/runs/console-functional-20261227T174233Z-6088bb23",
+      "reason": "the hostname command was missing and FIFO readiness workers exited before the marker",
+      "trace_sha256": "d4a3328e2c3f56d6f3aa77ac1a105937951b0b67ffa4faeb79ea2b86440942fd",
+      "discarded_as_performance_sample": true
+    }
+  ]
+}

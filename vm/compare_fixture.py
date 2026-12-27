@@ -51,6 +51,83 @@ def stage_compare(path: Path, *, rival=None):
         stage_runit(path)
     elif rival == "systemd":
         stage_systemd(path)
+    elif rival == "busybox":
+        stage_busybox(path)
+
+
+def stage_busybox(path: Path):
+    """Stage a serial-console workload for BusyBox init's inittab model."""
+    source = path / "busybox"
+    source.mkdir()
+    (source / "inittab").write_text(
+        "::sysinit:/usr/lib/rynit/busybox/sysinit\n"
+        "::respawn:/usr/lib/rynit/busybox/ready\n"
+        "::respawn:/usr/lib/rynit/busybox/worker c\n"
+        "::respawn:/usr/lib/rynit/busybox/worker a\n"
+        "::respawn:/usr/lib/rynit/busybox/worker b\n"
+        "ttyS0::respawn:/usr/lib/rynit/busybox/getty\n"
+        "::ctrlaltdel:/usr/bin/systemctl --force --force poweroff\n"
+        "::shutdown:/usr/bin/sync\n"
+    )
+    scripts = {
+        "sysinit": """#!/bin/sh
+set -eu
+printf '\\nRYNIT_BUSYBOX_PID1_READY\\n' >/dev/ttyS0
+mkdir -p /run/rynit-compare
+if ! grep -q ' /run ' /proc/mounts; then
+    mount -t tmpfs -o mode=755,size=16M tmpfs /run
+fi
+mkdir -p /run/rynit-compare
+mkfifo /run/rynit-compare/ready /run/rynit-compare/a-to-c /run/rynit-compare/b-to-c /run/rynit-compare/keepalive
+mount -a
+/usr/bin/busybox hostname -F /etc/hostname
+ip link set lo up
+""",
+        "worker": """#!/bin/sh
+set -eu
+name=${1:?worker name required}
+case "$name" in
+    a)
+        printf 'a\\n' >/run/rynit-compare/a-to-c
+        printf 'a\\n' >/run/rynit-compare/ready
+        ;;
+    b)
+        printf 'b\\n' >/run/rynit-compare/b-to-c
+        printf 'b\\n' >/run/rynit-compare/ready
+        ;;
+    c)
+        IFS= read -r _ </run/rynit-compare/a-to-c
+        IFS= read -r _ </run/rynit-compare/b-to-c
+        printf 'c\\n' >/run/rynit-compare/ready
+        ;;
+    *) exit 2 ;;
+esac
+exec 4</run/rynit-compare/keepalive
+""",
+        "ready": """#!/bin/sh
+set -eu
+count=0
+exec 3<>/run/rynit-compare/ready
+while [ "$count" -lt 4 ]; do
+    IFS= read -r event <&3
+    case "$event" in
+        a|b|c|getty) count=$((count + 1)) ;;
+        *) exit 2 ;;
+    esac
+done
+printf '\\nRYNIT_BUSYBOX_READY workers=a,b,c getty=started\\n' >/dev/ttyS0
+exec 4</run/rynit-compare/keepalive
+""",
+        "getty": """#!/bin/sh
+set -eu
+printf 'getty\\n' >/run/rynit-compare/ready
+exec /usr/bin/agetty --local-line --keep-baud 115200 ttyS0 vt220
+""",
+    }
+    for name, contents in scripts.items():
+        script = source / name
+        script.write_text(contents)
+        script.chmod(0o755)
 
 
 def stage_s6(path: Path):
