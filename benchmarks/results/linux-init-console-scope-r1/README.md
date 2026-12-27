@@ -92,6 +92,17 @@ The six initial fixtures have no separate serial PID 1-ready marker; they report
 
 The package discovery probes ran as disposable TCG guests and are not benchmark samples. After `pacman -Sy --noconfirm`, the Artix `system`, `galaxy`, and `world` databases had no package named `sysvinit`, `busybox`, `shepherd`, or `finit`. The refreshed Arch `core` and `extra` databases had no `sysvinit` package, but offered BusyBox `1.36.1-4` from `extra`; that package was later installed and booted in the separate BusyBox fixture. GNU Shepherd and Finit were built from pinned source in disposable Arch overlays after package discovery. Finit's source build and two functional boots succeeded; this is integration evidence only, not timing evidence.
 
+The current Rynit `1.0.0-1` source package release build succeeded in a disposable Artix guest under QEMU TCG, but the package `check()` stage stopped with 51 passed and one failed test. `exec_reload_reports_failure_and_enforces_the_service_deadline` failed because its assertion did not find the expected `ExecReload exited with status 1` text in stderr. No current-source Rynit functional boot followed, and this attempt contributes no performance sample. The exact command was:
+
+```sh
+RYNIT_LAB_STATE=/mnt/Games2/rynit/vm/state RYNIT_LAB_ACCEL=tcg \
+  python3 vm/lab.py deploy --build-in-guest --compare-guest --linked \
+  --base /mnt/Games2/rynit/vm/state/artix.compare-r75.qcow2 \
+  --output /mnt/Games2/rynit/vm/state/artix.compare-rynit-current-r1.qcow2
+```
+
+The raw guest serial log and deployment summary remain on Games2; their digests are in [rynit-current-build-check.SHA256SUMS](rynit-current-build-check.SHA256SUMS). This build-check failure does not change the legacy Rynit `0.1.0-37` functional pass or add timing data.
+
 SysVinit's official `3.18` source archive was pinned by SHA-256 `793d7427e219f1ccf122e7c55655cef5f3419adc620ec2ee0ed557e8c94b438f` and staged inside disposable Arch overlays. The first provisioning attempt stopped because the Arch guest had no pacman servers configured. The mirror was configured inside the guest on the next attempt; pacman installed `base-devel` and its 34 dependencies. The first compile reported that GCC could not execute `cc1`, although `/usr/lib/gcc/x86_64-pc-linux-gnu/16/cc1` existed. A separate `COMPILER_PATH` check compiled a trivial C program successfully. Subsequent source build commands returned without creating the expected `src/init` executable, and the preparation script stopped before installation. SysVinit was not booted. The exact failed serial records and hashes are listed in [sysvinit-preparation.SHA256SUMS](sysvinit-preparation.SHA256SUMS); no timing or speed result is claimed.
 
 GNU Shepherd `1.0.9` was pinned from `https://ftp.gnu.org/gnu/shepherd/shepherd-1.0.9.tar.gz` (SHA-256 `e488c585c8418df6e8f476dca81b72910f337c9cd3608fb467de5260004000d6`) with Guile Fibers `1.1.0` from `https://github.com/wingo/fibers/releases/download/v1.1.0/fibers-1.1.0.tar.gz` (SHA-256 `a06698a3a41b608d5b3d3b46561cb4607d0f228d5c6c7fa12b2e420a751a1fd3`). The disposable Arch build overlay used the pinned `7.3.6-artix1-1` kernel/initramfs from `arch.compare-systemd-r3`, QEMU `11.1.3` TCG, 4 vCPUs, 4096 MiB, Q35, CPU `max`, VirtIO QCOW2, serial `ttyS0`, and no display or audio device. The guest installed `base-devel 1-2` and Guile `3.0.12-1`.

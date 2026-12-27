@@ -20,6 +20,9 @@ cleanup() {
     gpgconf --homedir /etc/pacman.d/gnupg --kill all || true
 }
 trap cleanup EXIT
+install -d /etc/pacman.d
+printf '%s\n' 'Server = https://artix.wheaton.edu/repos/$repo/os/$arch' \
+    >/etc/pacman.d/mirrorlist
 pacman -Syu --needed --noconfirm base-devel rust
 repair_rust_llvm_abi() {
     local probe config=/run/rynit-pacman.conf
@@ -40,7 +43,7 @@ repair_rust_llvm_abi() {
     if ! grep -q '^\[world-gremlins\]$' "$config"; then
         cat >> "$config" <<'CONF'
 [world-gremlins]
-Server = https://mirror1.artixlinux.org/repos/world-gremlins/os/$arch
+Server = https://artix.wheaton.edu/repos/world-gremlins/os/$arch
 CONF
     fi
     echo 'RYNIT_BUILD_TOOLCHAIN repairing Rust/LLVM ABI with signed Artix llvm-libs'
@@ -87,6 +90,26 @@ done
 # The dedicated /usr/lib/rynit namespace may also contain unowned files from
 # an earlier deploy; allow only that namespace to be replaced by its packages.
 pacman -U --noconfirm --overwrite '/usr/lib/rynit/*' "${base_packages[@]}"
+
+# Build the lab executables in the guest with the same toolchain that builds
+# the Rynit packages. The deployment host may not have a C linker driver, and
+# these helpers must match the source being tested in this guest.
+examples=(--example lab-fixture --example schedule-work --example pam-session)
+if [[ -d "$seed/compare" ]]; then
+    examples+=(--example compare-boot)
+fi
+rustflags='-C linker-features=-lld -C link-arg=-B/usr/bin -C link-arg=-fuse-ld=bfd'
+runuser -u rynbuilder -- env TMPDIR="$test_tmp" CC=/usr/bin/cc \
+    CARGO_TARGET_DIR="$cargo_target_dir" \
+    CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=/usr/bin/cc \
+    RUSTFLAGS="$rustflags" cargo build --locked --release "${examples[@]}" \
+        --target-dir "$cargo_target_dir"
+install -m755 "$cargo_target_dir/release/examples/lab-fixture" \
+    "$cargo_target_dir/release/examples/schedule-work" \
+    "$cargo_target_dir/release/examples/pam-session" /usr/lib/rynit/
+if [[ -d "$seed/compare" ]]; then
+    install -m755 "$cargo_target_dir/release/examples/compare-boot" /usr/lib/rynit/
+fi
 
 if [[ -f "$seed/with-extras" ]]; then
     extras=()

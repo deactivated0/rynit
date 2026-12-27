@@ -127,12 +127,24 @@
     "rynit": {
       "guest_distribution": "Artix Linux",
       "accepted_tcg_functional_boots": 1,
+      "current_source_build_check": {
+        "package_version": "1.0.0-1",
+        "accelerator": "QEMU TCG",
+        "release_build": "passed",
+        "check_tests_passed": 51,
+        "check_tests_failed": 1,
+        "failed_test": "exec_reload_reports_failure_and_enforces_the_service_deadline",
+        "failure": "Assertion did not find expected 'ExecReload exited with status 1' text in stderr.",
+        "current_source_functional_boot": false,
+        "performance_samples_added": 0,
+        "evidence_manifest": "rynit-current-build-check.SHA256SUMS"
+      },
       "valid_kvm_samples": {
         "pid1_ready": 0,
         "essential_service_ready": 0,
         "serial_tty_login": 0
       },
-      "reason": "KVM unavailable; accepted TCG fixture contains legacy package 0.1.0-37, not current 1.0.0."
+      "reason": "KVM unavailable; the accepted functional fixture contains legacy package 0.1.0-37. A current 1.0.0-1 guest package release build passed, but its check stage failed 1 of 52 tests, so no current-source TCG boot or performance sample was produced."
     }
   },
   "raw_performance_samples": [],

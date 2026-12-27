@@ -63,7 +63,12 @@ fi
 if [[ -d $seed/compare ]]; then
     [[ -x /usr/bin/dinit ]]
     pacman -Q dinit rynit
-    install -m755 "$seed/bin/compare-boot" "$seed/guest-compare-init.sh" /usr/lib/rynit/
+    if [[ -f "$seed/build-in-guest" ]]; then
+        [[ -x /usr/lib/rynit/compare-boot ]]
+        install -m755 "$seed/guest-compare-init.sh" /usr/lib/rynit/
+    else
+        install -m755 "$seed/bin/compare-boot" "$seed/guest-compare-init.sh" /usr/lib/rynit/
+    fi
     cp -r "$seed/compare" /usr/lib/rynit/
     if [[ -f "$seed/compare-target-cpu" ]]; then
         target_cpu=$(<"$seed/compare-target-cpu")
@@ -120,7 +125,13 @@ if [[ -f "$seed/fixture-reexec-system-units" ]]; then
         install -m644 "$seed/system/$name" "/etc/rynit/system/$name"
     done
 fi
-install -m755 "$seed/bin/"{lab-fixture,schedule-work,pam-session} /usr/lib/rynit/
+if [[ -f "$seed/build-in-guest" ]]; then
+    for fixture in lab-fixture schedule-work pam-session; do
+        [[ -x "/usr/lib/rynit/$fixture" ]]
+    done
+else
+    install -m755 "$seed/bin/"{lab-fixture,schedule-work,pam-session} /usr/lib/rynit/
+fi
 install -m755 "$seed/guest-display-manager.sh" /usr/lib/rynit/guest-display-manager
 # Keep the console usable even if this diagnostic marker fails to start.
 cat > /etc/dinit.d/rynit-recovery-marker <<'CONF'

@@ -1936,8 +1936,9 @@ def stage_deploy(stage, options, target):
     elif not options.build_in_guest:
         for name in ["rynit", "rynctl", "rynlog", "rynlogd", "rynalyze", "rynit-hostname", "rynit-mount", "rynit-fsck"]:
             shutil.copy2(target / name, stage / "bin" / name)
-    for fixture in ["lab-fixture", "schedule-work", "pam-session"]:
-        shutil.copy2(target / "examples" / fixture, stage / "bin" / fixture)
+    if not options.build_in_guest:
+        for fixture in ["lab-fixture", "schedule-work", "pam-session"]:
+            shutil.copy2(target / "examples" / fixture, stage / "bin" / fixture)
     shutil.copytree(ROOT / "services/system", stage / "system")
     lab_ignore = (
         None
@@ -1954,7 +1955,8 @@ def stage_deploy(stage, options, target):
         stage_compare(stage / "compare", rival=options.compare_rival)
         if options.compare_rival:
             shutil.copy2(ROOT / "vm" / f"guest-compare-{options.compare_rival}.sh", stage)
-        shutil.copy2(target / "examples/compare-boot", stage / "bin/compare-boot")
+        if not options.build_in_guest:
+            shutil.copy2(target / "examples/compare-boot", stage / "bin/compare-boot")
         shutil.copy2(ROOT / "vm/guest-compare-init.sh", stage)
         if options.compare_graph:
             (stage / "compile-compare-graph").touch()
@@ -2091,7 +2093,12 @@ def deploy(options):
     ):
         targets.append("--bins")
     target = cargo_target()
-    if options.rebuild_artix_package:
+    if options.build_in_guest:
+        # Keep every Rust build in the guest. Besides avoiding host toolchain
+        # differences, the benchmark helper examples share the guest package
+        # build cache and are installed by guest-build.sh.
+        pass
+    elif options.rebuild_artix_package:
         for fixture in ("lab-fixture", "schedule-work", "pam-session"):
             path = target / "release" / "examples" / fixture
             if not path.is_file() or not os.access(path, os.X_OK):

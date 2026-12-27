@@ -21,11 +21,28 @@ Rynit can run as system PID 1 or as a per-user service manager. It supervises se
 | BusyBox init | 1 pass (Arch) | 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
 | GNU Shepherd | 0; source fixture build blocked | 0 / 0 / 0 | n=0; no boot or timing |
 | Finit | 2 passes (Arch; Finit 4.17) | 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
-| Rynit | 1 pass (legacy `0.1.0-37`, Artix) | 0 / 0 / 0 | n=0; current 1.0.0 unmeasured |
+| Rynit | 1 pass (legacy `0.1.0-37`); current `1.0.0` package check failed 1 test | 0 / 0 / 0 | n=0; current 1.0.0 unmeasured |
 
 A fair comparison needs equivalent minimal console service workloads, fixed VM resources, and the same boot-to-login milestone. KVM benchmark boots started: 0; target: 30 per system; valid samples: 0/30 each. The three milestone counts shown above are PID 1 readiness, essential-service readiness, and serial TTY login. Since each milestone has n=0, mean, minimum, maximum, median, P95, P99, standard deviation, and 95% confidence intervals are unavailable, not zero milliseconds. TCG was used only for functional checks; its timings are excluded. See the [scope report and detailed numeric summary](benchmarks/results/linux-init-console-scope-r1/README.md) and [machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
 
-That report also separates older 30-pair KVM timing summaries for Rynit `0.1.0-61` against Dinit, OpenRC, runit, s6, and systemd. In those historical runs, median workload-ready times were 24.157 ms (Rynit) vs 76.828 ms (Dinit), 753.432 vs 1,601.481 ms (OpenRC), 246.210 vs 271.288 ms (runit), 22.560 vs 48.719 ms (s6), and 9.649 vs 222.992 ms (systemd). Median serial-login times were 2.979 vs 3.215 s, 5.131 vs 6.172 s, 4.026 vs 3.922 s, 2.621 vs 2.693 s, and 2.480 vs 2.688 s in the same order. These are historical medians, not measurements of Rynit `1.0.0`; the report gives mean, range, SD, P95 and paired intervals where archived, and does not combine rows into one ranking. SysVinit, BusyBox init, GNU Shepherd, and Finit have no valid speed sample in the current scope; Finit's new functional pass ran under TCG and contributes no timing.
+### Historical boot-speed context
+
+The values below are medians in milliseconds from older 30-pair KVM comparisons of Rynit `0.1.0-61`. Each cell is **target / Rynit** from that pair series. “Service-ready” is manager execution to the essential-workload marker; “TTY login” is QEMU launch to the serial login prompt. These are separate historical experiments, not measurements of current Rynit `1.0.0` or a ranking across different guest distributions. Current-scope KVM samples remain 0/30 for every system.
+
+| Init system | Historical service-ready median (target / Rynit, ms) | Historical TTY-login median (target / Rynit, ms) | Historical paired boots |
+| --- | ---: | ---: | ---: |
+| systemd | 222.992 / 9.649 | 2,688.393 / 2,480.451 | 30 |
+| SysVinit | unavailable | unavailable | 0 |
+| OpenRC | 1,601.481 / 753.432 | 6,172.398 / 5,131.065 | 30 |
+| runit | 271.288 / 246.210 | 3,921.688 / 4,025.722 | 30 |
+| s6 and s6-rc | 48.719 / 22.560 | 2,693.200 / 2,620.668 | 30 |
+| dinit | 76.828 / 24.157 | 3,214.657 / 2,979.413 | 30 |
+| BusyBox init | unavailable | unavailable | 0 |
+| GNU Shepherd | unavailable | unavailable | 0 |
+| Finit | unavailable | unavailable | 0 |
+| Rynit | varies by matched target | varies by matched target | 30 per comparison above |
+
+The detailed report includes means, minima, maxima, sample standard deviations, P95 values where archived, and paired 95% median-rank intervals. P99 is omitted for these 30-sample runs under the benchmark's stated quantile policy. It also records why SysVinit and GNU Shepherd could not be booted, why the current Rynit package check stopped, and why current KVM timing is blocked. TCG functional boot durations are not used as performance results.
 
 ## Features
 
