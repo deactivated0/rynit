@@ -4,7 +4,7 @@ Status recorded on 2026-12-27. This is a functional report, not a performance co
 
 ## Performance status
 
-No performance samples were collected for this scope. The account running the lab cannot read or write `/dev/kvm`, which is mode `0660` and owned by `root:root`. The benchmark runner therefore used QEMU TCG only for functional checks. TCG timings are not performance evidence. Each of the ten systems has 0 of 30 requested valid KVM boots, or 0 of 300 overall. For each of the three milestones, `n=0`; median, P95, and 95% confidence interval are unavailable, not zero milliseconds. There are no speed claims in this report. The same counts and null timing values are recorded in [performance-summary.json](performance-summary.json).
+No performance samples were collected for this scope. The account running the lab cannot read or write `/dev/kvm`, which is mode `0660` and owned by `root:root`. The benchmark runner therefore used QEMU TCG only for functional checks. TCG timings are not performance evidence. KVM benchmark boots started: 0; target: 30 per system; valid samples: 0/30 each. For each of the three milestones, `n=0`; mean, minimum, maximum, median, P95, P99, standard deviation, and 95% confidence interval are unavailable, not zero milliseconds. There are no speed claims in this report. The same counts and null timing values are recorded in [performance-summary.json](performance-summary.json).
 
 QEMU 11.1.3 is available in the Games2-local bundle at `vm/state/vendor/usr/bin/qemu-system-x86_64`; it was not on the shell's default `PATH`. The execution environment reported Linux From Scratch x86_64, kernel `7.4.0-lfs-x86_64`, and an AMD Ryzen 5 3600. No host permissions or configuration were changed.
 
