@@ -6,29 +6,24 @@ Rynit is designed for Linux distributions across the spectrum, from Linux From S
 
 Rynit can run as system PID 1 or as a per-user service manager. It supervises services, coordinates startup and shutdown, manages cgroups, and provides a control CLI, structured logging, and boot analysis tools.
 
-**Portability is the project goal. Validation is narrower today.** Rynit 1.0.0 and its package integration have been validated on Artix Linux x86_64. Other distributions below are porting targets and are not yet certified or officially packaged by this repository. A distribution needs its own service profiles, packaging, boot integration, and recovery tests.
+**Portability is the project goal. Validation is narrower today.** Rynit 1.0.0 and its package integration have been validated on Artix Linux x86_64. Rynit targets all Linux distributions and systems. The init systems below are comparison targets for minimal console boots; listing one does not mean Rynit integration or comparative boot timing has been validated for it.
 
-## Distribution scope
+## Linux init systems and benchmark scope
 
-| Distribution or family | Current status | Integration notes |
+| Init system | Current status | Integration and benchmark notes |
 | --- | --- | --- |
-| Artix Linux | Validated on x86_64 | PKGBUILDs and Artix service profiles are included. Disposable VM tests cover boot, desktop readiness, shutdown, and Dinit recovery. |
-| Arch Linux | Port target, unverified | No Arch package or service profile is maintained here yet. |
-| Debian | Port target, unverified | No DEB package or Debian service profile is maintained here yet. |
-| Ubuntu | Port target, unverified | No DEB package or Ubuntu service profile is maintained here yet. |
-| Fedora | Port target, unverified | No RPM package or Fedora service profile is maintained here yet. |
-| RHEL and compatible systems | Port target, unverified | Includes Rocky Linux, AlmaLinux, CentOS Stream, and other RHEL-compatible systems. No RPM package or profile is maintained here yet. |
-| Gentoo | Port target, unverified | No ebuild or Gentoo service profile is maintained here yet. |
-| NixOS | Port target, unverified | No NixOS module or declarative service integration is maintained here yet. |
-| Void Linux | Port target, unverified | No Void package or runit migration profile is maintained here yet. |
-| openSUSE | Port target, unverified | No RPM package or openSUSE service profile is maintained here yet. |
-| Alpine Linux | Port target, unverified | Alpine uses musl by default. The portable release is currently built for glibc, so musl builds and integration need separate validation. |
-| Slackware | Port target, unverified | No SlackBuild or Slackware service profile is maintained here yet. |
-| Linux From Scratch and DIY systems | Port target, unverified | Building from source is possible; boot, initramfs, service setup, and recovery must be integrated and tested for each system. |
-| Other Linux distributions | Port target, unverified | Contributions should include packaging and boot/recovery validation for the target distribution. |
+| systemd | Benchmark target, unmeasured | Use a minimal console profile and measure time to serial TTY login. |
+| SysVinit | Benchmark target, unmeasured | Use the same kernel, service workload, and serial TTY readiness point. |
+| OpenRC | Benchmark target, unmeasured | Pin the service profile and measure time to serial TTY login. |
+| runit | Benchmark target, unmeasured | Pin the service supervision tree and measure time to serial TTY login. |
+| s6 and s6-rc | Benchmark target, unmeasured | Pin the supervision and startup configuration and measure time to serial TTY login. |
+| dinit | Benchmark target, unmeasured | Pin the service profile and measure time to serial TTY login. |
+| BusyBox init | Benchmark target, unmeasured | Document the minimal startup scripts and measure time to serial TTY login. |
+| GNU Shepherd | Benchmark target, unmeasured | Pin the service configuration and measure time to serial TTY login. |
+| Finit | Benchmark target, unmeasured | Pin the service configuration and measure time to serial TTY login. |
+| Rynit | Targets all Linux systems; per-system integration and boot timing unverified | Artix Linux x86_64 has functional validation. No comparative boot timing is recorded. |
 
-This table describes the repository's current validation and integration work. It does not imply that every listed distribution has a ready-to-install package, service definitions, or tested boot path. Rynit targets Linux; it is not a BSD or other Unix init system.
-
+A fair comparison needs equivalent minimal console service workloads, fixed VM resources, and the same boot-to-login milestone. TCG results can check functionality but do not establish comparative boot performance.
 ## Features
 
 - Single-threaded, event-driven PID 1 using epoll, signalfd, timerfd, pidfds, and child reaping.
