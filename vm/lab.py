@@ -1570,6 +1570,131 @@ def prepare_shepherd(options):
         pending.rename(output)
 
 
+def prepare_finit(options):
+    from compare_fixture import stage_compare
+
+    base, output = options.base.resolve(), options.output.resolve()
+    archives = {
+        options.finit_source.resolve(): "ca8b489a0ed99c17c0288e9e65e325a8f14af3734dfecf58f516c0a6f884e903",
+        options.libite_source.resolve(): "0550ac5670836db85569786e00860d1d6999df8f74005307c290371c990e1dbd",
+        options.libuev_source.resolve(): "1d171c572ca48ddd6763f76c54e77d021d4ca7beb007610f7c1fec903511977b",
+    }
+    if (not base.is_file() or not is_state_child(base)
+            or not is_state_child(output) or output.exists()
+            or any(not path.is_file() or not is_state_child(path) for path in archives)):
+        raise RuntimeError("provide an existing Arch guest, pinned Finit/library source archives, and a new output under vm/state")
+    for archive, expected in archives.items():
+        if sha256_file(archive) != expected:
+            raise RuntimeError(f"source archive SHA-256 did not match its pin: {archive.name}")
+    source_boot = boot_files(base)
+    if not all(path.is_file() for path in source_boot):
+        raise RuntimeError("the Arch base must already have pinned kernel and initramfs artifacts")
+    scratch_storage(minimum_free=9 * 1024**3)
+    pending = output.with_suffix(".pending.qcow2")
+    resume = options.resume
+    if resume:
+        if not pending.is_file() or not is_state_child(pending):
+            raise RuntimeError(f"cannot resume; pending Finit overlay is missing: {pending}")
+        info = json.loads(run(
+            ["qemu-img", "info", "--output=json", str(pending)],
+            stdout=subprocess.PIPE, text=True,
+        ).stdout)
+        backing_name = info.get("backing-filename") if isinstance(info, dict) else None
+        if not isinstance(backing_name, str) or not backing_name:
+            raise RuntimeError("pending Finit overlay has no backing image")
+        backing = Path(backing_name)
+        if not backing.is_absolute():
+            backing = pending.parent / backing
+        if backing.resolve() != base:
+            raise RuntimeError("pending Finit overlay is backed by a different Arch image")
+    elif pending.exists():
+        raise RuntimeError(f"preserved prior provisioning disk {pending}; use --resume after reviewing it")
+    with tempfile.TemporaryDirectory(prefix="finit-compare-", dir=STATE) as temp:
+        temp = Path(temp)
+
+        def stage(path):
+            stage_compare(path / "compare", rival="finit")
+            shutil.copy2(ROOT / "vm/guest-compare-finit-prepare.sh", path)
+            shutil.copy2(ROOT / "vm/guest-compare-init.sh", path)
+            source = path / "rynit-source"
+            source.mkdir()
+            shutil.copy2(ROOT / "Cargo.toml", source / "Cargo.toml")
+            shutil.copy2(ROOT / "Cargo.lock", source / "Cargo.lock")
+            shutil.copytree(ROOT / "crates", source / "crates",
+                            ignore=shutil.ignore_patterns("target", ".git"))
+            for archive in archives:
+                shutil.copy2(archive, path / archive.name)
+
+        seed = mkseed(temp, stage)
+        if not resume:
+            run(["qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", base, pending])
+        args = qemu(pending, options.memory, options.cpus, seed=seed)
+        args = guest_kernel(args, "init=/usr/bin/bash", image=base, root_label="RYNIT_ARCH")
+        command = (
+            "mkdir -p /run/rynit-seed && "
+            "mount -o ro,noload,nodev,nosuid,noexec /dev/vdb /run/rynit-seed && "
+            "bash /run/rynit-seed/guest-compare-finit-prepare.sh"
+        )
+        supervise(
+            args,
+            STATE / f"{output.stem}-provision{'-resume' if resume else ''}.serial",
+            max(options.timeout, 3600),
+            inject=command,
+            success="RYNIT_FINIT_FIXTURE_PREPARED finit=4.17 libite=2.6.2 libuev=2.4.1",
+            echo=options.verbose,
+        )
+        run(["qemu-img", "check", pending])
+        output_kernel = boot_files(output)
+        output_kernel[0].parent.mkdir(parents=True)
+        for source, destination in zip(source_boot, output_kernel, strict=True):
+            shutil.copy2(source, destination)
+        pending.rename(output)
+
+
+def refresh_finit_bootstrap(options):
+    base, output = options.base.resolve(), options.output.resolve()
+    if not base.is_file() or not is_state_child(base) or not is_state_child(output) or output.exists():
+        raise RuntimeError("provide an existing Finit guest and a new output under vm/state")
+    source_boot = boot_files(base)
+    if not all(path.is_file() for path in source_boot):
+        raise RuntimeError("the Finit base must already have pinned kernel and initramfs artifacts")
+    scratch_storage(minimum_free=9 * 1024**3)
+    pending = output.with_suffix(".pending.qcow2")
+    if pending.exists():
+        raise RuntimeError(f"preserved prior bootstrap-refresh disk {pending}")
+
+    with tempfile.TemporaryDirectory(prefix="finit-refresh-", dir=STATE) as temp:
+        temp = Path(temp)
+
+        def stage(path):
+            shutil.copy2(ROOT / "vm/guest-compare-finit-refresh.sh", path)
+            shutil.copy2(ROOT / "vm/guest-compare-init.sh", path)
+
+        seed = mkseed(temp, stage)
+        run(["qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", base, pending])
+        args = qemu(pending, options.memory, options.cpus, seed=seed)
+        args = guest_kernel(args, "init=/usr/bin/bash", image=base, root_label="RYNIT_ARCH")
+        command = (
+            "mkdir -p /run/rynit-seed && "
+            "mount -o ro,noload,nodev,nosuid,noexec /dev/vdb /run/rynit-seed && "
+            "bash /run/rynit-seed/guest-compare-finit-refresh.sh"
+        )
+        supervise(
+            args,
+            STATE / f"{output.stem}-refresh.serial",
+            max(options.timeout, 180),
+            inject=command,
+            success="RYNIT_FINIT_BOOTSTRAP_REFRESHED",
+            echo=options.verbose,
+        )
+        run(["qemu-img", "check", pending])
+        output_kernel = boot_files(output)
+        output_kernel[0].parent.mkdir(parents=True)
+        for source, destination in zip(source_boot, output_kernel, strict=True):
+            shutil.copy2(source, destination)
+        pending.rename(output)
+
+
 def systemd_desktop_package_set():
     """Return the current packaged Rynit desktop components for the Arch fixture."""
     expected = {
@@ -4153,6 +4278,18 @@ def main():
     shepherd.add_argument("--fibers-source", type=Path, default=STATE / "fibers-1.1.0.tar.gz")
     shepherd.add_argument("--resume", action="store_true", help="retry fixture preparation in its existing pending overlay")
     shepherd.add_argument("--output", type=Path, required=True)
+    finit = commands.add_parser("prepare-finit", help="build pinned Finit 4.17 in an isolated Arch console overlay")
+    finit.add_argument("--base", type=Path, default=STATE / "arch.compare-systemd-r3.qcow2")
+    finit.add_argument("--finit-source", type=Path, default=STATE / "finit-4.17.tar.gz")
+    finit.add_argument("--libite-source", type=Path, default=STATE / "libite-2.6.2.tar.xz")
+    finit.add_argument("--libuev-source", type=Path, default=STATE / "libuev-2.4.1.tar.xz")
+    finit.add_argument("--resume", action="store_true", help="resume preparation in the existing pending overlay")
+    finit.add_argument("--output", type=Path, required=True)
+    finit_refresh = commands.add_parser(
+        "refresh-finit-bootstrap", help="refresh the shared benchmark bootstrap in an existing Finit guest"
+    )
+    finit_refresh.add_argument("--base", type=Path, default=STATE / "arch.compare-finit-r1.qcow2")
+    finit_refresh.add_argument("--output", type=Path, required=True)
     systemd_desktop = commands.add_parser(
         "prepare-systemd-desktop", help="provision an Arch-root headless desktop fixture"
     )
@@ -4240,6 +4377,10 @@ def main():
             return prepare_sysvinit(options)
         if options.command == "prepare-shepherd":
             return prepare_shepherd(options)
+        if options.command == "prepare-finit":
+            return prepare_finit(options)
+        if options.command == "refresh-finit-bootstrap":
+            return refresh_finit_bootstrap(options)
         if options.command == "prepare-systemd-desktop":
             return prepare_systemd_desktop(options)
         if options.command == "provision": provision(options)

@@ -19,7 +19,7 @@ from hash_cache import Sha256Cache
 
 MANAGERS = ("rynit", "dinit")
 READY = re.compile(
-    r"^RYNIT_COMPARE_READY manager=(rynit|dinit|s6|openrc|runit|systemd) entry_ns=(\d+) ready_ns=(\d+) "
+    r"^RYNIT_COMPARE_READY manager=(rynit|dinit|s6|openrc|runit|systemd|finit) entry_ns=(\d+) ready_ns=(\d+) "
     r"pid1_rss_kib=(\d+) pid1_pss_kib=(\d+) workers=(\d+),(\d+),(\d+)"
     r"(?: pid1_read_calls=(\d+))?(?: build=(candidate|installed))?"
     r"(?: supervisor_rss_kib=(\d+) supervisor_pss_kib=(\d+) supervisor_count=(\d+))?"

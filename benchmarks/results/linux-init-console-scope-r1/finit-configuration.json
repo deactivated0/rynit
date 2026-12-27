@@ -1,0 +1,168 @@
+{
+  "mode": "functional-only",
+  "accelerator": "tcg",
+  "performance_measurements": "blocked: account cannot read/write /dev/kvm",
+  "qemu_version": "QEMU emulator version 11.1.3",
+  "host_distribution": "Linux From Scratch x86_64",
+  "host_kernel": "7.4.0-lfs-x86_64",
+  "host_cpu": "AMD Ryzen 5 3600 6-Core Processor",
+  "host_memory_kib": 24529828,
+  "kvm_read_write_access": false,
+  "guest_vcpus": 4,
+  "guest_memory_mib": 4096,
+  "qemu_machine": "q35",
+  "qemu_cpu_model": "max (TCG)",
+  "qemu_disk": "VirtIO QCOW2, cache=none, disposable snapshot",
+  "qemu_network": "VirtIO user-mode networking",
+  "display_and_audio": "none",
+  "serial_capture": {
+    "ttyS0": "primary console: kernel output, PID 1 marker when provided, and login prompt",
+    "ttyS1": "diagnostic console: shared essential-service readiness marker"
+  },
+  "fixed_timeout_seconds": 45,
+  "randomized_order": [
+    "finit"
+  ],
+  "init_system_versions": {
+    "finit": "Finit 4.17; libite 2.6.2; libuev 2.4.1"
+  },
+  "images": {
+    "finit": {
+      "path": "/mnt/Games2/rynit/vm/state/arch.compare-finit-r2.qcow2",
+      "size_bytes": 5439488,
+      "sha256": "f6d611b57b7a6d3ec32da52e4ba32dcccb5ba62efb83d05094a36bba7b7a1638"
+    }
+  },
+  "kernel_and_initramfs": {
+    "finit": {
+      "kernel": {
+        "path": "/mnt/Games2/rynit/vm/state/installed/arch.compare-finit-r2.qcow2/vmlinuz",
+        "size_bytes": 17441280,
+        "sha256": "e3616934d8dab22d89a22af50f819f81b537b2aa42da3b2c82e376b9b7fd32e2"
+      },
+      "initramfs": {
+        "path": "/mnt/Games2/rynit/vm/state/installed/arch.compare-finit-r2.qcow2/initramfs",
+        "size_bytes": 11269256,
+        "sha256": "96bceebbea18987fefff888979a6d03fb36c768ae1ded5c3e9526f7e51277570"
+      }
+    }
+  },
+  "boot_method": {
+    "finit": "direct kernel/initramfs; serial ttyS0; Finit 4.17 PID 1 after shared fixture bootstrap"
+  },
+  "boot_arguments": {
+    "finit": "root=LABEL=RYNIT_ARCH rw console=ttyS0,115200n8 panic=1 init=/usr/lib/rynit/guest-compare-init.sh rynit.compare=finit rynit.target=compare.target"
+  },
+  "workload": {
+    "mounts": {
+      "type": "oneshot",
+      "command": "/usr/bin/mount -a",
+      "dependencies": []
+    },
+    "hostname": {
+      "type": "oneshot",
+      "command": "/usr/lib/rynit/rynit-hostname",
+      "dependencies": []
+    },
+    "loopback": {
+      "type": "oneshot",
+      "command": "/usr/bin/ip link set lo up",
+      "dependencies": []
+    },
+    "getty": {
+      "type": "exec",
+      "command": "/usr/bin/agetty --keep-baud 115200 ttyS0 vt220",
+      "dependencies": [
+        "mounts",
+        "hostname"
+      ]
+    },
+    "a": {
+      "type": "notify",
+      "command": "/usr/lib/rynit/compare-boot worker a",
+      "dependencies": [
+        "mounts"
+      ]
+    },
+    "b": {
+      "type": "notify",
+      "command": "/usr/lib/rynit/compare-boot worker b",
+      "dependencies": [
+        "loopback"
+      ]
+    },
+    "c": {
+      "type": "notify",
+      "command": "/usr/lib/rynit/compare-boot worker c",
+      "dependencies": [
+        "a",
+        "b"
+      ]
+    },
+    "ready": {
+      "type": "oneshot",
+      "command": "/usr/lib/rynit/compare-boot report",
+      "dependencies": [
+        "getty",
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    "shutdown": {
+      "type": "exec",
+      "command": "/usr/lib/rynit/compare-boot shutdown",
+      "dependencies": [
+        "ready"
+      ]
+    }
+  },
+  "workload_adapter": {
+    "finit": {
+      "init_model": "Finit 4.17 as PID 1",
+      "workload": "native Finit service conditions, systemd notification readiness, a bootstrap setup task, and serial agetty",
+      "differences": [
+        "Finit uses its native service-ready conditions to gate worker c and the final readiness task.",
+        "A small wrapper sends Finit READY=1 for the serial getty immediately before execing util-linux agetty.",
+        "Mount, hostname, and loopback setup run sequentially in the Finit bootstrap runlevel."
+      ]
+    }
+  },
+  "not_integrated": {
+    "sysvinit": "Pinned source built without producing its expected init executable; see the source-build attempts in the scope report.",
+    "busybox-init": "No BusyBox init guest image was supplied to this functional run.",
+    "gnu-shepherd": "No GNU Shepherd fixture image was supplied to this functional run."
+  },
+  "timing_policy": "Do not interpret TCG timestamps as performance measurements.",
+  "guest_distribution": "Arch Linux",
+  "guest_kernel_release": "7.3.6-artix1-1",
+  "guest_root_backing_chain": [
+    {
+      "path": "/mnt/Games2/rynit/vm/state/arch.compare-finit-r2.qcow2",
+      "sha256": "f6d611b57b7a6d3ec32da52e4ba32dcccb5ba62efb83d05094a36bba7b7a1638",
+      "virtual_size_bytes": 4294967296,
+      "actual_size_bytes": 5382144
+    },
+    {
+      "path": "/mnt/Games2/rynit/vm/state/arch.compare-finit-r1.qcow2",
+      "sha256": "6479587f06b920a785f4e479a38b21d453c06d65af5ea926485276a50dd9f9d7",
+      "actual_size_bytes": 1900855296
+    },
+    {
+      "path": "/mnt/Games2/rynit/vm/state/arch.compare-systemd-r3.qcow2",
+      "sha256": "cff06c89a480fc99e10b508c3a4ac0f098700a0f2071d63abc4807928da98cef",
+      "actual_size_bytes": 858652672
+    }
+  ],
+  "source_archives": {
+    "finit-4.17.tar.gz": "ca8b489a0ed99c17c0288e9e65e325a8f14af3734dfecf58f516c0a6f884e903",
+    "libite-2.6.2.tar.xz": "0550ac5670836db85569786e00860d1d6999df8f74005307c290371c990e1dbd",
+    "libuev-2.4.1.tar.xz": "1d171c572ca48ddd6763f76c54e77d021d4ca7beb007610f7c1fec903511977b"
+  },
+  "accepted_tcg_functional_boots": 2,
+  "valid_kvm_samples": {
+    "pid1_ready": 0,
+    "essential_service_ready": 0,
+    "serial_tty_login": 0
+  }
+}

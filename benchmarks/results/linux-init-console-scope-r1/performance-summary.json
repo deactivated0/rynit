@@ -1,5 +1,5 @@
 {
-  "report_date": "2026-12-27",
+  "report_date": "2026-12-28",
   "status": "blocked-no-kvm-performance-samples",
   "accelerator_for_functional_checks": "QEMU TCG",
   "performance_accelerator_required": "KVM",
@@ -114,14 +114,15 @@
       "reason": "Source fixture preparation stopped at the Fibers 1.1.0 configure C compiler check; no Shepherd boot was attempted."
     },
     "finit": {
-      "guest_distribution": null,
-      "accepted_tcg_functional_boots": 0,
+      "guest_distribution": "Arch Linux",
+      "init_version": "Finit 4.17; libite 2.6.2; libuev 2.4.1",
+      "accepted_tcg_functional_boots": 2,
       "valid_kvm_samples": {
         "pid1_ready": 0,
         "essential_service_ready": 0,
         "serial_tty_login": 0
       },
-      "reason": "No package was present in the checked Artix package databases; source build and guest integration were not attempted."
+      "reason": "KVM unavailable; two functional passes used TCG, which is excluded from performance timing."
     },
     "rynit": {
       "guest_distribution": "Artix Linux",
@@ -136,6 +137,14 @@
   },
   "raw_performance_samples": [],
   "raw_performance_sample_count": 0,
-  "functional_evidence": "functional.json and busybox-functional.json",
-  "configuration": "configuration.json"
+  "functional_evidence": [
+    "functional.json",
+    "busybox-functional.json",
+    "finit-functional.json"
+  ],
+  "configuration": "configuration.json",
+  "additional_functional_configurations": [
+    "busybox-configuration.json",
+    "finit-configuration.json"
+  ]
 }

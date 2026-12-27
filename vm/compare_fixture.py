@@ -57,6 +57,34 @@ def stage_compare(path: Path, *, rival=None):
         stage_sysvinit(path)
     elif rival == "shepherd":
         stage_shepherd(path)
+    elif rival == "finit":
+        stage_finit(path)
+
+
+def stage_finit(path: Path):
+    """Stage the shared console workload as native Finit services."""
+    source = path / "finit"
+    source.mkdir()
+    (source / "finit.conf").write_text(
+        "# Pinned Finit 4.17 console comparison fixture.\n"
+        "runlevel 2\n"
+        "task [S] /usr/lib/rynit/compare/finit/sysinit -- Shared early setup\n"
+        "service [2345] notify:systemd name:compare-a /usr/lib/rynit/compare-boot worker a -- Worker A\n"
+        "service [2345] notify:systemd name:compare-b /usr/lib/rynit/compare-boot worker b -- Worker B\n"
+        "service [2345] <service/compare-a/ready,service/compare-b/ready> notify:systemd name:compare-c /usr/lib/rynit/compare-boot worker c -- Worker C\n"
+        "service [2345] notify:systemd name:compare-getty /usr/lib/rynit/compare-boot getty -- Serial getty\n"
+        "task [2] <service/compare-a/ready,service/compare-b/ready,service/compare-c/ready,service/compare-getty/ready> /usr/lib/rynit/compare-boot report -- Readiness report\n"
+    )
+    sysinit = source / "sysinit"
+    sysinit.write_text(
+        "#!/bin/sh\n"
+        "set -eu\n"
+        "mount -a\n"
+        "if [ -r /etc/hostname ]; then cat /etc/hostname >/proc/sys/kernel/hostname; fi\n"
+        "/usr/bin/ip link set lo up\n"
+        "printf '\\nRYNIT_FINIT_PID1_READY\\n' >/dev/ttyS0\n"
+    )
+    sysinit.chmod(0o755)
 
 
 def stage_busybox(path: Path):

@@ -82,6 +82,7 @@ fn handoff(manager: &str) -> io::Result<()> {
         }
         "s6" => Command::new(Path::new(PROFILE).join("s6-init/bin/init")),
         "runit" => Command::new("/usr/bin/runit"),
+        "finit" => Command::new("/usr/sbin/finit"),
         "systemd" => {
             let shutdown = cmdline
                 .split_ascii_whitespace()
@@ -286,6 +287,13 @@ fn notify_worker(mode: Option<&str>) -> io::Result<()> {
         return Err(io::ErrorKind::WriteZero.into());
     }
     Ok(())
+}
+
+fn getty() -> io::Result<()> {
+    notify_worker(None)?;
+    Err(Command::new("/usr/bin/agetty")
+        .args(["--keep-baud", "115200", "ttyS0", "vt220"])
+        .exec())
 }
 
 fn process_memory(process: &Path) -> io::Result<(u64, u64)> {
@@ -561,7 +569,7 @@ fn report() -> io::Result<()> {
         .file_name()
         .and_then(|name| name.to_str())
         .and_then(|name| match name {
-            "rynit" | "dinit" | "runit" | "systemd" => Some(name),
+            "rynit" | "dinit" | "runit" | "systemd" | "finit" => Some(name),
             "s6-svscan" => Some("s6"),
             "openrc-init" => Some("openrc"),
             _ => None,
@@ -723,6 +731,7 @@ fn main() -> std::process::ExitCode {
         ),
         Some("await") => await_runit_ready(arguments),
         Some("report") => report(),
+        Some("getty") => getty(),
         Some("shutdown") => shutdown(),
         _ => Err(invalid(
             "expected handoff, worker, await, report or shutdown",

@@ -23,12 +23,11 @@ import lab
 from compare_fixture import WORKLOAD
 
 
-SYSTEMS = ("rynit", "dinit", "openrc", "runit", "s6", "systemd", "busybox", "sysvinit", "shepherd")
+SYSTEMS = ("rynit", "dinit", "openrc", "runit", "s6", "systemd", "busybox", "sysvinit", "shepherd", "finit")
 NOT_INTEGRATED = {
     "sysvinit": "Pinned source built without producing its expected init executable; see the source-build attempts in the scope report.",
     "busybox-init": "No BusyBox init guest image was supplied to this functional run.",
     "gnu-shepherd": "No GNU Shepherd fixture image was supplied to this functional run.",
-    "finit": "No Finit service adapter in vm/compare_fixture.py or vm/guest-compare-init.sh.",
 }
 TIMEOUT_SECONDS = 45
 MEMORY_MIB = 4096
@@ -39,6 +38,7 @@ SYSVINIT_PID1_READY = "RYNIT_SYSVINIT_PID1_READY"
 SYSVINIT_READY = "RYNIT_SYSVINIT_READY workers=a,b,c getty=started"
 SHEPHERD_PID1_READY = "RYNIT_SHEPHERD_PID1_READY"
 SHEPHERD_READY = "RYNIT_SHEPHERD_READY workers=a,b,c getty=started"
+FINIT_PID1_READY = "RYNIT_FINIT_PID1_READY"
 BUSYBOX_WORKLOAD_ADAPTER = {
     "init_model": "BusyBox init reading /etc/inittab through /usr/local/sbin/init",
     "sysinit": "mount -a, BusyBox hostname -F /etc/hostname, and ip link set lo up run sequentially",
@@ -89,6 +89,7 @@ def pinned_file(path: Path) -> dict:
 
 def run_one(system: str, image: Path, run_dir: Path) -> dict:
     serial = run_dir / f"{system}.serial"
+    diagnostics = run_dir / f"{system}.diagnostics"
     extra = f"rynit.compare={system} rynit.target=compare.target"
     init = "init=/usr/lib/rynit/guest-compare-init.sh"
     root_label = "RYNIT_ARCH" if system == "systemd" else "RYNIT_ARTIX"
@@ -106,7 +107,10 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
         extra = ""
         init = "init=/usr/lib/rynit/guest-compare-shepherd-init.sh"
         root_label = "RYNIT_ARCH"
+    elif system == "finit":
+        root_label = "RYNIT_ARCH"
     command = lab.qemu(image, MEMORY_MIB, VCPUS, snapshot=True)
+    command += ["-serial", f"file:{diagnostics}"]
     args = lab.guest_kernel(
         command,
         init,
@@ -120,6 +124,7 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
             return False
         try:
             text = lab.ANSI.sub(b"", serial.read_bytes()).decode(errors="replace")
+            diagnostic_text = lab.ANSI.sub(b"", diagnostics.read_bytes()).decode(errors="replace")
         except OSError:
             return False
         lines = [line.strip() for line in text.splitlines()]
@@ -129,15 +134,23 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
             return SYSVINIT_READY in lines and SYSVINIT_PID1_READY in lines
         if system == "shepherd":
             return SHEPHERD_READY in lines and SHEPHERD_PID1_READY in lines
+        if system == "finit":
+            diagnostic_lines = [line.strip() for line in diagnostic_text.splitlines()]
+            return FINIT_PID1_READY in lines and any(
+                (record := compare.READY.fullmatch(line)) is not None
+                and record.group(1) == "finit"
+                for line in diagnostic_lines
+            )
         return any(
-            (record := compare.READY.fullmatch(line)) is not None and record.group(1) == system
-            for line in lines
+            (record := compare.READY.fullmatch(line.strip())) is not None and record.group(1) == system
+            for line in diagnostic_text.splitlines()
         )
 
-    pid1_ready = False if system in ("busybox", "sysvinit", "shepherd") else None
+    pid1_ready = False if system in ("busybox", "sysvinit", "shepherd", "finit") else None
     try:
         report = lab.supervise(args, serial, TIMEOUT_SECONDS, stop_at=ready_and_login)
         text = lab.ANSI.sub(b"", serial.read_bytes())
+        diagnostic_text = lab.ANSI.sub(b"", diagnostics.read_bytes())
         if system == "busybox":
             lines = [line.strip() for line in text.decode(errors="replace").splitlines()]
             pid1_ready = lines.count(BUSYBOX_PID1_READY) == 1
@@ -156,8 +169,15 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
             ready = lines.count(SHEPHERD_READY) == 1
             if not pid1_ready or not ready:
                 raise RuntimeError("GNU Shepherd PID 1 or service readiness marker was missing or duplicated")
+        elif system == "finit":
+            lines = [line.strip() for line in text.decode(errors="replace").splitlines()]
+            pid1_ready = lines.count(FINIT_PID1_READY) == 1
+            if not pid1_ready:
+                raise RuntimeError("Finit PID 1 readiness marker was missing or duplicated")
+            compare.read_ready(diagnostic_text, system)
+            ready = True
         else:
-            compare.read_ready(text, system)
+            compare.read_ready(diagnostic_text, system)
             pid1_ready = None
         ready = True
         login = "console_login_ms" in report
@@ -168,9 +188,14 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
         reason = str(error)
         if serial.is_file():
             text = lab.ANSI.sub(b"", serial.read_bytes()).decode(errors="replace")
+            diagnostic_text = (
+                lab.ANSI.sub(b"", diagnostics.read_bytes()).decode(errors="replace")
+                if diagnostics.is_file() else ""
+            )
             failure = next(
                 (line.strip() for line in text.splitlines() if "RYNIT_COMPARE_TEST_FAILED" in line),
-                None,
+                next((line.strip() for line in diagnostic_text.splitlines()
+                      if "RYNIT_COMPARE_TEST_FAILED" in line), None),
             )
             if failure:
                 reason = failure
@@ -181,13 +206,14 @@ def run_one(system: str, image: Path, run_dir: Path) -> dict:
         serial.with_suffix(".json").unlink(missing_ok=True)
     return {
         "system": system,
-        "distribution": "Arch Linux" if system in ("systemd", "busybox", "sysvinit", "shepherd") else "Artix Linux",
+        "distribution": "Arch Linux" if system in ("systemd", "busybox", "sysvinit", "shepherd", "finit") else "Artix Linux",
         "status": "pass" if ready and login else "fail",
         "workload_ready_marker_verified": ready,
         "pid1_ready_marker_verified": pid1_ready,
         "serial_login_marker_verified": login,
         "failure_reason": reason,
         "serial_trace": serial.name,
+        "diagnostics_trace": diagnostics.name,
         "timings_retained": False,
     }
 
@@ -287,6 +313,10 @@ def main() -> int:
         "qemu_disk": "VirtIO QCOW2, cache=none, disposable snapshot",
         "qemu_network": "VirtIO user-mode networking",
         "display_and_audio": "none",
+        "serial_capture": {
+            "ttyS0": "primary console: kernel output, PID 1 marker when provided, and login prompt",
+            "ttyS1": "diagnostic console: shared essential-service readiness marker",
+        },
         "fixed_timeout_seconds": TIMEOUT_SECONDS,
         "randomized_order": order,
         "init_system_versions": {
@@ -303,13 +333,15 @@ def main() -> int:
                 if system == "sysvinit"
                 else "direct kernel/initramfs; serial ttyS0; GNU Shepherd 1.0.9 PID 1 after execing fixture bootstrap"
                 if system == "shepherd"
+                else "direct kernel/initramfs; serial ttyS0; Finit 4.17 PID 1 after shared fixture bootstrap"
+                if system == "finit"
                 else "direct kernel/initramfs; serial ttyS0; shared compare init bootstrap"
             )
             for system in args.systems
         },
         "boot_arguments": {
             system: (
-                f"root=LABEL={'RYNIT_ARCH' if system in ('systemd', 'busybox', 'sysvinit', 'shepherd') else 'RYNIT_ARTIX'} "
+                f"root=LABEL={'RYNIT_ARCH' if system in ('systemd', 'busybox', 'sysvinit', 'shepherd', 'finit') else 'RYNIT_ARTIX'} "
                 "rw console=ttyS0,115200n8 panic=1 "
                 + (
                     "init=/usr/local/sbin/init"
@@ -340,6 +372,15 @@ def main() -> int:
                     "The common /run fixture and readiness FIFOs are prepared by an execing PID 1 bootstrap before Shepherd starts.",
                 ],
             }} if "shepherd" in args.systems else {}),
+            **({"finit": {
+                "init_model": "Finit 4.17 as PID 1",
+                "workload": "native Finit service conditions, systemd notification readiness, a bootstrap setup task, and serial agetty",
+                "differences": [
+                    "Finit uses its native service-ready conditions to gate worker c and the final readiness task.",
+                    "A small wrapper sends Finit READY=1 for the serial getty immediately before execing util-linux agetty.",
+                    "Mount, hostname, and loopback setup run sequentially in the Finit bootstrap runlevel.",
+                ],
+            }} if "finit" in args.systems else {}),
         },
         "not_integrated": {
             key: value for key, value in NOT_INTEGRATED.items()
@@ -347,6 +388,7 @@ def main() -> int:
                 (key == "busybox-init" and "busybox" in args.systems)
                 or (key == "sysvinit" and "sysvinit" in args.systems)
                 or (key == "gnu-shepherd" and "shepherd" in args.systems)
+                or (key == "finit" and "finit" in args.systems)
             )
         },
         "timing_policy": "Do not interpret TCG timestamps as performance measurements.",
@@ -370,6 +412,7 @@ def main() -> int:
                 (key == "busybox-init" and "busybox" in args.systems)
                 or (key == "sysvinit" and "sysvinit" in args.systems)
                 or (key == "gnu-shepherd" and "shepherd" in args.systems)
+                or (key == "finit" and "finit" in args.systems)
             )
         },
     }

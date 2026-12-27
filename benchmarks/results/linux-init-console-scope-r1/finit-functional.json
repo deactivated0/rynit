@@ -1,0 +1,60 @@
+{
+  "mode": "functional-only",
+  "performance_measurements": "blocked: no KVM access",
+  "results": [
+    {
+      "system": "finit",
+      "distribution": "Arch Linux",
+      "status": "pass",
+      "workload_ready_marker_verified": true,
+      "pid1_ready_marker_verified": true,
+      "serial_login_marker_verified": true,
+      "failure_reason": null,
+      "serial_trace": "finit.serial",
+      "diagnostics_trace": "finit.diagnostics",
+      "timings_retained": false
+    }
+  ],
+  "not_integrated": {
+    "sysvinit": "Pinned source built without producing its expected init executable; see the source-build attempts in the scope report.",
+    "busybox-init": "No BusyBox init guest image was supplied to this functional run.",
+    "gnu-shepherd": "No GNU Shepherd fixture image was supplied to this functional run."
+  },
+  "run_directory": "benchmarks/runs/console-functional-20261227T210054Z-c6c785c5",
+  "accepted_tcg_functional_boots": 2,
+  "accepted_runs": [
+    {
+      "run_directory": "benchmarks/runs/console-functional-20261227T205641Z-ee7a72a2",
+      "status": "pass",
+      "pid1_marker": true,
+      "service_ready_marker": true,
+      "serial_login_marker": true,
+      "timings_retained": false
+    },
+    {
+      "run_directory": "benchmarks/runs/console-functional-20261227T210054Z-c6c785c5",
+      "status": "pass",
+      "pid1_marker": true,
+      "service_ready_marker": true,
+      "serial_login_marker": true,
+      "timings_retained": false
+    }
+  ],
+  "failed_attempts": [
+    {
+      "run_directory": "benchmarks/runs/console-functional-20261227T204728Z-040aa50d",
+      "reason": "stale base image bootstrap rejected finit at bootstrap-line=16",
+      "discarded_as_performance_sample": true
+    },
+    {
+      "run_directory": "benchmarks/runs/console-functional-20261227T205126Z-2d75e946",
+      "reason": "fixed 45-second timeout; initial harness did not capture the service-ready marker emitted on ttyS1",
+      "discarded_as_performance_sample": true
+    }
+  ],
+  "performance_samples": {
+    "pid1_ready": 0,
+    "essential_service_ready": 0,
+    "serial_tty_login": 0
+  }
+}

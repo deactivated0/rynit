@@ -1,12 +1,31 @@
 # Linux init console scope status
 
-Status recorded on 2026-12-27. This is a functional report, not a performance comparison.
+Status updated on 2026-12-28. This is a functional report, not a performance comparison.
 
 ## Performance status
 
 No performance samples were collected for this scope. The account running the lab cannot read or write `/dev/kvm`, which is mode `0660` and owned by `root:root`. The benchmark runner therefore used QEMU TCG only for functional checks. TCG timings are not performance evidence. KVM benchmark boots started: 0; target: 30 per system; valid samples: 0/30 each. For each of the three milestones, `n=0`; mean, minimum, maximum, median, P95, P99, standard deviation, and 95% confidence interval are unavailable, not zero milliseconds. There are no speed claims in this report. The same counts and null timing values are recorded in [performance-summary.json](performance-summary.json).
 
 QEMU 11.1.3 is available in the Games2-local bundle at `vm/state/vendor/usr/bin/qemu-system-x86_64`; it was not on the shell's default `PATH`. The execution environment reported Linux From Scratch x86_64, kernel `7.4.0-lfs-x86_64`, and an AMD Ryzen 5 3600. No host permissions or configuration were changed.
+
+## Boot speed at a glance
+
+For the current scope, every manager has **0/30 valid KVM boots**, so there is no current boot-speed number for any row. The historical values below are retained as context from separate 30-pair experiments with Rynit `0.1.0-61`; they measure manager execution to essential-service readiness and QEMU launch to serial login. They are not full kernel-to-login times, and do not describe current Rynit `1.0.0`.
+
+| System | Current valid KVM boots | Historical median: manager start → services ready | Historical median: QEMU launch → TTY login | Historical boots | Current functional check |
+|---|---:|---:|---:|---:|---|
+| systemd | 0/30 | 222.992 ms | 2,688.393 ms | 30 | 1 TCG pass (Arch) |
+| SysVinit | 0/30 | unavailable | unavailable | 0 | Source build did not produce init |
+| OpenRC | 0/30 | 1,601.481 ms | 6,172.398 ms | 30 | 1 TCG pass (Artix) |
+| runit | 0/30 | 271.288 ms | 3,921.688 ms | 30 | 1 TCG pass (Artix) |
+| s6/s6-rc | 0/30 | 48.719 ms | 2,693.200 ms | 30 | 1 TCG pass (Artix) |
+| dinit | 0/30 | 76.828 ms | 3,214.657 ms | 30 | 1 TCG pass (Artix) |
+| BusyBox init | 0/30 | unavailable | unavailable | 0 | 1 TCG pass (Arch) |
+| GNU Shepherd | 0/30 | unavailable | unavailable | 0 | Source fixture build blocked |
+| Finit | 0/30 | unavailable | unavailable | 0 | 2 TCG passes (Arch, Finit 4.17) |
+| Rynit | 0/30 | See each paired experiment below; no pooled value | See each paired experiment below; no pooled value | 30 per historical pair | 1 TCG pass (legacy `0.1.0-37`) |
+
+The five historical target medians are repeated in the detailed paired table below with Rynit's median for each run. SysVinit, BusyBox init, GNU Shepherd, and Finit have no historical timing result here. `unavailable` means no valid samples, not zero time. The current scope asks for PID 1 readiness, essential-service readiness, and TTY login separately; all three currently have `n=0` for all ten systems. Current functional results do not supply or imply a speed ranking.
 
 ## Historical matched KVM timings
 
@@ -59,11 +78,11 @@ No performance timings exist for these runs. Each system has 0 of 30 requested v
 | SysVinit | `3.18` source archive; guest install failed | Arch, `7.3.6-artix1-1` | Not booted; expected init executable missing after build | 0/30 | 0 / 0 / 0 | unavailable; blocked before boot |
 | BusyBox init | `1.36.1-4` | Arch, `7.3.6-artix1-1` | PID 1, workload-ready, and serial login verified | 0/30 | 0 / 0 / 0 | unavailable; TCG functional check only |
 | GNU Shepherd | `1.0.9` source; Fibers `1.1.0` | Arch build overlay from `arch.compare-systemd-r3`; kernel `7.3.6-artix1-1` | Build blocked before boot | 0/30 | 0 / 0 / 0 | unavailable; blocked before boot |
-| Finit | Not pinned | No fixture | Not run | 0/30 | 0 / 0 / 0 | unavailable; not integrated |
+| Finit | Finit `4.17`; libite `2.6.2`; libuev `2.4.1` | Arch, `7.3.6-artix1-1` | 2 TCG passes: PID 1 marker, service-ready marker, and serial login verified | 0/30 | 0 / 0 / 0 | unavailable; functional-only |
 
 Each of the three `n` values is a separate valid KVM sample count for PID 1 readiness, essential-service readiness, and serial TTY login. Because each is zero, medians, P95 values, and 95% confidence intervals cannot be computed. These null values do not represent zero milliseconds.
 
-The six initial package versions come from their guest deployment records. The checked-in [configuration](configuration.json) pins those images, kernels, and initramfs files by SHA-256. The separate [BusyBox configuration](busybox-configuration.json) records its pinned package, image backing chain, kernel, VM settings, and adapter differences; [busybox-functional.json](busybox-functional.json) contains the marker results. The six initial raw serial traces remain on Games2 under `benchmarks/runs/console-functional-20261227T151856Z-bba338fc/`; [raw.SHA256SUMS](raw.SHA256SUMS) lists their digests. BusyBox failed and passing traces are recorded in [busybox-functional.SHA256SUMS](busybox-functional.SHA256SUMS), and package/preparation traces in [busybox-preparation.SHA256SUMS](busybox-preparation.SHA256SUMS). SysVinit source-build and compiler diagnostics are recorded in [sysvinit-preparation.SHA256SUMS](sysvinit-preparation.SHA256SUMS). GNU Shepherd source-build and compiler diagnostics are recorded in [shepherd-preparation.SHA256SUMS](shepherd-preparation.SHA256SUMS). Raw serial traces are omitted from Git under the benchmark repository's existing artifact policy.
+The six initial package versions come from their guest deployment records. The checked-in [configuration](configuration.json) pins those images, kernels, and initramfs files by SHA-256. The separate [BusyBox configuration](busybox-configuration.json) records its pinned package, image backing chain, kernel, VM settings, and adapter differences; [busybox-functional.json](busybox-functional.json) contains the marker results. Finit's pinned image, kernel and initramfs digests, workload configuration, and per-run marker results are in [finit-configuration.json](finit-configuration.json) and [finit-functional.json](finit-functional.json); [finit-functional.SHA256SUMS](finit-functional.SHA256SUMS) records the source, image, and trace digests. The six initial raw serial traces remain on Games2 under `benchmarks/runs/console-functional-20261227T151856Z-bba338fc/`; [raw.SHA256SUMS](raw.SHA256SUMS) lists their digests. BusyBox failed and passing traces are recorded in [busybox-functional.SHA256SUMS](busybox-functional.SHA256SUMS), and package/preparation traces in [busybox-preparation.SHA256SUMS](busybox-preparation.SHA256SUMS). SysVinit source-build and compiler diagnostics are recorded in [sysvinit-preparation.SHA256SUMS](sysvinit-preparation.SHA256SUMS). GNU Shepherd source-build and compiler diagnostics are recorded in [shepherd-preparation.SHA256SUMS](shepherd-preparation.SHA256SUMS). Raw serial traces are omitted from Git under the benchmark repository's existing artifact policy.
 
 The six initial fixtures use separate roots and multiple kernel versions. The systemd fixture uses Arch Linux because systemd is not an Artix init choice. The BusyBox fixture is an Arch overlay cloned from that systemd root and uses the same kernel artifact. Its inittab adapter supplies dependency and readiness behavior with shell scripts and FIFOs because BusyBox init has no native dependency graph or notification protocol. These functional boots do not form an equivalent timing set and must not be ranked against one another. The Rynit fixture contains `0.1.0-37`, not the current 1.0.0 package.
 
@@ -71,7 +90,7 @@ The six initial fixtures have no separate serial PID 1-ready marker; they report
 
 ## Package discovery and source-build status
 
-The package discovery probes ran as disposable TCG guests and are not benchmark samples. After `pacman -Sy --noconfirm`, the Artix `system`, `galaxy`, and `world` databases had no package named `sysvinit`, `busybox`, `shepherd`, or `finit`. The refreshed Arch `core` and `extra` databases had no `sysvinit` package, but offered BusyBox `1.36.1-4` from `extra`; that package was later installed and booted in the separate BusyBox fixture. GNU Shepherd was source-build attempted in an Arch overlay. Finit was not source-built or searched outside the checked Artix databases.
+The package discovery probes ran as disposable TCG guests and are not benchmark samples. After `pacman -Sy --noconfirm`, the Artix `system`, `galaxy`, and `world` databases had no package named `sysvinit`, `busybox`, `shepherd`, or `finit`. The refreshed Arch `core` and `extra` databases had no `sysvinit` package, but offered BusyBox `1.36.1-4` from `extra`; that package was later installed and booted in the separate BusyBox fixture. GNU Shepherd and Finit were built from pinned source in disposable Arch overlays after package discovery. Finit's source build and two functional boots succeeded; this is integration evidence only, not timing evidence.
 
 SysVinit's official `3.18` source archive was pinned by SHA-256 `793d7427e219f1ccf122e7c55655cef5f3419adc620ec2ee0ed557e8c94b438f` and staged inside disposable Arch overlays. The first provisioning attempt stopped because the Arch guest had no pacman servers configured. The mirror was configured inside the guest on the next attempt; pacman installed `base-devel` and its 34 dependencies. The first compile reported that GCC could not execute `cc1`, although `/usr/lib/gcc/x86_64-pc-linux-gnu/16/cc1` existed. A separate `COMPILER_PATH` check compiled a trivial C program successfully. Subsequent source build commands returned without creating the expected `src/init` executable, and the preparation script stopped before installation. SysVinit was not booted. The exact failed serial records and hashes are listed in [sysvinit-preparation.SHA256SUMS](sysvinit-preparation.SHA256SUMS); no timing or speed result is claimed.
 
@@ -99,7 +118,42 @@ The BusyBox workload uses one sequential inittab `sysinit` action for `mount -a`
 
 The first source-helper preparation stalled fetching `cc` from crates.io. The first shell-adapter install attempt lacked guest DNS; the next synchronized package databases and downloaded BusyBox but failed signature verification because the Arch keyring was uninitialized. A third attempt initialized and populated the Arch keyring, installed the pinned package, and verified its `init` applet. The first functional boot found a missing hostname command and readiness workers that exited. The accepted refresh used the BusyBox hostname applet and persistent FIFO readers. A separate probe of the earlier interrupted partial disk reached Bash only at its 45-second limit while recovering the ext4 journal; it is not a benchmark sample. The provisioning and failed functional traces, with reasons, remain on Games2 and their digests are recorded in the manifests above.
 
-`vm/compare_fixture.py` has service adapters for Rynit, Dinit, OpenRC, runit, s6, systemd, BusyBox init, SysVinit, and GNU Shepherd. `vm/lab.py prepare-busybox` provisions BusyBox; `prepare-sysvinit` and `prepare-shepherd` attempt pinned source builds in disposable Arch overlays. `vm/guest-compare-init.sh` dispatches the first six managers. SysVinit remains unintegrated because its source build did not yield the expected executable. GNU Shepherd has a staged service definition, but its Fibers dependency failed configure and there is no verified boot. Finit has no Artix package and no source-built guest. None of SysVinit, GNU Shepherd, or Finit has a verified functional boot or timing.
+`vm/compare_fixture.py` has service adapters for Rynit, Dinit, OpenRC, runit, s6, systemd, BusyBox init, SysVinit, GNU Shepherd, and Finit. `vm/lab.py prepare-busybox`, `prepare-sysvinit`, `prepare-shepherd`, and `prepare-finit` provision package or pinned-source guests in disposable Arch overlays. `vm/guest-compare-init.sh` starts the shared comparison workload and dispatches native manager services. SysVinit remains unintegrated because its source build did not yield the expected executable. GNU Shepherd has a staged service definition, but its Fibers dependency failed configure and there is no verified boot. Finit now has a verified functional fixture, but no timing sample. Only SysVinit and GNU Shepherd remain without a verified functional boot; none of those three has performance data.
+
+## Finit TCG functional follow-up
+
+Finit `4.17` was built with libite `2.6.2` and libuev `2.4.1` from these pinned archives:
+
+| Source | SHA-256 |
+|---|---|
+| `finit-4.17.tar.gz` | `ca8b489a0ed99c17c0288e9e65e325a8f14af3734dfecf58f516c0a6f884e903` |
+| `libite-2.6.2.tar.xz` | `0550ac5670836db85569786e00860d1d6999df8f74005307c290371c990e1dbd` |
+| `libuev-2.4.1.tar.xz` | `1d171c572ca48ddd6763f76c54e77d021d4ca7beb007610f7c1fec903511977b` |
+
+The fixture is an Arch Linux guest using kernel `7.3.6-artix1-1`, cloned from the pinned `arch.compare-systemd-r3` base. QEMU was `11.1.3`, with 4 vCPUs, 4096 MiB RAM, Q35, `max` under TCG, VirtIO QCOW2 storage (`cache=none`), VirtIO user networking, no display/audio, and the fixed 45-second functional timeout. Its boot arguments are `root=LABEL=RYNIT_ARCH rw console=ttyS0,115200n8 panic=1 init=/usr/lib/rynit/guest-compare-init.sh rynit.compare=finit rynit.target=compare.target`. The accepted overlay image SHA-256 is `f6d611b57b7a6d3ec32da52e4ba32dcccb5ba62efb83d05094a36bba7b7a1638`; kernel and initramfs hashes are in [finit-configuration.json](finit-configuration.json).
+
+The workload runs mount, hostname, and loopback setup, then workers `a` and `b` with independent prerequisites and worker `c` after both are ready. Finit's native service conditions gate those dependencies. A notification wrapper launches serial `agetty`; the final report task waits for workers and getty. The TTY login/PID 1 trace is on `ttyS0`; the service-ready trace is captured from `ttyS1`. Both accepted boots verified all three markers. The guest logged a nonfatal Arch tmpfiles warning (`Unsupported tmpfiles command 'Q'`); the comparison workload still reached readiness and login.
+
+There were two discarded functional attempts, both using the same 45-second timeout: `console-functional-20261227T204728Z-040aa50d` failed because a stale base image's shared bootstrap did not recognize `finit` (`bootstrap-line=16`); `console-functional-20261227T205126Z-2d75e946` reached Finit startup but the harness only captured `ttyS0`, while the workload-ready marker was emitted on `ttyS1`, and timed out. The harness was fixed to capture the second serial port. It then passed in `console-functional-20261227T205641Z-ee7a72a2` and passed again in `console-functional-20261227T210054Z-c6c785c5` to record the serial-capture configuration explicitly. These are functional passes only; neither retains timing samples. The two failure reasons and accepted marker evidence are also represented in [finit-functional.json](finit-functional.json).
+
+Reproduce preparation and the accepted check from the repository root, keeping VM state on Games2:
+
+```sh
+RYNIT_LAB_STATE=/mnt/Games2/rynit/vm/state RYNIT_LAB_ACCEL=tcg \
+  python3 vm/lab.py prepare-finit \
+  --output /mnt/Games2/rynit/vm/state/arch.compare-finit-r1.qcow2
+
+RYNIT_LAB_STATE=/mnt/Games2/rynit/vm/state RYNIT_LAB_ACCEL=tcg \
+  python3 vm/lab.py refresh-finit-bootstrap \
+  --base /mnt/Games2/rynit/vm/state/arch.compare-finit-r1.qcow2 \
+  --output /mnt/Games2/rynit/vm/state/arch.compare-finit-r2.qcow2
+
+RYNIT_LAB_STATE=/mnt/Games2/rynit/vm/state RYNIT_LAB_ACCEL=tcg \
+  python3 benchmarks/console_functional.py \
+  --systems finit \
+  --image finit=/mnt/Games2/rynit/vm/state/arch.compare-finit-r2.qcow2 \
+  --init-version 'finit=Finit 4.17; libite 2.6.2; libuev 2.4.1'
+```
 
 ## Discarded functional attempts
 
