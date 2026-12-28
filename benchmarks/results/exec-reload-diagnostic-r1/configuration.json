@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-28",
+  "purpose": "functional ExecReload failure diagnostic; not a performance benchmark",
+  "worktree_commit": "f31e16ca250116e082e34e8f7dc2faa9ba922e60",
+  "runner": "benchmarks/reload_failure_probe.py",
+  "runner_sha256": "d6e229aac54ff7f63d30c45c39c1d88e2434155cc5ce4252b99f97d2b3771832",
+  "qemu": {
+    "version": "11.1.3",
+    "acceleration": "TCG",
+    "machine": "q35",
+    "cpu_model": "max",
+    "vcpus": 4,
+    "memory_mib": 4096,
+    "network": false,
+    "display": false,
+    "gpu": false,
+    "storage": "VirtIO QCOW2 disposable overlay; cache=none"
+  },
+  "guest": {
+    "distribution": "Artix Linux x86_64 release image",
+    "base_image": "vm/state/artix.release.qcow2",
+    "base_image_sha256": "1ea0a087169f7aaca3bfc5b74f5a6fc2c66514cd4b09b54c0c0b754ad47870be",
+    "kernel_sha256": "e3616934d8dab22d89a22af50f819f81b537b2aa42da3b2c82e376b9b7fd32e2",
+    "initramfs_sha256": "96bceebbea18987fefff888979a6d03fb36c768ae1ded5c3e9526f7e51277570"
+  },
+  "binaries": {
+    "rynit_sha256": "88e7859db1ca2483b89bf6a905852228b34985e9c4bab29bcdaad543343566cd",
+    "rynctl_sha256": "429c4667515f686063dcdbdd3b1dcf13b7a068f13b1d05bb77eb24a0eb1cf5df"
+  },
+  "workload": {
+    "manager": "rynit --user",
+    "fast_reload": "/usr/bin/false",
+    "fast_deadline": "500ms",
+    "no_load_samples": 10,
+    "cpu_burners": 8,
+    "loaded_fast_samples": 30,
+    "loaded_roomy_samples": 10,
+    "roomy_deadline": "5s",
+    "timeout_control": "ExecReload=/usr/bin/sleep 5 with TimeoutStartSec=100ms"
+  },
+  "diagnostic_completion_ms_not_a_boot_metric": 93395.625129,
+  "overlay_check": "qemu-img check: no errors",
+  "local_artifacts": {
+    "directory": "vm/state/reload-failure-probe-20261228T155434Z (local Games2 state)",
+    "setup_serial_sha256": "261de4f2c94b5e63e557a1e86240d6173eaaec479087425ed9f1f0649e169cdc",
+    "test_serial_sha256": "f82896242473c072e811fc0bf5418a59f364fb6b71a673184cd653e10c18c52e",
+    "result_json_sha256": "3549a639494edf78f4874f16ccca7c9435b16c8ff01b0f21f05b2553dc665e41"
+  },
+  "host_test_attempt": {
+    "command": "cargo test --offline -p rynit --test manager exec_reload_reports_failure_and_enforces_the_service_deadline -- --exact --nocapture",
+    "result": "could not link Rust build scripts because the host has no C runtime/link libraries, including libc and libgcc_s; this is an environment limitation, not a Rynit test failure"
+  }
+}
