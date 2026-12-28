@@ -67,6 +67,10 @@ def stage(path, binaries):
     (path / "setup.sh").write_text(GUEST_SETUP)
     (path / "privacy-output-init").write_text(GUEST_INIT)
     (path / "privacy-output.target").write_text("[Unit]\nRequires=privacy-driver.timer\n")
+    (path / "privacy-secret.service").write_text(
+        "[Service]\nType=oneshot\nExecStart=/usr/bin/true\n"
+        "Environment=RYNIT_PRIVACY_TEST_TOKEN=fixture-secret-value\n"
+    )
     (path / "privacy-driver.timer").write_text(
         "[Timer]\nOnActiveSec=100ms\nUnit=privacy-driver.service\n"
     )
@@ -123,7 +127,10 @@ def main():
     )
     report = lab.supervise(
         args, run_dir / "test.serial", 90,
-        success="RYNIT_PRIVACY_OUTPUT_COMPLETE discard_pipes=0 capture_pipes=2 reexec=passed archive=passed inet_sockets=0",
+        success=(
+            "RYNIT_PRIVACY_OUTPUT_COMPLETE discard_pipes=0 capture_pipes=2 "
+            "cat_redaction=passed reexec=passed archive=passed inet_sockets=0"
+        ),
     )
     if not (
         report["target"] == "privacy-output.target"

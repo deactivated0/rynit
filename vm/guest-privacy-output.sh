@@ -9,6 +9,15 @@ await_active() {
 }
 
 await_active privacy-output.target
+
+plain_unit=$(rynctl cat privacy-secret.service)
+[[ $plain_unit == *'RYNIT_PRIVACY_TEST_TOKEN=fixture-secret-value'* ]]
+redacted_unit=$(rynctl cat --redact privacy-secret.service)
+[[ $redacted_unit == *'RYNIT_PRIVACY_TEST_TOKEN=[REDACTED]'* ]]
+[[ $redacted_unit != *'fixture-secret-value'* ]]
+properties=$(rynctl show privacy-secret.service)
+[[ $properties != *'fixture-secret-value'* ]]
+
 main_pid() { rynctl show "$1" | sed -n 's/^MainPID=//p'; }
 count_pipes() {
     local fd name count=0
@@ -61,5 +70,5 @@ echo 0 > "$trace/tracing_on"
 if grep -E 'sys_socket\(|sys_enter_socket:' "$trace/trace"; then
     exit 1
 fi
-echo 'RYNIT_PRIVACY_OUTPUT_COMPLETE discard_pipes=0 capture_pipes=2 reexec=passed archive=passed inet_sockets=0' >/dev/ttyS0
+echo 'RYNIT_PRIVACY_OUTPUT_COMPLETE discard_pipes=0 capture_pipes=2 cat_redaction=passed reexec=passed archive=passed inet_sockets=0' >/dev/ttyS0
 rynctl poweroff

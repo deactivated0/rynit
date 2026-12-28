@@ -60,9 +60,11 @@ python3 benchmarks/privacy_output.py \
   --bin-dir /mnt/Games2/rynit-goal-work/target/release
 ```
 
-The test ran with Rynit 1.0.0 release executables from the production source
-tree at `22480c5bdc95076987f797afc881c2fcd7319541`. The production Rust source
-has not changed since that revision. The scenario and guest-init scripts and
+The test ran with Rynit 1.0.0 release executables from production source
+commit `22480c5bdc95076987f797afc881c2fcd7319541`. That source statement was
+current when this run completed. Later production changes make this a
+historical result; the current-source rerun is in the
+[R2 report](../privacy-runtime-r2/README.md). The scenario and guest-init scripts and
 the tested artifacts are identified by SHA-256 below. The final serial logs
 and lab JSON remain local at
 `/mnt/Games2/rynit/vm/state/privacy-output-5jqk4i__/`; they are not committed.
