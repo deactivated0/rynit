@@ -17,13 +17,19 @@ not enter its diagnostic assertion, so this run captured no failure output.
 Shell completion checks passed, QEMU exited with status 0, and `qemu-img check`
 reported no image errors.
 
-This is a non-reproduction, not a root-cause finding. The first failed run did
-not print the `rynctl` `Output` value, so its stderr cannot be recovered from
-the saved trace. The separate 50-attempt release-binary probe also did not
+This is a non-reproduction, not a confirmed root-cause finding. The leading
+hypothesis is that the original 500 ms deadline expired before the `false`
+reload process was reaped under TCG scheduling. `TimeoutStartSec` directly
+bounds reload hooks in the manager, and an expired deadline records the
+distinct `ExecReload timed out` message ([deadline setup](../../../crates/rynit/src/manager/control.rs#L792),
+[timeout result](../../../crates/rynit/src/manager/mod.rs#L3149)). That would
+produce exit status 1 while failing the test's expected exit-status text. The
+first failed trace did not print the `rynctl` `Output` value, so its stderr
+cannot be recovered and this hypothesis is unconfirmed. The separate
+50-attempt release-binary probe and this matching-source package rerun did not
 reproduce the failure. The current source keeps the specific exit-status and
 stderr assertions, gives the non-timeout case a 5 s deadline, and retains a
-separate 100 ms timeout case. No code change is claimed to fix the original
-intermittent result.
+separate 100 ms timeout case.
 
 ## Configuration
 
