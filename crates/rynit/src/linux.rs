@@ -1,7 +1,7 @@
 use rustix::event::epoll::{self, EventData, EventFlags};
 use rustix::fd::{AsFd, FromRawFd, OwnedFd};
 use rustix::time::{Itimerspec, TimerfdTimerFlags, Timespec, timerfd_settime};
-use std::io::{self, BufRead, BufReader};
+use std::io::{self, BufRead, BufReader, Read};
 use std::mem::MaybeUninit;
 use std::path::Path;
 
@@ -16,6 +16,8 @@ pub const SIGNALS: &[i32] = &[
     libc::SIGUSR2,
 ];
 const SIGNAL_BATCH: usize = 8;
+/// Bound the shutdown mount-list buffer before any unmount operation begins.
+const MAX_SHUTDOWN_MOUNTINFO_BYTES: u64 = 4 * 1024 * 1024;
 
 pub fn signal_fd() -> io::Result<OwnedFd> {
     // SAFETY: the signal set is initialized before use. The manager is single
@@ -141,6 +143,20 @@ fn early_mount_presence_from_reader(mut reader: impl BufRead) -> io::Result<u8> 
     }
 }
 
+fn read_bounded_mountinfo(reader: impl Read, limit: u64) -> io::Result<String> {
+    let mut contents = String::new();
+    reader
+        .take(limit.saturating_add(1))
+        .read_to_string(&mut contents)?;
+    if contents.len() as u64 > limit {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "mountinfo exceeds the shutdown scan limit",
+        ));
+    }
+    Ok(contents)
+}
+
 pub fn early_mounts() -> io::Result<()> {
     use rustix::mount::{MountFlags as M, mount};
     let read_mountinfo = || {
@@ -228,7 +244,10 @@ pub fn unmount_for_shutdown() -> io::Result<()> {
     use std::ffi::OsString;
     use std::os::unix::ffi::OsStringExt;
 
-    let contents = std::fs::read_to_string("/proc/self/mountinfo")?;
+    let contents = read_bounded_mountinfo(
+        std::fs::File::open("/proc/self/mountinfo")?,
+        MAX_SHUTDOWN_MOUNTINFO_BYTES,
+    )?;
     let mut mounts = contents
         .lines()
         .filter_map(|line| line.split_ascii_whitespace().nth(4))
@@ -276,7 +295,7 @@ pub fn unmount_for_shutdown() -> io::Result<()> {
 mod tests {
     use super::{
         arm_timer, decode_signal_batch, early_mount_bit, early_mount_presence,
-        early_mount_presence_from_reader,
+        early_mount_presence_from_reader, read_bounded_mountinfo,
     };
     use rustix::time::{
         ClockId, TimerfdClockId, TimerfdFlags, clock_gettime, timerfd_create, timerfd_gettime,
@@ -363,6 +382,20 @@ mod tests {
                 .unwrap_err()
                 .to_string(),
             "read past supplied mountinfo"
+        );
+    }
+
+    #[test]
+    fn shutdown_mountinfo_reader_enforces_its_byte_limit() {
+        assert_eq!(
+            read_bounded_mountinfo(Cursor::new(b"mountinfo"), 9).unwrap(),
+            "mountinfo"
+        );
+        let error = read_bounded_mountinfo(Cursor::new(b"mountinfo!"), 9).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(
+            error.to_string(),
+            "mountinfo exceeds the shutdown scan limit"
         );
     }
 
