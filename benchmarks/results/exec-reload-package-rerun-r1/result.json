@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-28",
+  "purpose": "matching-source Artix package-check rerun for an intermittent ExecReload test failure",
+  "source_commit": "2b02a11576951cbeaef4faf4f06caa20715829b6",
+  "package": "rynit 1.0.0-1",
+  "diagnostic_change": "The failure assertion prints the captured Output only if it fails; expected behavior and the 500ms setting are unchanged.",
+  "result": {
+    "package_check": "passed",
+    "rust_tests_total": {
+      "passed": 332,
+      "failed": 0
+    },
+    "manager_integration_tests": {
+      "passed": 52,
+      "failed": 0,
+      "elapsed_seconds": 64.71,
+      "exec_reload_failure_case": "passed"
+    },
+    "shell_completion_checks": "passed",
+    "qemu_status": 0,
+    "qemu_img_check": "passed"
+  },
+  "environment": {
+    "distribution": "Artix Linux x86_64",
+    "rust": "1.101.0-1",
+    "qemu": "11.1.3",
+    "acceleration": "TCG",
+    "machine": "q35",
+    "vcpus": 4,
+    "memory_mib": 4096,
+    "gpu_or_game_test": false,
+    "vm_state_storage": "Games2"
+  },
+  "interpretation": "The original failure was not reproduced. Its saved trace omitted the failing rynctl Output, so the original cause remains undetermined.",
+  "trace_sha256": "e9622f6ac0405201cf35384b55df9137b85c1e5141ec74f70ce9e6741cfc37cc",
+  "raw_trace_in_repository": false,
+  "qcow2_image_in_repository": false,
+  "package_archives_in_repository": false
+}
