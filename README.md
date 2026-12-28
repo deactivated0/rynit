@@ -25,6 +25,24 @@ Rynit can run as system PID 1 or as a per-user service manager. It supervises se
 
 A fair comparison needs equivalent minimal console service workloads, fixed VM resources, and the same boot-to-login milestone. KVM benchmark boots started: 0; target: 30 per system; valid samples: 0/30 each. The three milestone counts shown above are PID 1 readiness, essential-service readiness, and serial TTY login. Since each milestone has n=0, mean, minimum, maximum, median, P95, P99, standard deviation, and 95% confidence intervals are unavailable, not zero milliseconds. TCG was used only for functional checks; its timings are excluded. See the [scope report and detailed numeric summary](benchmarks/results/linux-init-console-scope-r1/README.md) and [machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
 
+### Phase-by-phase timing table
+
+These six end-to-end phases are **Not measured** for every init system in the current scope. KVM access is unavailable to the benchmark account, and TCG timings are excluded. Each current sample count is `n=0`; see the scope report for fixture status, blockers, and historical measurements with different phase boundaries.
+
+| Init system | Kernel → PID 1 | PID 1 → login: prompt | Boot → login: prompt | login: → shell prompt | Command response | Shutdown complete |
+|---|---|---|---|---|---|---|
+| Rynit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| Dinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| systemd (upstream) | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| Liberated systemd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| OpenRC | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| runit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| s6/s6-rc | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| SysVinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| BusyBox init | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| GNU Shepherd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| Finit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+
 ### Historical boot-speed context
 
 The values below are medians in milliseconds from older 30-pair KVM comparisons of Rynit `0.1.0-61`. Each cell is **target / Rynit** from that pair series. “Service-ready” is manager execution to the essential-workload marker; “TTY login” is QEMU launch to the serial login prompt. These are separate historical experiments, not measurements of current Rynit `1.0.0` or a ranking across different guest distributions. Current-scope KVM samples remain 0/30 for every system.
