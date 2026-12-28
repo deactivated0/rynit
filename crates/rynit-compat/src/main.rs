@@ -54,6 +54,7 @@ fn translate(arguments: impl IntoIterator<Item = String>) -> Result<Vec<String>,
                 "--user" | "--system" | "--all" | "-a" | "--failed" | "--no-pager"
                 | "--no-block" | "--quiet" | "-q" | "--now" | "--full" | "--json" => argv.push(arg),
                 "--output=json" | "-ojson" | "-o=json" => argv.push("--json".into()),
+                "--output=table" | "-otable" | "-o=table" => {}
                 "--output" | "-o" => {
                     let value = arguments
                         .next()
@@ -139,21 +140,47 @@ mod tests {
     }
 
     #[test]
-    fn compatibility_forwards_the_native_management_operations() {
-        for command in [
-            "daemon-reexec",
-            "edit",
-            "emergency",
-            "exit",
-            "hibernate",
-            "isolate",
+    fn compatibility_preserves_all_36_supported_commands() {
+        let expected = [
+            "status",
+            "start",
+            "stop",
+            "restart",
+            "reload",
+            "reload-or-restart",
+            "enable",
+            "disable",
+            "reset-failed",
+            "mask",
+            "unmask",
+            "is-active",
+            "is-enabled",
+            "is-failed",
+            "is-system-running",
+            "list-units",
+            "list-unit-files",
+            "list-dependencies",
             "list-sockets",
             "list-timers",
-            "reset-failed",
+            "show",
+            "cat",
+            "edit",
+            "daemon-reload",
+            "daemon-reexec",
+            "get-default",
+            "set-default",
+            "isolate",
             "rescue",
+            "emergency",
+            "reboot",
+            "poweroff",
+            "halt",
             "suspend",
-        ] {
-            assert!(COMMANDS.contains(&command), "missing {command}");
+            "hibernate",
+            "exit",
+        ];
+        assert_eq!(COMMANDS, expected.as_slice());
+        for command in expected {
             assert_eq!(translate([command.to_owned()]).unwrap(), [command]);
         }
     }
@@ -176,6 +203,12 @@ mod tests {
             assert_eq!(
                 translate([option.to_owned(), "show".into(), "nginx".into()]).unwrap(),
                 ["--json", "show", "--", "nginx"]
+            );
+        }
+        for option in ["--output=table", "-otable", "-o=table"] {
+            assert_eq!(
+                translate([option.to_owned(), "list-units".into()]).unwrap(),
+                ["list-units"]
             );
         }
         assert_eq!(

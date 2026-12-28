@@ -98,3 +98,22 @@ launch.
 The optional `rynit-compat` package installs a separate `systemctl` translator
 under `/usr/lib/rynit/compat/`. It is not a full systemd implementation, does
 not provide the systemd manager D-Bus API, and does not replace `/usr/bin/systemctl`.
+
+The translator forwards this fixed 36-command subset:
+
+| Category | Commands |
+| --- | --- |
+| Lifecycle and enablement | `status`, `start`, `stop`, `restart`, `reload`, `reload-or-restart`, `enable`, `disable`, `reset-failed`, `mask`, `unmask` |
+| State checks | `is-active`, `is-enabled`, `is-failed`, `is-system-running` |
+| Listing and inspection | `list-units`, `list-unit-files`, `list-dependencies`, `list-sockets`, `list-timers`, `show`, `cat`, `edit` |
+| Manager and targets | `daemon-reload`, `daemon-reexec`, `get-default`, `set-default`, `isolate`, `rescue`, `emergency` |
+| Power and session | `reboot`, `poweroff`, `halt`, `suspend`, `hibernate`, `exit` |
+
+It accepts `--system`, `--user`, `--all`/`-a`, `--failed`, `--no-pager`,
+`--no-block`, `--quiet`/`-q`, `--now`, `--full`, `--json`, `--type`, and
+`--state`. Output selection accepts `--output=json`, `--output json`,
+`-ojson`, or `-o=json`; table output accepts `--output=table`,
+`--output table`, `-otable`, `-o=table`, or `-o table`. Rynit adds `--json` as
+an alias and the user-manager-only `exit` operation; those are Rynit
+extensions. Unsupported commands, options, and output formats return status 2
+with a diagnostic.
