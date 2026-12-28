@@ -84,7 +84,7 @@ pub fn duration(value: &str) -> io::Result<Duration> {
 
 fn private_dir(path: &Path) -> io::Result<()> {
     let attr = fs::symlink_metadata(path)?;
-    if !attr.is_dir() || attr.uid() != geteuid().as_raw() || attr.mode() & 0o022 != 0 {
+    if !attr.is_dir() || attr.uid() != geteuid().as_raw() || attr.mode() & 0o077 != 0 {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
             format!("unsafe log directory {}", path.display()),
@@ -648,6 +648,7 @@ fn recover(
 mod tests {
     use super::*;
     use std::fs::FileTimes;
+    use std::os::unix::fs::PermissionsExt;
     use std::sync::atomic::{AtomicU64, Ordering};
 
     const BOOT_A: &str = "00000000-0000-0000-0000-000000000001";
@@ -712,6 +713,27 @@ mod tests {
             fs::metadata(segment_path(&dir, 1, false)).unwrap().mode() & 0o777,
             0o600
         );
+    }
+
+    #[test]
+    fn archive_refuses_group_or_other_accessible_directories() {
+        let temporary = Temp::new();
+        let dir = temporary.archive();
+        DirBuilder::new()
+            .mode(0o700)
+            .create(dir.parent().unwrap())
+            .unwrap();
+        DirBuilder::new().mode(0o755).create(&dir).unwrap();
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+
+        assert_eq!(
+            disk_usage(&dir).unwrap_err().kind(),
+            io::ErrorKind::PermissionDenied
+        );
+        let error = Writer::open(dir, BOOT_A.into(), 4096, 16384, true)
+            .err()
+            .expect("writer must refuse a readable archive directory");
+        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
     }
 
     #[test]
