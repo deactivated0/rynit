@@ -12,7 +12,7 @@ The ten-system console matrix has no valid performance samples. The account cann
 
 The requested [six-phase timing table](../README.md#phase-by-phase-timing-table) shows kernel-to-PID 1, PID 1-to-login, boot-to-login, login-to-shell, command response, and shutdown for the same systems. These current phases are marked **Not measured**; the scope report defines the endpoints and keeps historical results with different timing boundaries separate.
 
-The current-source host workspace `--all-targets` suite passed all 395 tests, including 55 manager integration tests and the `ExecReload` failure/deadline case. It also verifies that the shipped default target leaves `rynlogd` inactive, creates no persistent archive, and that archive directories and files use owner-only modes. Rust formatting and strict workspace Clippy passed across all targets. The `ExecReload` test now prints captured `rynctl` output at its setup and teardown assertions when they fail; expected statuses, messages, and deadlines are unchanged. This run does not reproduce the original package-check failure, whose `rynctl` stderr was not retained. Its root cause remains unconfirmed. [Current-source report and machine-readable result](results/exec-reload-current-source-r1/README.md).
+The current-source host workspace `--all-targets` suite passed all 396 tests, including 55 manager integration tests and the `ExecReload` failure/deadline case. It also verifies that the shipped default target leaves `rynlogd` inactive and creates no persistent archive. Archive directories are created with owner-only mode `0700`, segment and lock files use `0600`, and readers and writers reject existing archive directories accessible to group or other users. Rust formatting and strict workspace Clippy passed across all targets. The `ExecReload` test now prints captured `rynctl` output at its setup and teardown assertions when they fail; expected statuses, messages, and deadlines are unchanged. This run does not reproduce the original package-check failure, whose `rynctl` stderr was not retained. Its root cause remains unconfirmed. [Current-source report and machine-readable result](results/exec-reload-current-source-r1/README.md).
 
 ### Simplified boot and command timing comparison
 
@@ -33,7 +33,23 @@ All six current comparison phases have zero valid KVM samples. â€œNot measuredâ€
 
 ### Binary size and memory context
 
-A current-source size check measured Rynit's stripped portable and compact PID 1 binaries at 1,758,544 and 1,401,504 bytes. It did not measure runtime memory or boot performance. Current like-for-like binary sizes for competing init systems are unavailable. The [build report](results/current-binary-size-r1/README.md) records source commit, profiles, toolchain, and binary hashes. Historical 30-pair PID 1 PSS values for Rynit `0.1.0-54` and five comparators are summarized in the [root README](../README.md#historical-pid-1-memory-context); those values are not measurements of Rynit `1.0.0`.
+The latest recorded stripped Rynit PID 1 binaries were 1,758,544 bytes (portable) and 1,401,504 bytes (compact), built from source commit `246024d`. The compact profile was 20.3% smaller in that build. Current comparable binary sizes and runtime memory measurements for competing init systems are unavailable.
+
+| Init system / build | Stripped PID 1 binary | Current boot samples | Current PID 1 RSS/PSS |
+|---|---:|---:|---|
+| Rynit portable | 1,758,544 bytes | 0 | Not measured |
+| Rynit compact | 1,401,504 bytes | 0 | Not measured |
+| Dinit | Not measured | 0 | Not measured |
+| systemd (upstream) | Not measured | 0 | Not measured |
+| Liberated systemd | Not measured | 0 | Not measured |
+| OpenRC | Not measured | 0 | Not measured |
+| runit | Not measured | 0 | Not measured |
+| s6 | Not measured | 0 | Not measured |
+| SysVinit | Not measured | 0 | Not measured |
+| BusyBox init | Not measured | 0 | Not measured |
+| GNU Shepherd | Not measured | 0 | Not measured |
+
+The [build report](results/current-binary-size-r1/README.md) records the source commit, profiles, toolchain, and binary hashes. These two sizes compare Rynit build profiles only; they do not show that Rynit is smaller or faster than a competitor. Historical 30-pair PID 1 PSS values for Rynit `0.1.0-54` and five comparators are summarized in the [root README](../README.md#historical-pid-1-memory-context); those values are not measurements of Rynit `1.0.0`.
 
 ## Capability inheritance functional check
 

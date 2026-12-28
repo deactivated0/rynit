@@ -55,7 +55,8 @@ Persistent history is enabled only by starting `rynlogd`. The shipped
 shipped unit files, verifies that the daemon remains inactive after the
 default target reaches readiness, and confirms that no archive directory was
 created. The writer creates archive directories with mode `0700` and lock and
-segment files with mode `0600`. Omit its
+segment files with mode `0600`. Readers and writers reject pre-existing archive
+directories with any group or other permission bits set. Omit its
 syslog option to retain records locally. The archive has configurable size
 and age limits (`--max-size` and `--max-age`) and supports immediate deletion
 with `rynlog --vacuum-size` or `rynlog --vacuum-time`. Age expiration removes

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "run_date": "2026-12-29",
-  "source_commit": "4e39a6f",
+  "source_commit": "98e0250",
   "scope": "current-source host correctness validation",
   "environment": {
     "host_architecture": "x86_64 Linux",
@@ -14,10 +14,10 @@
   },
   "tests": {
     "command": "cargo test --locked --workspace --all-targets --quiet",
-    "passed": 395,
+    "passed": 396,
     "failed": 0,
     "packages": {
-      "rynit": {"passed": 344, "failed": 0},
+      "rynit": {"passed": 345, "failed": 0},
       "rynit-compat": {"passed": 5, "failed": 0},
       "rynit-migrate": {"passed": 22, "failed": 0},
       "rynit-gaming": {"passed": 24, "failed": 0}
@@ -44,7 +44,8 @@
     "persistent_archive_directory_created": false,
     "archive_directory_mode": "0700",
     "lock_and_segment_modes": "0600",
-    "archive_permission_regression": "passed"
+    "archive_permission_regression": "passed",
+    "preexisting_group_or_other_accessible_directory": "rejected by reader and writer"
   },
   "performance_benchmark_sample": false,
   "limitations": [

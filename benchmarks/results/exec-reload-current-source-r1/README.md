@@ -7,7 +7,7 @@ not change any expected exit status, error text, or timeout.
 
 ## Result
 
-The full workspace `--all-targets` test command passed 395 tests: Rynit 344,
+The full workspace `--all-targets` test command passed 396 tests: Rynit 345,
 compatibility 5, migration 22, and gaming policy 24. All 55 Rynit manager
 integration tests passed, including
 `exec_reload_reports_failure_and_enforces_the_service_deadline`. This run also
@@ -17,8 +17,10 @@ inactive, and verifies no persistent archive directory is created. `cargo fmt
 --all -- --check` passed, and strict workspace Clippy passed across all targets
 with `-D warnings`.
 
-The core library test also verifies archive directories are created with mode
+The core library tests verify archive directories are created with mode
 `0700`, while writer/archive locks and active and sealed segments use `0600`.
+They also verify that readers and writers reject an existing archive directory
+with group or other permission bits set.
 
 The direct test exercises a failed reload command with a 5-second deadline and
 a separate 100-millisecond reload timeout. Both behaviors passed. This run
@@ -27,7 +29,7 @@ the original package-check failure.
 
 ## Configuration and limits
 
-- Source commit: `0a935fb`
+- Source commit: `98e0250`
 - Rust and Cargo: `1.101.0`
 - Host: x86_64 Linux
 - C compiler and Rust linker: Zig 0.17.1 wrapper targeting host glibc 2.44,

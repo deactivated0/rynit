@@ -42,9 +42,25 @@ These six end-to-end phases are **Not measured** for every init system in the cu
 | BusyBox init | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | GNU Shepherd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 
-Binary size is not available as a like-for-like cross-init measurement in this matrix. A separate historical 30-pair Rynit build-profile study measured a stripped PID 1 binary of 1,152,728 bytes with fat LTO versus 1,344,856 bytes with the default profile, with 144 KiB lower median PID 1 PSS. Its readiness interval crossed zero. This compares two Rynit builds only; it does not show that Rynit is smaller or faster than another init system. See the [matched compiler report](benchmarks/results/compiler-lto-r1/README.md) and [compiler profile details](docs/compiler-profiles.md).
+### Binary size and resource snapshot
 
-A current-source size check at commit `246024d` measured stripped portable and compact Rynit PID 1 binaries at 1,758,544 bytes and 1,401,504 bytes. The compact profile is 20.3% smaller in this Rust 1.101.0 / Zig 0.17.1 build. Boot time, service latency, RSS, and PSS were not measured for these two current-source builds, and executable sizes for the competing init systems are unavailable. See the [current binary-size report](benchmarks/results/current-binary-size-r1/README.md).
+The latest recorded Rynit size build used source commit `246024d`. It measured stripped x86-64 PID 1 binaries; the compact profile was 20.3% smaller than the portable profile. Current comparable sizes for other init systems are unavailable.
+
+| Init system / build | Stripped PID 1 binary | Current boot samples | Current PID 1 RSS/PSS |
+|---|---:|---:|---|
+| Rynit portable | 1,758,544 bytes | 0 | Not measured |
+| Rynit compact | 1,401,504 bytes | 0 | Not measured |
+| Dinit | Not measured | 0 | Not measured |
+| systemd (upstream) | Not measured | 0 | Not measured |
+| Liberated systemd | Not measured | 0 | Not measured |
+| OpenRC | Not measured | 0 | Not measured |
+| runit | Not measured | 0 | Not measured |
+| s6 | Not measured | 0 | Not measured |
+| SysVinit | Not measured | 0 | Not measured |
+| BusyBox init | Not measured | 0 | Not measured |
+| GNU Shepherd | Not measured | 0 | Not measured |
+
+The size results compare two Rynit build profiles only. They do not establish that Rynit is smaller or faster than another init system. No boot time, service latency, RSS, or PSS was measured for those builds. See the [current binary-size report](benchmarks/results/current-binary-size-r1/README.md), [historical matched compiler report](benchmarks/results/compiler-lto-r1/README.md), and [compiler profile details](docs/compiler-profiles.md).
 
 ### Historical PID 1 memory context
 
