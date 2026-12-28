@@ -692,6 +692,29 @@ mod tests {
     }
 
     #[test]
+    fn archive_directories_locks_and_segments_are_owner_only() {
+        let temporary = Temp::new();
+        let dir = temporary.archive();
+        let mut writer = Writer::open(dir.clone(), BOOT_A.into(), 4096, 16384, true).unwrap();
+
+        for path in [dir.parent().unwrap(), dir.as_path()] {
+            assert_eq!(fs::metadata(path).unwrap().mode() & 0o777, 0o700);
+        }
+        for name in ["writer.lock", "archive.lock"] {
+            assert_eq!(fs::metadata(dir.join(name)).unwrap().mode() & 0o777, 0o600);
+        }
+
+        append(&mut writer, 17, 1, 1, "private record");
+        let active = segment_path(&dir, 1, true);
+        assert_eq!(fs::metadata(&active).unwrap().mode() & 0o777, 0o600);
+        writer.finish().unwrap();
+        assert_eq!(
+            fs::metadata(segment_path(&dir, 1, false)).unwrap().mode() & 0o777,
+            0o600
+        );
+    }
+
+    #[test]
     fn retention_age_parser_accepts_supported_units_and_rejects_invalid_values() {
         assert_eq!(duration("30s").unwrap(), Duration::from_secs(30));
         assert_eq!(duration("15m").unwrap(), Duration::from_secs(900));
