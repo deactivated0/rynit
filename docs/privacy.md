@@ -50,7 +50,11 @@ output before it reaches the manager's ring. This also excludes that output
 from the optional archive and syslog forwarding. See the
 [service output rules](units.md#service-output).
 
-Persistent history is enabled only by starting `rynlogd`. Omit its
+Persistent history is enabled only by starting `rynlogd`. The shipped
+`default.target` does not start it: a manager integration test loads both
+shipped unit files, verifies that the daemon remains inactive after the
+default target reaches readiness, and confirms that no archive directory was
+created. Omit its
 syslog option to retain records locally. The archive has configurable size
 and age limits (`--max-size` and `--max-age`) and supports immediate deletion
 with `rynlog --vacuum-size` or `rynlog --vacuum-time`. Age expiration removes

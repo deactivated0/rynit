@@ -7,13 +7,15 @@ not change any expected exit status, error text, or timeout.
 
 ## Result
 
-The full workspace `--all-targets` test command passed 393 tests: Rynit 342,
-compatibility 5, migration 22, and gaming policy 24. All 54 Rynit manager
+The full workspace `--all-targets` test command passed 394 tests: Rynit 343,
+compatibility 5, migration 22, and gaming policy 24. All 55 Rynit manager
 integration tests passed, including
 `exec_reload_reports_failure_and_enforces_the_service_deadline`. This run also
-built and tested the PAM session example target. `cargo fmt --all -- --check`
-passed, and strict workspace Clippy passed across all targets with
-`-D warnings`.
+built and tested the PAM session example target. A new integration check loads
+the shipped system target and logger service, confirms `rynlogd` stays
+inactive, and verifies no persistent archive directory is created. `cargo fmt
+--all -- --check` passed, and strict workspace Clippy passed across all targets
+with `-D warnings`.
 
 The direct test exercises a failed reload command with a 5-second deadline and
 a separate 100-millisecond reload timeout. Both behaviors passed. This run
