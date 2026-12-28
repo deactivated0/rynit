@@ -42,6 +42,8 @@ These six end-to-end phases are **Not measured** for every init system in the cu
 | BusyBox init | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | GNU Shepherd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 
+Binary size is not available as a like-for-like cross-init measurement in this matrix. A separate historical 30-pair Rynit build-profile study measured a stripped PID 1 binary of 1,152,728 bytes with fat LTO versus 1,344,856 bytes with the default profile, with 144 KiB lower median PID 1 PSS. Its readiness interval crossed zero. This compares two Rynit builds only; it does not show that Rynit is smaller or faster than another init system. See the [matched compiler report](benchmarks/results/compiler-lto-r1/README.md) and [compiler profile details](docs/compiler-profiles.md).
+
 ### Historical boot-speed context
 
 The values below are medians in milliseconds from older 30-pair KVM comparisons of Rynit `0.1.0-61`. Each cell is **target / Rynit** from that pair series. “Service-ready” is manager execution to the essential-workload marker; “TTY login” is QEMU launch to the serial login prompt. These are separate historical experiments, not measurements of current Rynit `1.0.0` or a ranking across different guest distributions. Current-scope KVM samples remain 0/30 for every system.
