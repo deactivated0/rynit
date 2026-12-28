@@ -156,6 +156,50 @@ fn status_json_reports_manager_summary_and_per_unit_properties() {
 }
 
 #[test]
+fn status_and_properties_hide_inline_environment_values_and_cat_can_redact_them() {
+    let session = Session::with_setup(&[], &[], |root| {
+        write(
+            root,
+            "secret.service",
+            "[Service]\nExecStart=/usr/bin/sleep 30\nEnvironment=RYNIT_TEST_TOKEN=unit-secret-value\n",
+        );
+        Ok(())
+    })
+    .unwrap();
+    assert!(session.ctl(&["start", "secret.service"]).status.success());
+
+    for args in [
+        vec!["show", "secret.service"],
+        vec!["show", "--json", "secret.service"],
+        vec!["status", "secret.service"],
+        vec!["status", "--json", "secret.service"],
+    ] {
+        let output = session.ctl(&args);
+        assert!(output.status.success(), "{output:?}");
+        let output = String::from_utf8(output.stdout).unwrap();
+        assert!(
+            !output.contains("unit-secret-value"),
+            "diagnostic exposed the service environment: {output}"
+        );
+    }
+
+    let plain = session.ctl(&["cat", "secret.service"]);
+    assert!(plain.status.success(), "{plain:?}");
+    let plain = String::from_utf8(plain.stdout).unwrap();
+    assert!(plain.contains("RYNIT_TEST_TOKEN=unit-secret-value"));
+
+    let redacted = session.ctl(&["cat", "--redact", "secret.service"]);
+    assert!(redacted.status.success(), "{redacted:?}");
+    let redacted = String::from_utf8(redacted.stdout).unwrap();
+    assert!(
+        redacted.contains("RYNIT_TEST_TOKEN=[REDACTED]"),
+        "{redacted}"
+    );
+    assert!(!redacted.contains("unit-secret-value"), "{redacted}");
+    assert!(session.ctl(&["stop", "secret.service"]).status.success());
+}
+
+#[test]
 fn shutdown_stops_a_dependency_chain_in_reverse_order() {
     let mut session = Session::with_setup(&[], &[], |root| {
         let stop_log = root.join("stop-order");
