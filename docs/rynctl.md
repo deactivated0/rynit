@@ -46,9 +46,11 @@ readiness still determine whether a blocking start succeeds.
 - `show UNIT` prints machine-readable properties as key/value lines.
   `show --json UNIT` returns JSON. `status --json` returns a manager summary or
   unit properties.
-- `cat UNIT` prints the selected unit file. `edit UNIT` opens a checked local
-  copy with `VISUAL`, `EDITOR`, or `vi`, then reloads the graph after a
-  successful edit.
+- `cat UNIT` prints the selected unit file. `cat --redact UNIT` replaces
+  inline `Environment=` values with `[REDACTED]` before writing the output.
+  It does not inspect command arguments or other directives for secrets.
+  `edit UNIT` opens a checked local copy with `VISUAL`, `EDITOR`, or `vi`, then
+  reloads the graph after a successful edit.
 - `daemon-reload` validates configuration transactionally. A rejected edit
   leaves the active graph in place. `daemon-reexec` safely re-executes PID 1
   for the supported handoff state.
@@ -75,6 +77,7 @@ manager; system scope does not offer an interactive-shell exit operation.
 | `--no-block` | Return after accepting a supported lifecycle request. |
 | `--now` | Start after `enable`, or stop after `disable`. |
 | `--json` | Request JSON for `status`, `show`, and list commands. |
+| `--redact` | For `cat` only, replace inline `Environment=` values before displaying the unit. |
 
 Options that do not apply to the selected command return an error instead of
 being silently ignored. `--no-pager` and `--full` are accepted without

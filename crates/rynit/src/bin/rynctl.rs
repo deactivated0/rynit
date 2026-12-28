@@ -16,6 +16,7 @@ struct Options {
     now: bool,
     all: bool,
     failed: bool,
+    redact: bool,
     unit_type: Option<String>,
     state: Option<String>,
     argv: Vec<String>,
@@ -40,7 +41,7 @@ fn usage() {
                   unmask, isolate, rescue, emergency, reboot, poweroff, halt, suspend, hibernate, exit\n\
         Optional helper commands (when installed): migrate, gaming\n\
         Options: --all, --failed, --type[=]service|target|timer|path|socket|mount|automount|swap|crypt, --state[=]STATE, --quiet,\n\
-                 --no-block (start/stop/restart), --now (enable/disable), --json (status/show/list), --no-pager, --full"
+                 --no-block (start/stop/restart), --now (enable/disable), --json (status/show/list), --redact (cat), --no-pager, --full"
     );
 }
 
@@ -70,6 +71,7 @@ fn parse_options<S: Into<OsString>>(
             "--system" => options.user = false,
             "--quiet" | "-q" => options.quiet = true,
             "--json" => options.json = true,
+            "--redact" => options.redact = true,
             "--no-block" => options.nowait = true,
             "--now" => options.now = true,
             "--all" | "-a" => options.all = true,
@@ -136,6 +138,10 @@ fn run() -> io::Result<u8> {
     let name = args.next().map(unit_name);
     if args.next().is_some() {
         eprintln!("rynctl: expected one unit name");
+        return Ok(2);
+    }
+    if options.redact && command != "cat" {
+        eprintln!("rynctl: --redact is available only for cat");
         return Ok(2);
     }
     let default_target = match command {
@@ -232,6 +238,11 @@ fn run() -> io::Result<u8> {
         };
         response = ipc::call(options.user, action, arg)?;
     }
+    let body = if options.redact && command == "cat" && response.code == 0 {
+        rynit::config::redact_inline_environment(&response.body)
+    } else {
+        response.body
+    };
     if !options.quiet {
         if response.code == 0
             || matches!(
@@ -239,9 +250,9 @@ fn run() -> io::Result<u8> {
                 "status" | "is-active" | "is-failed" | "is-enabled" | "is-system-running"
             ) && response.code < 4
         {
-            io::stdout().write_all(response.body.as_bytes())?;
+            io::stdout().write_all(body.as_bytes())?;
         } else {
-            io::stderr().write_all(response.body.as_bytes())?;
+            io::stderr().write_all(body.as_bytes())?;
         }
     }
     Ok(response.code)
@@ -613,6 +624,11 @@ mod tests {
         assert!(options.nowait);
         assert!(options.quiet);
         assert_eq!(options.argv, ["start", "nginx"]);
+
+        let options =
+            parse_options(["cat", "--redact", "worker.service"].map(str::to_owned)).unwrap();
+        assert!(options.redact);
+        assert_eq!(options.argv, ["cat", "worker.service"]);
     }
 
     #[test]

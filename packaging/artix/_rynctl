@@ -35,6 +35,7 @@ _arguments -C \
   '--now[Start or stop while enabling or disabling]' \
   '--full[Do not truncate output]' \
   '--json[Emit machine-readable output]' \
+  '--redact[Hide inline Environment values in cat output]' \
   '1:command:->command' \
   '*:argument:->argument'
 

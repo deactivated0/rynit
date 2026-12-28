@@ -44,6 +44,11 @@ COMP_WORDS=(rynctl daemon-r)
 COMP_CWORD=1
 _rynctl
 assert_has daemon-reexec
+
+COMP_WORDS=(rynctl --red)
+COMP_CWORD=1
+_rynctl
+assert_has --redact
 BASH
 
 if command -v zsh >/dev/null 2>&1; then

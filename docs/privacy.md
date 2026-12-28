@@ -36,9 +36,12 @@ See the [logging format and retention controls](logging.md).
 
 Authorized callers can read the unit text with `rynctl cat`, so keep
 credentials out of inline `Environment=` values and command arguments.
-Use protected `EnvironmentFile=` inputs or the service's own credential
-mechanism. Ordinary status and properties do not enumerate a service's
-environment variables. Service output can include any text the service
+`rynctl cat --redact` replaces values from inline `Environment=` assignments
+before displaying the unit; it does not redact secrets embedded in command
+arguments or other directives. Review output before sharing it. Use protected
+`EnvironmentFile=` inputs or the service's own credential mechanism. Ordinary
+status and properties do not enumerate a service's environment variables.
+Service output can include any text the service
 writes, including secrets. Service messages are stored as emitted apart
 from bounded length and character handling. Configure applications to
 avoid writing credentials or tokens. `CaptureOutput=no` discards a service's

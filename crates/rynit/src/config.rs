@@ -1226,6 +1226,60 @@ fn arguments(input: &str) -> io::Result<Vec<String>> {
     Ok(args)
 }
 
+/// Return unit text suitable for sharing after replacing inline environment
+/// values. Malformed `Environment=` directives are redacted as a whole so a
+/// parse error cannot accidentally reveal their contents.
+pub fn redact_inline_environment(input: &str) -> String {
+    let mut output = String::with_capacity(input.len());
+    for line in input.split_inclusive('\n') {
+        let (body, ending) = if let Some(body) = line.strip_suffix("\r\n") {
+            (body, "\r\n")
+        } else if let Some(body) = line.strip_suffix('\n') {
+            (body, "\n")
+        } else {
+            (line, "")
+        };
+        let Some((key, value)) = body.split_once('=') else {
+            output.push_str(line);
+            continue;
+        };
+        if key.trim() != "Environment" {
+            output.push_str(line);
+            continue;
+        }
+
+        let trimmed = value.trim();
+        if trimmed.is_empty() {
+            output.push_str(line);
+            continue;
+        }
+
+        let assignments = arguments(trimmed);
+        let redacted = assignments.ok().and_then(|assignments| {
+            let mut redacted = Vec::with_capacity(assignments.len());
+            for assignment in assignments {
+                let (name, _) = assignment.split_once('=')?;
+                if !valid_environment_key(name) {
+                    return None;
+                }
+                redacted.push(format!("{name}=[REDACTED]"));
+            }
+            (!redacted.is_empty()).then_some(redacted.join(" "))
+        });
+        let leading = value.len() - value.trim_start().len();
+        let trailing = value.len() - value.trim_end().len();
+        output.push_str(key);
+        output.push('=');
+        output.push_str(&value[..leading]);
+        output.push_str(redacted.as_deref().unwrap_or("[REDACTED]"));
+        if trailing > 0 {
+            output.push_str(&value[value.len() - trailing..]);
+        }
+        output.push_str(ending);
+    }
+    output
+}
+
 fn duration(value: &str) -> io::Result<u64> {
     let ms = if let Some(ms) = value.strip_suffix("ms") {
         ms.parse::<u64>().ok()
@@ -2957,6 +3011,38 @@ pub fn system_dirs() -> Vec<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn inline_environment_redaction_handles_quoted_and_malformed_values() {
+        let source = concat!(
+            "# Environment=COMMENTED=unchanged\n",
+            "[Service]\n",
+            "Environment=API_TOKEN=secret \"SESSION_KEY=secret with spaces\" NORMAL=visible\n",
+            "Environment = escaped=secret\\ value\r\n",
+            "Environment=unterminated\"quote\n",
+            "EnvironmentFile=/run/worker.env\n",
+            "ExecStart=/usr/bin/worker --token=review-me\n",
+            "Environment=\n",
+        );
+
+        let redacted = redact_inline_environment(source);
+        assert_eq!(
+            redacted,
+            concat!(
+                "# Environment=COMMENTED=unchanged\n",
+                "[Service]\n",
+                "Environment=API_TOKEN=[REDACTED] SESSION_KEY=[REDACTED] NORMAL=[REDACTED]\n",
+                "Environment = escaped=[REDACTED]\r\n",
+                "Environment=[REDACTED]\n",
+                "EnvironmentFile=/run/worker.env\n",
+                "ExecStart=/usr/bin/worker --token=review-me\n",
+                "Environment=\n",
+            )
+        );
+        for secret in ["secret", "visible"] {
+            assert!(!redacted.contains(secret));
+        }
+    }
 
     fn compact_test_id(id: usize) -> u16 {
         u16::try_from(id).unwrap()

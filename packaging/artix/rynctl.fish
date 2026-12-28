@@ -27,6 +27,7 @@ complete -c rynctl -l quiet -d 'Suppress normal output'
 complete -c rynctl -l now -d 'Start or stop while enabling or disabling'
 complete -c rynctl -l full -d 'Do not truncate output'
 complete -c rynctl -l json -d 'Emit machine-readable output'
+complete -c rynctl -l redact -d 'Hide inline Environment values in cat output'
 
 complete -c rynctl -f -n '__fish_seen_subcommand_from status start stop restart reload reload-or-restart enable disable mask unmask isolate is-active is-enabled is-failed show cat edit list-dependencies reset-failed' -a '(__rynctl_units)'
 complete -c rynctl -f -n '__fish_seen_subcommand_from set-default' -a '(__rynctl_targets)'

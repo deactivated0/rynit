@@ -2,7 +2,7 @@ _rynctl() {
   local scope=--system command= command_index=-1 unit_seen=0 word i
   local -a commands options units
   commands='status start stop restart reload reload-or-restart enable disable mask unmask isolate rescue emergency is-active is-enabled is-failed is-system-running list-units list-unit-files list-dependencies list-timers list-sockets show cat edit daemon-reload daemon-reexec reset-failed get-default set-default reboot poweroff halt suspend hibernate exit'
-  options='--user --system --all --failed --type= --state= --no-pager --no-block --quiet --now --full --json'
+  options='--user --system --all --failed --type= --state= --no-pager --no-block --quiet --now --full --json --redact'
   for ((i = 1; i < COMP_CWORD; i++)); do
     word=${COMP_WORDS[i]}
     if (( i > 1 )) && [[ ${COMP_WORDS[i - 1]} == --type || ${COMP_WORDS[i - 1]} == --state ]]; then
