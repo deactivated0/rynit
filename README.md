@@ -10,7 +10,7 @@ Rynit can run as system PID 1 or as a per-user service manager. It supervises se
 
 ## Linux init systems and benchmark scope
 
-| Init system | TCG functional boots | Valid KVM samples (kernel → PID 1 / PID 1 → login / service / login) | Boot-time statistics |
+| Init system | TCG functional / test status | Valid KVM samples (kernel → PID 1 / PID 1 → login / service / login) | Boot-time statistics |
 | --- | ---: | ---: | --- |
 | systemd | 1 pass (Arch) | 0 / 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
 | SysVinit | 0; source build did not produce its expected init executable | 0 / 0 / 0 / 0 | n=0; no boot or timing |
