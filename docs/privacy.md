@@ -7,6 +7,14 @@ kernel-authenticated Unix sockets. An administrator can configure TCP or UDP
 listeners for socket-activated services. Services, third-party commands, and
 syslog receivers have their own network and privacy policies.
 
+An Artix QEMU TCG runtime check traced IPv4/IPv6 socket creation while the
+manager and selected bundled helpers ran without a network device. It
+detected its positive-control socket call and observed no matching socket
+calls after Rynit started. The check also verified the `CaptureOutput=no`
+and persistent logging paths. See the [runtime privacy report](../benchmarks/results/privacy-runtime-r1/README.md)
+for hashes, scope, and limitations. This is scenario evidence, not proof
+about every service or third-party executable.
+
 ## What the components handle
 
 | Component | Data and destination |
