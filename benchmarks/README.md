@@ -8,6 +8,23 @@ The ten-system console matrix has no valid performance samples. The account cann
 
 The requested [six-phase timing table](../README.md#phase-by-phase-timing-table) shows kernel-to-PID 1, PID 1-to-login, boot-to-login, login-to-shell, command response, and shutdown for the same systems. These current phases are marked **Not measured**; the scope report defines the endpoints and keeps historical results with different timing boundaries separate.
 
+### Simplified boot and command timing comparison
+
+| Init system | Kernel → PID 1 | PID 1 → login: prompt | Boot → login: prompt | login: → shell prompt | Command response | Shutdown complete |
+|---|---|---|---|---|---|---|
+| Rynit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| Dinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| systemd (upstream) | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| Liberated systemd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| OpenRC | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| runit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| s6 | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| SysVinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| BusyBox init | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| GNU Shepherd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+
+All six current comparison phases have zero valid KVM samples. “Not measured” means there is no comparable timing result; it does not mean zero milliseconds. TCG runs are functional checks and are excluded from performance comparisons. The [scope report](results/linux-init-console-scope-r1/README.md) documents endpoints, fixture status, and measurement limits.
+
 ## Capability inheritance functional check
 
 An Artix TCG probe started Rynit as PID 1 with `CAP_CHOWN` ambient, then verified that a service with no capability directives inherited that ambient bit while `NoNewPrivileges=yes` was set. A second service with `AmbientCapabilities=` observed an empty ambient set. Both checks passed, and the guest powered off with the root filesystem read-only and no managed mounts remaining. This is privilege-boundary validation, not a performance sample. The VM had no network or GPU device. See the [report, pinned configuration, and result](results/ambient-capability-inheritance-r1/README.md).
