@@ -3,6 +3,9 @@ use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
 
+// SAFETY: These signatures match libelogind's documented C ABIs. Calls keep
+// the library handle live and pass either a NUL-terminated message or writable
+// storage for the watchdog interval.
 type Notify = unsafe extern "C" fn(libc::c_int, *const libc::c_char) -> libc::c_int;
 type Watchdog = unsafe extern "C" fn(libc::c_int, *mut u64) -> libc::c_int;
 

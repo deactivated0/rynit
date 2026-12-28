@@ -23,6 +23,9 @@ struct Response {
 
 #[repr(C)]
 struct Conversation {
+    // SAFETY: PAM may call this C ABI callback only while the conversation
+    // value supplied to `pam_start` remains alive. The implementation checks
+    // the count and null pointers before reading the message array.
     receive: unsafe extern "C" fn(
         c_int,
         *const *const Message,
@@ -33,6 +36,10 @@ struct Conversation {
 }
 
 #[link(name = "pam")]
+// SAFETY: These declarations match Linux-PAM's C API. Callers keep input C
+// strings and conversation state alive, initialize output slots, use a live
+// handle until `pam_end`, and read returned strings only for their documented
+// lifetime.
 unsafe extern "C" {
     fn pam_start(
         service: *const c_char,
@@ -49,6 +56,10 @@ unsafe extern "C" {
     fn pam_strerror(handle: *mut c_void, status: c_int) -> *const c_char;
 }
 
+/// # Safety
+/// `messages` must point to `count` valid message pointers and `reply` must
+/// point to writable storage for one response pointer for the duration of the
+/// call. PAM owns both regions and keeps them live during the callback.
 unsafe extern "C" fn acknowledge(
     count: c_int,
     messages: *const *const Message,

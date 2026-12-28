@@ -88,6 +88,9 @@ fn monotonic_ns_from_anchor(started: Instant, started_ns: u64, at: Instant) -> u
 const _: () = assert!(std::mem::size_of::<TimingData>() < 3 * std::mem::size_of::<Option<u64>>());
 
 #[cfg(feature = "pgo-dump")]
+// SAFETY: This is LLVM compiler-rt's zero-argument profile-dump C ABI. The
+// symbol is linked only for explicitly instrumented `pgo-dump` builds; its
+// call site runs from the ordinary event loop, not from a signal handler.
 unsafe extern "C" {
     fn __llvm_profile_write_file() -> i32;
 }

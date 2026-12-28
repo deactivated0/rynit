@@ -13,6 +13,9 @@ pub(super) fn serve() -> Result<(), Box<dyn std::error::Error>> {
         return Err("invalid socket adapter environment".into());
     }
 
+    // SAFETY: This function-pointer type matches libelogind's documented C
+    // ABI. The call site holds the library open and passes a writable pointer
+    // for the returned names array.
     type ListenFds = unsafe extern "C" fn(libc::c_int, *mut *mut *mut libc::c_char) -> libc::c_int;
     let mut names = std::ptr::null_mut();
     // SAFETY: libelogind exports the documented sd_listen_fds_with_names ABI.

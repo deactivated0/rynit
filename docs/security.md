@@ -26,3 +26,32 @@ System services can opt in to bounded cgroup v2 delegation with `Delegate=yes`. 
 Some system calls can still wait on a stalled filesystem, including configuration reads, state synchronization and final filesystem shutdown. The non-cgroup process-group fallback cannot contain a descendant that creates another session. Full process-tree containment therefore requires a unified cgroup v2 hierarchy; these kernel and storage conditions remain explicit platform limits rather than claims of isolation.
 
 The optional gaming cgroup broker accepts non-root clients through a world-accessible Unix socket, authenticates each peer with kernel credentials, bounds request length and client slots, reads requests nonblocking, expires incomplete requests after 500 ms, and treats truncated or stalled requests as rejected input rather than allowing them to terminate the root service or stall other launches. Artix KVM tests cover that recovery path. [r142 evidence](../benchmarks/results/gaming-broker-client-r142/README.md) · [Nonblocking handling r145](../benchmarks/results/gaming-broker-nonblocking-r145/README.md)
+
+## Unsafe Rust and FFI boundaries
+
+Rynit uses safe `rustix` interfaces where they cover the required Linux
+operation. Remaining unsafe blocks are concentrated at Linux UAPI calls,
+foreign C interfaces, fork/exec setup, and raw file-descriptor ownership
+transfers. Each unsafe operation has a nearby `SAFETY` comment, or a `# Safety`
+contract for unsafe functions, describing its pointer, lifetime, ABI, or
+process-state invariant. Review those comments with any change to the call or
+its surrounding ownership flow.
+
+- `BorrowedFd` values created from raw numbers must refer to an open descriptor
+  held by another owner for the entire borrow. `OwnedFd::from_raw_fd` is used
+  only for a newly returned unique descriptor or an explicit ownership
+  transfer; the previous owner must not close it afterward.
+- Raw syscall pointers must refer to initialized input or writable output
+  storage of the declared Linux C type, and any supplied length must fit that
+  storage. C strings remain NUL-terminated and alive through the call.
+- The PID 1 fork path relies on the single-threaded manager and keeps the child
+  on setup, `execve`, or `_exit` paths. It must not resume event-loop work in a
+  child that shares inherited process state.
+- Dynamically loaded compatibility callbacks are called only while their
+  library handle remains open and with arguments matching the documented C
+  ABI. Callback implementations validate counts and null pointers before
+  traversing caller-provided arrays.
+
+These invariants reduce the unsafe surface and make ownership review local to
+each call site; they do not replace tests of failure handling or descriptor
+transfer.
