@@ -38,7 +38,7 @@ input and output. The setting applies to future launches. Earlier records
 remain subject to normal retention, and manager diagnostics remain available.
 For direct console output, leave capture at its default and set `Console=yes`.
 
-The archive rotates at 2 MiB per segment by default and limits retained segments to 64 MiB or 128 files. `rynlogd --segment-size=SIZE --max-size=SIZE` configures those limits. Add `rynlogd --max-age=30d` to expire sealed segments 30 days after their last write; the logger schedules the next cleanup for the oldest segment's expiry and adds no retention timer when `--max-age` is unset. Active segments are never removed. `rynlog --disk-usage` reports logical stored bytes. `rynlog --vacuum-size=32M` removes oldest sealed segments until the size limit is met; `rynlog --vacuum-time=30d` immediately removes sealed segments at least 30 days old. Both forms preserve an active segment. Boot offsets are relative to the current kernel boot. `rynlog -b -1` selects the newest earlier boot with retained records. Age values are positive integers with an `s`, `m`, `h`, `d`, or `w` suffix.
+The archive rotates at 2 MiB per segment by default and limits retained segments to 64 MiB or 128 files. `rynlogd --segment-size=SIZE --max-size=SIZE` configures those limits. A segment size must be 4 KiB to 16 MiB, and the archive size must be at least one segment; size suffixes are `K`, `M`, or `G` and use powers of 1024. Add `rynlogd --max-age=30d` to expire sealed segments 30 days after their last write; the logger schedules the next cleanup for the oldest segment's expiry and adds no retention timer when `--max-age` is unset. Active segments are never removed. `rynlog --disk-usage` reports logical segment bytes, excluding lock files. `rynlog --vacuum-size=32M` removes oldest sealed segments until the size limit is met or only active segments remain; its reported usage can stay above the requested limit while an active segment remains. `rynlog --vacuum-time=30d` immediately removes sealed segments at least 30 days old. Both forms preserve active segments. Boot offsets are relative to the current kernel boot. `rynlog -b -1` selects the newest earlier boot with retained records. Age values are positive integers with an `s`, `m`, `h`, `d`, or `w` suffix.
 
 Service output is decoded lossily as UTF-8, then bounded to 768 bytes at a character boundary before entering the ring. This keeps malformed byte streams from expanding into records that fail the stricter re-execution snapshot validator. If the 64-bit sequence counter is exhausted, the ring starts a fresh epoch at sequence 1 instead of wrapping and duplicating cursor values.
 
@@ -83,3 +83,35 @@ as a recovery case.
 `priority` and `message` fields. `monotonic_ms` is relative to the manager
 launch. `timestamp_ms` is Unix wall time in milliseconds. Local syslog
 forwarding is configured separately as described above.
+
+## Format versioning and compatibility
+
+The `RYNIT-LOG-1` archive header is the format version selector. A version 1
+segment header has exactly three tab-separated values: the marker, the
+36-character kernel boot UUID, and a positive decimal manager log epoch.
+Each record is one newline-terminated UTF-8 line with the six fields shown
+above. Message text can contain tabs but not line breaks. Record sequence
+numbers increase within a segment; gaps are valid when records were dropped
+before archival. A reader must not interpret an unknown archive marker as
+version 1.
+
+The reader accepts segments up to 16 MiB and rejects malformed headers,
+invalid records, and non-increasing sequence numbers. The active `.open`
+segment may have an incomplete tail after interruption; recovery preserves
+its valid prefix and seals it. A storage read error is not treated as a torn
+tail. Archive writers must keep the version 1 header and record field order,
+types, and meanings stable. Any incompatible archive layout needs a new
+header version. JSON Lines consumers should ignore unknown object keys; the
+existing keys and types must keep their meanings.
+
+`rynlog --json` uses this object schema for both archived and live records:
+
+| Field | JSON type | Meaning |
+| --- | --- | --- |
+| `seq` | integer | Sequence within the manager log epoch. |
+| `monotonic_ms` | integer | Milliseconds since that manager started. |
+| `timestamp_ms` | integer | Wall-clock milliseconds since the Unix epoch. |
+| `boot_id` | string | Kernel boot UUID. |
+| `unit` | string | Unit name. |
+| `priority` | string | `info`, `warning`, or `err`. |
+| `message` | string | UTF-8 log message; captured output is bounded before storage. |
