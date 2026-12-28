@@ -2,6 +2,14 @@
 
 ## Text format version 1
 
+Version 1 is the version of this documented syntax and behavior; unit files
+do not carry a version header. `Version=1` is not a valid directive. Existing
+valid version 1 files must keep their meaning across compatible Rynit
+releases. New directives may be added, but older parsers reject unknown
+directives rather than silently ignoring them. Existing directive names and
+meanings are not redefined within version 1. Any future incompatible format
+will need an explicit version-selection mechanism before it is accepted.
+
 Rynit reads a UTF-8 text file per unit, up to 16 KiB and without NUL
 characters. The filename starts with an ASCII letter or digit, is at most
 96 bytes, and uses ASCII letters, digits, underscores, hyphens, periods,
@@ -10,14 +18,18 @@ the unit type. The supported extensions are `.service`, `.target`,
 `.timer`, `.path`, `.socket`, `.mount`, `.automount`, `.swap`, and
 `.crypt`. The `@` character is part of the literal unit name.
 
-Each line is trimmed. Empty lines and lines starting with `#` or `;` are
-ignored. Assignments have the form `Key=Value`, with whitespace trimmed
-around both parts. The first equals sign separates the key and value.
-The section is `[Unit]` or the case-sensitive section for that unit type,
-such as `[Service]` or `[Socket]`. Unknown section/directive combinations
-are errors. Scalar directives may appear once per section. Repeatable
-directives such as dependency lists, environment entries, and ordered hooks
-are described below. Boolean values are `yes` or `true` and `no` or `false`.
+Each line is trimmed. Empty lines and lines whose first non-whitespace
+character is `#` or `;` are ignored. Inline comments are not recognized.
+Every assignment must follow a section header. An assignment has the form
+`Key=Value`, with whitespace trimmed around both parts; the first equals sign
+separates the key and value. Sections are `[Unit]` or the unit type's exact
+case-sensitive section (`[Service]`, `[Socket]`, and so on).
+`[Install]` is not supported. Unknown section/directive combinations are
+errors. A scalar directive can appear once for its section and key, even if
+the section is repeated. Repeatable directives, including dependency lists,
+environment entries, ordered hooks, timer schedules, and path triggers, use
+the directive-specific merge and clear behavior documented below and in the
+linked references. Boolean values are `yes` or `true` and `no` or `false`.
 
 In command arguments, unquoted spaces and tabs separate words. Single and
 double quotes preserve spaces. A backslash outside single quotes escapes
@@ -25,9 +37,10 @@ the next character. Unclosed quotes and a trailing escape are errors.
 Shell operators, expansions and substitutions require an explicit shell
 invocation. Dependencies name complete units, including the extension.
 
-This version describes the existing unversioned-on-disk syntax. A version
-header is unnecessary. Files are the source of truth even when the optional
-[compiled graph](compiled-graph.md) is enabled.
+Files are the source of truth even when the optional
+[compiled graph](compiled-graph.md) is enabled. The compiled cache has its
+own version and can be discarded and rebuilt without changing unit-file
+version 1.
 
 ## Loading and service semantics
 
