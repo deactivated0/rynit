@@ -1104,24 +1104,24 @@ fn exec_reload_reports_failure_and_enforces_the_service_deadline() {
         "timed-reload.service",
         "[Service]\nExecStart=/usr/bin/sleep 30\nExecReload=/usr/bin/sleep 5\nTimeoutStartSec=100ms\nTimeoutStopSec=1s\n",
     );
-    assert!(session.ctl(&["daemon-reload"]).status.success());
+    let result = session.ctl(&["daemon-reload"]);
+    assert!(result.status.success(), "{result:?}");
 
-    assert!(session.ctl(&["start", "failed-reload"]).status.success());
+    let result = session.ctl(&["start", "failed-reload"]);
+    assert!(result.status.success(), "{result:?}");
     let failed = session.ctl(&["reload", "failed-reload"]);
     assert_eq!(failed.status.code(), Some(1), "{failed:?}");
     assert!(
         String::from_utf8_lossy(&failed.stderr).contains("ExecReload exited with status 1"),
         "{failed:?}"
     );
-    assert!(
-        session
-            .ctl(&["is-active", "failed-reload"])
-            .status
-            .success()
-    );
-    assert!(session.ctl(&["stop", "failed-reload"]).status.success());
+    let result = session.ctl(&["is-active", "failed-reload"]);
+    assert!(result.status.success(), "{result:?}");
+    let result = session.ctl(&["stop", "failed-reload"]);
+    assert!(result.status.success(), "{result:?}");
 
-    assert!(session.ctl(&["start", "timed-reload"]).status.success());
+    let result = session.ctl(&["start", "timed-reload"]);
+    assert!(result.status.success(), "{result:?}");
     let started = Instant::now();
     let timed_out = session.ctl(&["reload", "timed-reload"]);
     assert_eq!(timed_out.status.code(), Some(1), "{timed_out:?}");
@@ -1130,8 +1130,10 @@ fn exec_reload_reports_failure_and_enforces_the_service_deadline() {
         "{timed_out:?}"
     );
     assert!(started.elapsed() < Duration::from_secs(2));
-    assert!(session.ctl(&["is-active", "timed-reload"]).status.success());
-    assert!(session.ctl(&["stop", "timed-reload"]).status.success());
+    let result = session.ctl(&["is-active", "timed-reload"]);
+    assert!(result.status.success(), "{result:?}");
+    let result = session.ctl(&["stop", "timed-reload"]);
+    assert!(result.status.success(), "{result:?}");
 }
 
 #[test]
