@@ -37,11 +37,10 @@ These six end-to-end phases are **Not measured** for every init system in the cu
 | Liberated systemd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | OpenRC | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | runit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| s6/s6-rc | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| s6 | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | SysVinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | BusyBox init | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | GNU Shepherd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| Finit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 
 ### Historical boot-speed context
 
