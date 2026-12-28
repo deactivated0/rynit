@@ -42,28 +42,31 @@ fn verify(units: Vec<Unit>) {
         return;
     };
     let mut position = vec![usize::MAX; graph.units.len()];
-    for (index, &id) in graph.topo.iter().enumerate() {
+    for (index, &compact_id) in graph.topo.iter().enumerate() {
+        let id = usize::from(compact_id);
         assert_eq!(position[id], usize::MAX);
         position[id] = index;
     }
     for (id, place) in position.iter().enumerate() {
+        let compact_id = u16::try_from(id).expect("compiled graph IDs fit in u16");
         assert_ne!(*place, usize::MAX);
         for &dependency in &graph.prerequisites[id] {
+            let dependency = usize::from(dependency);
             assert!(position[dependency] < *place);
-            assert!(graph.dependents[dependency].contains(&id));
+            assert!(graph.dependents[dependency].contains(&compact_id));
         }
         for &dependency in &graph.requires[id] {
             assert!(graph.prerequisites[id].contains(&dependency));
-            assert!(graph.required_by[dependency].contains(&id));
+            assert!(graph.required_by[usize::from(dependency)].contains(&compact_id));
         }
         if let Some(target) = graph.trigger_target(id) {
             if graph.units[id].automount_spec().is_some() {
                 assert!(graph.units[target].mount.is_some());
-                assert!(graph.prerequisites[target].contains(&id));
+                assert!(graph.prerequisites[target].contains(&compact_id));
             } else {
                 assert!(graph.units[target].kind.is_service());
             }
-            assert!(graph.triggered_by(target).contains(&id));
+            assert!(graph.triggered_by(target).any(|watcher| watcher == id));
         }
         assert!(graph.rank[id] >= graph.units[id].cost_ms);
     }
