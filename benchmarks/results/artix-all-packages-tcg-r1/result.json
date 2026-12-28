@@ -46,6 +46,43 @@
     "guest_release_build_reported_seconds": 730,
     "test_fixture_dev_build_reported_seconds": 276
   },
+  "functional_boot_diagnostics": [
+    {
+      "path": "direct Rynit PID 1 with smoke.target",
+      "manager_init_ms": 442,
+      "target_ready_ms": 1505,
+      "console_login_ms": 21015.1,
+      "kernel_poweroff_ms": 43523.7,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_exit_status": 0
+    },
+    {
+      "path": "default GRUB entry with Rynit",
+      "target": "default.target",
+      "manager_init_ms": 371,
+      "target_ready_ms": 1347,
+      "console_login_ms": 30991.1,
+      "qemu_exit_status": 0
+    },
+    {
+      "path": "GRUB Dinit recovery entry",
+      "recovery_marker_ms": 36936.0,
+      "console_login_ms": 38117.0,
+      "qemu_exit_status": 0
+    },
+    {
+      "path": "Rynit interactive-lab.target with PAM and elogind",
+      "target_ready_ms": 9571,
+      "console_login_ms": 20101.9,
+      "invalid_login_denied_ms": 29688.7,
+      "authenticated_ms": 32373.0,
+      "shell_command_ms": 32491.8,
+      "logout_ms": 33670.5,
+      "qemu_exit_status": 0
+    }
+  ],
   "performance_benchmark_sample": false,
   "gpu_or_game_test": false,
   "limitations": [

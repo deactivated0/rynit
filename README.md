@@ -21,7 +21,7 @@ Rynit can run as system PID 1 or as a per-user service manager. It supervises se
 | BusyBox init | 1 pass (Arch) | 0 / 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
 | GNU Shepherd | 0; source fixture build blocked | 0 / 0 / 0 / 0 | n=0; no boot or timing |
 | Finit | 2 passes (Arch; Finit 4.17) | 0 / 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
-| Rynit | 1 pass (legacy `0.1.0-37` fixture); current `1.0.0-2` all-package Artix TCG check passed 390 Rust tests | 0 / 0 / 0 / 0 | n=0; current 1.0.0 unmeasured |
+| Rynit | Current `1.0.0-2`: all-package Artix TCG check passed 390 Rust tests; GRUB, Dinit recovery, and PAM/elogind console login passed | 0 / 0 / 0 / 0 | n=0; current 1.0.0 unmeasured |
 
 A fair comparison needs equivalent minimal console service workloads, fixed VM resources, and the same boot-to-login milestone. KVM benchmark boots started: 0; target: 30 per system; valid samples: 0/30 each. The four counts shown above are kernel-to-PID 1 marker, PID 1 marker-to-login prompt, essential-service readiness, and serial TTY login. Since each count is n=0, mean, minimum, maximum, median, P95, P99, standard deviation, and 95% confidence intervals are unavailable, not zero milliseconds. TCG was used only for functional checks; its timings are excluded. See the [scope report and detailed numeric summary](benchmarks/results/linux-init-console-scope-r1/README.md) and [machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
 

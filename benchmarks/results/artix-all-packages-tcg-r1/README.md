@@ -27,6 +27,19 @@ Shell completion checks passed. The `rynit-artix` package checks passed, and `ry
 
 The deploy marker arrived after 2,301,976.9 ms (38m22.0s); QEMU exited with status 0. `qemu-img check` reported no image errors. The report does not use that provisioning duration as a boot time.
 
+## Post-install boot checks
+
+The same saved overlay was then used for three independent TCG functional boots:
+
+| Boot path | Readiness / console observations | End result | QEMU |
+| --- | --- | --- | ---: |
+| Direct Rynit PID 1 with `smoke.target` | PID 1 initialized at 442 ms; target ready at 1,505 ms; serial login at 21,015 ms | 43,524 ms; unforced, root read-only, zero managed mounts | 0 |
+| Default GRUB entry, Rynit | `default.target` ready at 1,347 ms; serial login at 30,991 ms | Stopped after login capture | 0 |
+| GRUB Dinit recovery entry | `DINIT_RECOVERY_READY` at 36,936 ms; serial login at 38,117 ms | Stopped after login capture | 0 |
+| Rynit `interactive-lab.target` | Login prompt at 20,102 ms; invalid login denied at 29,689 ms; test user authenticated at 32,373 ms; shell command at 32,492 ms | User logged out at 33,671 ms | 0 |
+
+These are TCG timings from different functional paths and workloads. They are not comparable performance samples and do not fill the init-system timing matrix. The direct Rynit smoke boot checked the installed PID 1, service and CLI behavior, analyzer commands, daemon re-execution, second-signal handling, and orderly shutdown. The interactive test checked PAM/elogind login, environment, shell command, and logout. No desktop session, game, GPU test, or passthrough was used.
+
 At final cleanup, after `sync`, the guest's attempt to remount `/` read-only reported `mount point is busy`. The existing build-in-guest path emitted `RYNIT_DEPLOY_ROOT_SYNCED_RW`, continued to `RYNIT_DEPLOY_COMPLETE`, and powered off. This is a provisioning fallback, not evidence of a Rynit-managed shutdown test. The saved overlay passed the separate QCOW2 integrity check.
 
 ## Reproduction
