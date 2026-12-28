@@ -1,0 +1,21 @@
+{
+  "system": "GNU Shepherd",
+  "version": "1.0.9",
+  "fibers_version": "1.3.0",
+  "mode": "functional-only",
+  "accelerator": "QEMU TCG",
+  "performance_samples_added": 0,
+  "fixed_timeout_seconds": 45,
+  "attempted_boots": 1,
+  "verified_functional_boots": 0,
+  "attempt": {
+    "run_directory": "benchmarks/runs/console-functional-20261228T085228Z-ae7b7375",
+    "image_sha256": "e657118abff83c5146258814849f1c45adbaa6398cd61881c4c5bb48421de7e5",
+    "pid1_ready_marker_verified": false,
+    "essential_service_ready_marker_verified": false,
+    "serial_login_marker_verified": false,
+    "result": "failed",
+    "reason": "VM timed out at the unchanged 45-second timeout. The initramfs recovery shell reported that /usr/lib/rynit/guest-compare-shepherd-init.sh did not exist; preparation had stopped before installing the workload fixture."
+  },
+  "performance_status": "Blocked: the account cannot read/write /dev/kvm. TCG timing is excluded."
+}

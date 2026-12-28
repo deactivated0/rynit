@@ -6,3 +6,14 @@ bd76a5814972fa8fb1041270842ca8ecd0bebe6dbf96687b25efa4e1fae333fb  /mnt/Games2/ry
 1d7f075f6dbd7bd4f09d80cc60f9a309fa59c7bbb0cb69a88bc22bacdbe33a58  /mnt/Games2/rynit/vm/state/arch.compare-shepherd-r2-config-diagnostic.serial
 d5e1f4cbee634b72e0aa5734f4b44c02b929425af4461dcdd7f61e6d6e8c5e74  /mnt/Games2/rynit/vm/state/arch.compare-shepherd-r2-final-diagnostic.serial
 d616312526b3d8e212fee099ed81f32ec2d1c353ef9feac5549ae8e6a5197bf6  /mnt/Games2/rynit/vm/state/arch.compare-shepherd-r2-compiler-check.serial
+569b742dbab5680a9a0bcd70843787dabb713c0cc02eb7f594767d762f65503e  /mnt/Games2/rynit/vm/state/fibers-1.3.0.tar.gz
+1c7993d9d8bdb31d7b26d40e59a78bea73fa09413ea8a53f75b53b09fae3bde7  vm/guest-compare-shepherd-prepare.sh
+7a42ed308acbed3afeef9f31d2c7ec021e6652351c90cc8bd0f22c921b1269d1  vm/lab.py
+94437bbab58900edc62d5d4227c4ef31bc2a3c55b0d8342c852538618ec5e319  /mnt/Games2/rynit/vm/state/arch.compare-shepherd-r2-provision-resume.serial
+59ff189ad0ba7b956758fa0f00ce9c6f33ff0ba040d48c458e86ea6cf8cd9042  /mnt/Games2/rynit/vm/state/arch.compare-shepherd-r2-version-diagnostic.serial
+6970b5b4a6ee1e1ec66e63df70cae50c0b84dfee3ea475ccfcdbc8279e79138d  /mnt/Games2/rynit/vm/state/arch.compare-shepherd-r2-runtime-diagnostic.serial
+a18b729114553eb545214cee5901616cecc5b618964eb587ca528cb2462fa158  /mnt/Games2/rynit/vm/state/arch.compare-shepherd-r2-cleanbuild-diagnostic.serial
+c641b6fe08f8b743ada8c0ebde49576099b76255530fd6c42cb82dbaba8ee1d0  /mnt/Games2/rynit/vm/state/arch.compare-shepherd-r2-install-diagnostic.serial
+963309d11a0586196f113c3c214cefefb28894a90c383f081e8dcfd0cf6689a0  /mnt/Games2/rynit/vm/state/arch.compare-shepherd-r2-copy-repair.serial
+b4b68312fce34051a6b06d34aa7f5140b84819a61e75947eae7a40b7da8d69a2  /mnt/Games2/rynit/vm/state/arch.compare-shepherd-r2-retry-diagnostic.serial
+d917568a4519b09a4ec41bc4546c0588399e80ccf31b5734725e2e33e40e8513  /mnt/Games2/rynit/vm/state/arch.compare-shepherd-r2-direct-repair.serial

@@ -1502,7 +1502,7 @@ def prepare_shepherd(options):
     shepherd_archive, fibers_archive = options.shepherd_source.resolve(), options.fibers_source.resolve()
     expected_sources = {
         shepherd_archive: "e488c585c8418df6e8f476dca81b72910f337c9cd3608fb467de5260004000d6",
-        fibers_archive: "a06698a3a41b608d5b3d3b46561cb4607d0f228d5c6c7fa12b2e420a751a1fd3",
+        fibers_archive: "569b742dbab5680a9a0bcd70843787dabb713c0cc02eb7f594767d762f65503e",
     }
     if (not base.is_file() or not is_state_child(base)
             or not is_state_child(output) or output.exists()
@@ -1559,7 +1559,7 @@ def prepare_shepherd(options):
             provision_log,
             max(options.timeout, 1800),
             inject=command,
-            success="RYNIT_SHEPHERD_FIXTURE_PREPARED shepherd=1.0.9 fibers=1.1.0",
+            success="RYNIT_SHEPHERD_FIXTURE_PREPARED shepherd=1.0.9 fibers=1.3.0",
             echo=options.verbose,
         )
         run(["qemu-img", "check", pending])
@@ -4282,7 +4282,7 @@ def main():
     shepherd = commands.add_parser("prepare-shepherd", help="build a pinned GNU Shepherd console fixture in an Arch overlay")
     shepherd.add_argument("--base", type=Path, default=STATE / "arch.compare-systemd-r3.qcow2")
     shepherd.add_argument("--shepherd-source", type=Path, default=STATE / "shepherd-1.0.9.tar.gz")
-    shepherd.add_argument("--fibers-source", type=Path, default=STATE / "fibers-1.1.0.tar.gz")
+    shepherd.add_argument("--fibers-source", type=Path, default=STATE / "fibers-1.3.0.tar.gz")
     shepherd.add_argument("--resume", action="store_true", help="retry fixture preparation in its existing pending overlay")
     shepherd.add_argument("--output", type=Path, required=True)
     finit = commands.add_parser("prepare-finit", help="build pinned Finit 4.17 in an isolated Arch console overlay")

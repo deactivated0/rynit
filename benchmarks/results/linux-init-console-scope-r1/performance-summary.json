@@ -111,7 +111,11 @@
         "essential_service_ready": 0,
         "serial_tty_login": 0
       },
-      "reason": "Source fixture preparation stopped at the Fibers 1.1.0 configure C compiler check; no Shepherd boot was attempted."
+      "reason": "KVM unavailable. Fibers 1.3.0 and Shepherd 1.0.9 compiled under TCG, but make install left the Guile module tree empty or invalid. One fixed-45-second functional attempt timed out because preparation had not installed the fixture init script. No verified Shepherd functional boot or KVM timing sample.",
+      "init_version": "GNU Shepherd 1.0.9; Guile Fibers 1.3.0",
+      "attempted_tcg_functional_boots": 1,
+      "failed_tcg_functional_boots": 1,
+      "functional_evidence": "shepherd-functional.json"
     },
     "finit": {
       "guest_distribution": "Arch Linux",
@@ -152,11 +156,131 @@
   "functional_evidence": [
     "functional.json",
     "busybox-functional.json",
-    "finit-functional.json"
+    "finit-functional.json",
+    "shepherd-functional.json"
   ],
   "configuration": "configuration.json",
   "additional_functional_configurations": [
     "busybox-configuration.json",
     "finit-configuration.json"
-  ]
+  ],
+  "additional_unmeasured_systems": {
+    "Liberated systemd": {
+      "project": "https://github.com/Sba-Stuff/liberated-systemd",
+      "pinned_release_or_commit": null,
+      "guest_fixture": null,
+      "valid_kvm_samples": {
+        "pid1_ready": 0,
+        "essential_service_ready": 0,
+        "serial_tty_login": 0,
+        "login_to_shell": 0,
+        "command_response": 0,
+        "shutdown_complete": 0
+      },
+      "reason": "No pinned release or guest fixture; not part of the original ten-system KVM runner."
+    }
+  },
+  "requested_phase_timing_table": {
+    "unit": "ms",
+    "null_display": "Not measured",
+    "phase_definitions": {
+      "kernel_to_pid1_ms": "Kernel start marker to PID 1 readiness marker.",
+      "pid1_to_login_prompt_ms": "PID 1 readiness marker to serial login prompt.",
+      "boot_to_login_prompt_ms": "Kernel start marker to serial login prompt.",
+      "login_to_shell_prompt_ms": "Serial login prompt to authenticated shell prompt.",
+      "command_response_ms": "Management command request to completed response.",
+      "shutdown_complete_ms": "Shutdown request to kernel poweroff completion."
+    },
+    "systems": {
+      "Rynit": {
+        "kernel_to_pid1_ms": null,
+        "pid1_to_login_prompt_ms": null,
+        "boot_to_login_prompt_ms": null,
+        "login_to_shell_prompt_ms": null,
+        "command_response_ms": null,
+        "shutdown_complete_ms": null
+      },
+      "Dinit": {
+        "kernel_to_pid1_ms": null,
+        "pid1_to_login_prompt_ms": null,
+        "boot_to_login_prompt_ms": null,
+        "login_to_shell_prompt_ms": null,
+        "command_response_ms": null,
+        "shutdown_complete_ms": null
+      },
+      "systemd (upstream)": {
+        "kernel_to_pid1_ms": null,
+        "pid1_to_login_prompt_ms": null,
+        "boot_to_login_prompt_ms": null,
+        "login_to_shell_prompt_ms": null,
+        "command_response_ms": null,
+        "shutdown_complete_ms": null
+      },
+      "Liberated systemd": {
+        "kernel_to_pid1_ms": null,
+        "pid1_to_login_prompt_ms": null,
+        "boot_to_login_prompt_ms": null,
+        "login_to_shell_prompt_ms": null,
+        "command_response_ms": null,
+        "shutdown_complete_ms": null
+      },
+      "OpenRC": {
+        "kernel_to_pid1_ms": null,
+        "pid1_to_login_prompt_ms": null,
+        "boot_to_login_prompt_ms": null,
+        "login_to_shell_prompt_ms": null,
+        "command_response_ms": null,
+        "shutdown_complete_ms": null
+      },
+      "runit": {
+        "kernel_to_pid1_ms": null,
+        "pid1_to_login_prompt_ms": null,
+        "boot_to_login_prompt_ms": null,
+        "login_to_shell_prompt_ms": null,
+        "command_response_ms": null,
+        "shutdown_complete_ms": null
+      },
+      "s6/s6-rc": {
+        "kernel_to_pid1_ms": null,
+        "pid1_to_login_prompt_ms": null,
+        "boot_to_login_prompt_ms": null,
+        "login_to_shell_prompt_ms": null,
+        "command_response_ms": null,
+        "shutdown_complete_ms": null
+      },
+      "SysVinit": {
+        "kernel_to_pid1_ms": null,
+        "pid1_to_login_prompt_ms": null,
+        "boot_to_login_prompt_ms": null,
+        "login_to_shell_prompt_ms": null,
+        "command_response_ms": null,
+        "shutdown_complete_ms": null
+      },
+      "BusyBox init": {
+        "kernel_to_pid1_ms": null,
+        "pid1_to_login_prompt_ms": null,
+        "boot_to_login_prompt_ms": null,
+        "login_to_shell_prompt_ms": null,
+        "command_response_ms": null,
+        "shutdown_complete_ms": null
+      },
+      "GNU Shepherd": {
+        "kernel_to_pid1_ms": null,
+        "pid1_to_login_prompt_ms": null,
+        "boot_to_login_prompt_ms": null,
+        "login_to_shell_prompt_ms": null,
+        "command_response_ms": null,
+        "shutdown_complete_ms": null
+      },
+      "Finit": {
+        "kernel_to_pid1_ms": null,
+        "pid1_to_login_prompt_ms": null,
+        "boot_to_login_prompt_ms": null,
+        "login_to_shell_prompt_ms": null,
+        "command_response_ms": null,
+        "shutdown_complete_ms": null
+      }
+    },
+    "note": "No current samples meet these phase definitions. The separate historical table uses manager-to-essential-ready and QEMU-launch-to-login boundaries and cannot be converted into these phases."
+  }
 }

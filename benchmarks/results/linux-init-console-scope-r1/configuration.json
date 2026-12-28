@@ -366,10 +366,10 @@
     "logs_manifest": "benchmarks/results/linux-init-console-scope-r1/sysvinit-preparation.SHA256SUMS"
   },
   "gnu_shepherd_source_build": {
-    "status": "source preparation failed before install or boot; no performance measurement",
+    "status": "Fibers 1.3.0 and Shepherd 1.0.9 source packages compiled, but the installed Guile module tree remained unusable; no verified fixture boot or performance measurement.",
     "versions": {
       "gnu_shepherd": "1.0.9",
-      "guile_fibers": "1.1.0",
+      "guile_fibers": "1.3.0",
       "guile": "3.0.12-1"
     },
     "sources": [
@@ -380,10 +380,10 @@
         "sha256": "e488c585c8418df6e8f476dca81b72910f337c9cd3608fb467de5260004000d6"
       },
       {
-        "url": "https://github.com/wingo/fibers/releases/download/v1.1.0/fibers-1.1.0.tar.gz",
-        "path": "/mnt/Games2/rynit/vm/state/fibers-1.1.0.tar.gz",
-        "size_bytes": 557262,
-        "sha256": "a06698a3a41b608d5b3d3b46561cb4607d0f228d5c6c7fa12b2e420a751a1fd3"
+        "url": "https://github.com/wingo/fibers/releases/download/v1.3.0/fibers-1.3.0.tar.gz",
+        "path": "/mnt/Games2/rynit/vm/state/fibers-1.3.0.tar.gz",
+        "size_bytes": 580521,
+        "sha256": "569b742dbab5680a9a0bcd70843787dabb713c0cc02eb7f594767d762f65503e"
       }
     ],
     "guest": {
@@ -418,13 +418,35 @@
       },
       {
         "attempt": 2,
-        "repair": "Added /usr/bin to guest COMPILER_PATH. A standalone trivial C link completed with exit status 0, but Fibers configure repeated C compiler cannot create executables. Stopped within the two-attempt limit."
+        "repair": "Added /usr/bin to guest COMPILER_PATH. A standalone trivial C link completed with exit status 0, but Fibers configure repeated C compiler cannot create executables."
       }
     ],
-    "diagnostic_detail": "A separate default-environment GCC probe reported collect2: fatal error: cannot find ld while /usr/bin/ld was installed. The repaired standalone probe linked successfully; configure still failed. The source-build trace was not a boot sample.",
+    "diagnostic_detail": "The compiler probe initially reported collect2: fatal error: cannot find ld while /usr/bin/ld was installed. The linker-path repair did not resolve Fibers 1.1.0 configure. Fibers 1.3.0 enabled compilation, but the installed Shepherd module tree was empty or invalid; no verified service fixture was produced. A fixed 45-second TCG functional attempt timed out in the initramfs recovery shell because the fixture init script had not been installed. TCG timings are excluded from performance results.",
     "functional_boots": 0,
     "valid_kvm_timing_boots": "0/30",
     "logs_manifest": "benchmarks/results/linux-init-console-scope-r1/shepherd-preparation.SHA256SUMS",
-    "adapter": "A Scheme service graph is staged in vm/compare_fixture.py; it was not boot-tested."
+    "adapter": "A Scheme service graph is staged in vm/compare_fixture.py but was not verified in a complete guest boot.",
+    "follow_up_attempts": [
+      {
+        "attempt": 1,
+        "change": "Switched to pinned Fibers 1.3.0 after confirming Fibers 1.1.0 did not provide the io-wakeup module imported by Shepherd 1.0.9.",
+        "result": "Both packages compiled. make install returned success but left Shepherd Scheme source and compiled modules empty; the Shepherd version check failed."
+      },
+      {
+        "attempt": 2,
+        "change": "Removed the stale temporary build tree before compiling and explicitly recopied installed .scm and .go module trees.",
+        "result": "The preparation version check still failed. A separate manual module-copy diagnostic printed Shepherd 1.0.9, but nested service modules remained empty and loading (shepherd service) failed."
+      }
+    ]
+  },
+  "additional_unmeasured_systems": {
+    "Liberated systemd": {
+      "project": "https://github.com/Sba-Stuff/liberated-systemd",
+      "relationship": "systemd fork",
+      "pinned_release_or_commit": null,
+      "guest_fixture": null,
+      "valid_kvm_timing_boots": 0,
+      "reason": "Added to the requested timing table; no release or source commit was pinned and no guest fixture was integrated."
+    }
   }
 }

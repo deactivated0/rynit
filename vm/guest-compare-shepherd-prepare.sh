@@ -12,8 +12,8 @@ printf '%s  %s\n' \
     e488c585c8418df6e8f476dca81b72910f337c9cd3608fb467de5260004000d6 \
     "$seed/shepherd-1.0.9.tar.gz" | sha256sum -c -
 printf '%s  %s\n' \
-    a06698a3a41b608d5b3d3b46561cb4607d0f228d5c6c7fa12b2e420a751a1fd3 \
-    "$seed/fibers-1.1.0.tar.gz" | sha256sum -c -
+    569b742dbab5680a9a0bcd70843787dabb713c0cc02eb7f594767d762f65503e \
+    "$seed/fibers-1.3.0.tar.gz" | sha256sum -c -
 
 install -d /etc/pacman.d
 printf '%s\n' 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' >/etc/pacman.d/mirrorlist
@@ -43,13 +43,22 @@ if [[ $cc1 != /* ]]; then
 fi
 compiler_dir=$(dirname "$(realpath "$cc1")")
 export COMPILER_PATH="$compiler_dir:/usr/bin${COMPILER_PATH:+:$COMPILER_PATH}"
+export PATH=/usr/bin:/usr/sbin:/bin:/sbin
+export CC=/usr/bin/gcc
+export LDFLAGS="${LDFLAGS:+$LDFLAGS }-B/usr/bin"
+[[ -x /usr/bin/ld ]]
+printf 'int main(void){return 0;}\n' | /usr/bin/gcc -B/usr/bin -x c -o /run/rynit-shepherd-link-probe -
+rm -f /run/rynit-shepherd-link-probe
 
 build=/var/tmp/rynit-shepherd-build
+rm -rf "$build"
 mkdir -p "$build"
-tar -xzf "$seed/fibers-1.1.0.tar.gz" -C "$build"
+tar -xzf "$seed/fibers-1.3.0.tar.gz" -C "$build"
 tar -xzf "$seed/shepherd-1.0.9.tar.gz" -C "$build"
+[[ -s "$build/fibers-1.3.0/fibers/io-wakeup.scm" ]]
+[[ -s "$build/shepherd-1.0.9/modules/shepherd.scm" ]]
 (
-    cd "$build/fibers-1.1.0"
+    cd "$build/fibers-1.3.0"
     ./configure --prefix=/usr
     make -j2
     make install
@@ -58,8 +67,21 @@ tar -xzf "$seed/shepherd-1.0.9.tar.gz" -C "$build"
     cd "$build/shepherd-1.0.9"
     ./configure --prefix=/usr --disable-nls
     make -j2
+    [[ -s modules/shepherd.go ]]
     make install
 )
+# Some guest install runs reported success while leaving the Scheme modules empty.
+# Copy the built module trees explicitly and verify them before invoking Shepherd.
+while IFS= read -r -d '' module; do
+    relative=${module#"$build/shepherd-1.0.9/modules/"}
+    install -D -m644 "$module" "/usr/share/guile/site/3.0/$relative"
+done < <(find "$build/shepherd-1.0.9/modules" -type f -name '*.scm' -print0)
+while IFS= read -r -d '' module; do
+    relative=${module#"$build/shepherd-1.0.9/modules/"}
+    install -D -m644 "$module" "/usr/lib/guile/3.0/site-ccache/$relative"
+done < <(find "$build/shepherd-1.0.9/modules" -type f -name '*.go' -print0)
+[[ -s /usr/share/guile/site/3.0/shepherd.scm ]]
+[[ -s /usr/lib/guile/3.0/site-ccache/shepherd.go ]]
 [[ $(/usr/bin/shepherd --version | head -n 1) == *'1.0.9'* ]]
 
 install -d /usr/lib/rynit/shepherd /var/lib/rynit /run/shepherd
@@ -68,7 +90,7 @@ install -m755 -t /usr/lib/rynit/shepherd \
 install -m644 "$seed/compare/shepherd/init.scm" /etc/shepherd.scm
 install -m755 "$seed/compare/shepherd/init.sh" /usr/lib/rynit/guest-compare-shepherd-init.sh
 printf '%s\n' 'GNU Shepherd 1.0.9' >/var/lib/rynit/benchmark-shepherd-version
-printf '%s\n' 'Guile Fibers 1.1.0' >/var/lib/rynit/benchmark-shepherd-fibers-version
+printf '%s\n' 'Guile Fibers 1.3.0' >/var/lib/rynit/benchmark-shepherd-fibers-version
 sync
-printf '\nRYNIT_SHEPHERD_FIXTURE_PREPARED shepherd=1.0.9 fibers=1.1.0\n' >/dev/ttyS0
+printf '\nRYNIT_SHEPHERD_FIXTURE_PREPARED shepherd=1.0.9 fibers=1.3.0\n' >/dev/ttyS0
 exec /usr/bin/systemctl --force --force poweroff
