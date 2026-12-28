@@ -404,7 +404,7 @@ fn wait_for_failure(session: &Session, unit: &str) {
         }
         std::thread::sleep(Duration::from_millis(10));
     }
-    panic!("{unit} did not exhaust its restart budget");
+    panic!("{unit} did not enter the failed state before timeout");
 }
 
 #[test]
@@ -591,7 +591,10 @@ fn default_async_launch_reports_exec_failure_and_preserves_rapid_oneshot_success
 
 #[test]
 fn waiting_jobs_keep_dependency_counts_across_reload_and_release_soft_failures() {
-    let session = Session::new().unwrap();
+    // The FIFO gate blocks one launch slot while this test checks that an
+    // independent soft dependency can fail. Set two slots explicitly because
+    // a one-CPU affinity otherwise makes the default scheduler serialize them.
+    let session = Session::with_args(&["--jobs", "2"]).unwrap();
     let gate = session.root.join("release");
     let output = session.root.join("after-ready");
     assert!(
