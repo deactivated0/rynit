@@ -7,6 +7,15 @@ An omitted directive leaves the inherited bounding set in place. The manager
 only removes capabilities from the inherited set.
 [Linux capability sets](https://man7.org/linux/man-pages/man7/capabilities.7.html)
 
+Without either capability directive, Rynit leaves the child's inherited
+capability sets alone before applying any configured user and group changes.
+Ambient capabilities inherited from the manager can therefore reach a service
+when Linux's credential and exec rules preserve them. `NoNewPrivileges=yes`
+blocks gaining new privilege through exec; it does not revoke capabilities the
+child already has. Per-unit capability directives are currently available only
+to the system manager. An explicit empty `AmbientCapabilities=` clears
+inherited ambient and inheritable capabilities for that system service.
+
 This example runs a service as UID and GID 1200 and explicitly grants the
 capability to bind privileged network ports:
 
@@ -33,7 +42,11 @@ grant when the executable needs the capability at startup.
 
 `NoNewPrivileges=yes` remains the default. Configured capability policies
 require the system manager and fail service launch if the kernel rejects an
-operation. Running with UID 0 still carries access to root-owned state.
+operation. In the child launch path, Rynit narrows the bounding set and clears
+inherited ambient capabilities when a policy is configured, applies
+supplementary groups and user/group IDs, installs the requested capability
+sets, then applies `NoNewPrivileges` and the seccomp filter. Any failed step
+aborts the exec. Running with UID 0 still carries access to root-owned state.
 Capabilities constrain individual privileged operations. Filesystem, network and account isolation require separate controls.
 
 The release with capability directives changes the unit fingerprint used by the learned scheduler. Collect fresh timing samples after upgrading. [Scheduling profiles](scheduling.md)
