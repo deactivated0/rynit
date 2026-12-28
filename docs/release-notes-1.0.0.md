@@ -11,6 +11,17 @@ Rynit 1.0.0 is the first stable release of the independent Rust Linux init and s
 - Seven Artix packages (`rynit`, `rynit-tools`, `rynit-services`, `rynit-artix`, `rynit-compat`, `rynit-gaming`, and `rynit-migrate`) and portable x86_64 executables were built for this release. Prebuilt archives, checksum files, VM images, and serial traces are excluded from the source repository; the PKGBUILDs and reproducible lab commands remain available here.
 - The validated Artix VM image is a linked QCOW2 overlay and requires its original backing image. VM images are not included in the source repository.
 
+## Artix package revision 1.0.0-2
+
+The split core PKGBUILD is at revision `1.0.0-2`. It carries the native
+`rynctl cat --redact` option and the corresponding shell completions. All
+three core packages built and passed their package check in an Artix guest;
+the packages installed successfully, Rynit reached the smoke target and
+serial login, and the preserved Dinit entry reached recovery login. These VM
+checks used TCG and are functional evidence only. See the
+[package validation report](package-validation-1.0.0-2.md) for the pinned
+image, commands, and archive checksums.
+
 ## Validation
 
 The packages were built and installed in a disposable Artix x86_64 guest using QEMU TCG. The package checks completed successfully. The same release image then passed these functional checks:

@@ -1,7 +1,7 @@
 pkgbase=rynit
 pkgname=(rynit rynit-tools rynit-services)
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 arch=(x86_64)
 license=(MIT)
 makedepends=(cargo binutils gcc)
