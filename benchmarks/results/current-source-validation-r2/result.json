@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "run_date": "2026-12-29",
+  "source_commit": "016cd62",
+  "scope": "current-source host correctness validation after streaming early mount discovery",
+  "environment": {
+    "host_architecture": "x86_64 Linux",
+    "rustc": "1.101.0",
+    "cargo": "1.101.0",
+    "linker": "Zig 0.17.1 wrapper targeting host glibc 2.44, stored on Games2",
+    "cargo_target_directory": "ignored local VM state on Games2",
+    "vm": false,
+    "kvm": false
+  },
+  "tests": {
+    "command": "cargo test --locked --workspace --all-targets --quiet",
+    "passed": 398,
+    "failed": 0,
+    "packages": {
+      "rynit": {"passed": 347, "failed": 0},
+      "rynit-compat": {"passed": 5, "failed": 0},
+      "rynit-gaming": {"passed": 24, "failed": 0},
+      "rynit-migrate": {"passed": 22, "failed": 0}
+    },
+    "manager_integration_tests": {"passed": 55, "failed": 0},
+    "early_mount_reader_tests": {"passed": 3, "failed": 0}
+  },
+  "checks": {
+    "cargo_fmt_all_check": "passed",
+    "cargo_clippy_workspace_all_targets_deny_warnings": "passed"
+  },
+  "early_mount_scan": {
+    "input": "/proc/self/mountinfo",
+    "previous_behavior": "read the complete file into a String for seven mount checks",
+    "current_behavior": "read one line at a time and stop after all seven required mountpoint/filesystem pairs are found",
+    "allocation_or_latency_measurement": "not measured",
+    "read_failure_before_complete_set": "propagated by parser; early_mounts retains its existing fallback behavior"
+  },
+  "performance_benchmark_sample": false,
+  "limitations": [
+    "This is host correctness evidence, not an Artix VM result.",
+    "The account cannot access /dev/kvm; current boot timing remains unavailable.",
+    "No GPU, passthrough, or gaming test was run.",
+    "The early mount scan change has no measured boot-time or allocation-count result.",
+    "The original ExecReload package-check failure remains unreproduced and its root cause is unconfirmed."
+  ]
+}
