@@ -65,6 +65,13 @@ fn translate(arguments: impl IntoIterator<Item = String>) -> Result<Vec<String>,
                         _ => return Err(format!("unsupported systemctl output format {value}")),
                     }
                 }
+                "--type" | "--state" => {
+                    let value = arguments
+                        .next()
+                        .filter(|value| !value.starts_with('-'))
+                        .ok_or_else(|| format!("{arg} requires a value"))?;
+                    argv.push(format!("{arg}={value}"));
+                }
                 option if option.starts_with("--output=") => {
                     return Err(format!("unsupported systemctl output format {}", &arg[9..]));
                 }
@@ -203,5 +210,17 @@ mod tests {
             .unwrap(),
             ["--type=service", "--state=failed", "list-units"]
         );
+        assert_eq!(
+            translate(["list-units", "--type", "service", "--state", "failed"].map(str::to_owned))
+                .unwrap(),
+            ["--type=service", "--state=failed", "list-units"]
+        );
+        for args in [["--type", "--all"], ["--state", "--quiet"]] {
+            assert!(
+                translate(args.map(str::to_owned))
+                    .unwrap_err()
+                    .contains("requires a value")
+            );
+        }
     }
 }

@@ -627,6 +627,31 @@ impl From<Vec<u32>> for SupplementaryGroups {
 const _: () =
     assert!(std::mem::size_of::<SupplementaryGroups>() == 2 * std::mem::size_of::<usize>());
 
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ServiceOutput {
+    Capture = 0,
+    Console = 1,
+    Discard = 2,
+}
+
+impl std::hash::Hash for ServiceOutput {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        // Keep the old Console boolean's encoding in advisory scheduler keys.
+        state.write_u8(*self as u8);
+    }
+}
+
+impl ServiceOutput {
+    pub(crate) fn log_streams(self, accepted_socket: bool) -> usize {
+        if self == Self::Capture {
+            2 - usize::from(accepted_socket)
+        } else {
+            0
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Unit {
     pub name: String,
@@ -655,7 +680,7 @@ pub struct Unit {
     pub seccomp_profile: Option<seccomp::Profile>,
     pub mount_namespace: Option<Box<MountNamespace>>,
     pub capabilities: CapabilityPolicy,
-    pub console: bool,
+    pub output: ServiceOutput,
     pub restart: Restart,
     pub remain_after_exit: bool,
     pub restart_delay_ms: u64,
@@ -1361,7 +1386,7 @@ impl Unit {
             seccomp_profile: None,
             mount_namespace: None,
             capabilities: CapabilityPolicy::default(),
-            console: false,
+            output: ServiceOutput::Capture,
             restart: Restart::Never,
             remain_after_exit: false,
             restart_delay_ms: 100,
@@ -1398,6 +1423,8 @@ impl Unit {
         let mut crypt_read_only = false;
         let mut section = "";
         let mut single = BTreeSet::new();
+        let mut console = false;
+        let mut capture_output = true;
         let mut user_record = None;
         let mut group_is_explicit = false;
         let mut explicit_supplementary_groups = Vec::new();
@@ -1766,7 +1793,8 @@ impl Unit {
                             }
                         }
                     }
-                    ("[Service]", "Console") => unit.console = boolean(value)?,
+                    ("[Service]", "Console") => console = boolean(value)?,
+                    ("[Service]", "CaptureOutput") => capture_output = boolean(value)?,
                     ("[Service]", "NoNewPrivileges") => unit.no_new_privileges = boolean(value)?,
                     ("[Service]", "SeccompProfile") => {
                         unit.seccomp_profile = Some(seccomp::Profile::parse(value)?);
@@ -1878,6 +1906,16 @@ impl Unit {
             })();
             result.map_err(|e| invalid(format!("{name}:{}: {e}", line_no + 1)))?;
         }
+        unit.output = match (console, capture_output) {
+            (true, false) => {
+                return Err(invalid(format!(
+                    "{name}: Console=yes conflicts with CaptureOutput=no"
+                )));
+            }
+            (true, true) => ServiceOutput::Console,
+            (false, true) => ServiceOutput::Capture,
+            (false, false) => ServiceOutput::Discard,
+        };
         let mut supplementary_groups = if let Some(user) = &user_record {
             if !group_is_explicit {
                 unit.gid = Some(user.gid);
@@ -2629,7 +2667,7 @@ impl Graph {
                         )));
                     }
                     if socket.accept
-                        && (graph.units[target].console
+                        && (graph.units[target].output == ServiceOutput::Console
                             || graph.units[target].restart != Restart::Never)
                     {
                         return Err(invalid(format!(

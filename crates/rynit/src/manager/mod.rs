@@ -1135,19 +1135,20 @@ fn source_capacity_for_unit(unit: &config::Unit, async_launch: bool, cgroups: bo
             || !unit.reload_command.is_empty()
             || !unit.stop_command.is_empty()
             || !unit.stop_post.is_empty();
-        capacity += 2 * usize::from(!unit.console);
+        let log_readers = unit.output.log_streams(false);
+        capacity += log_readers;
         capacity += usize::from(unit.kind == config::Kind::Notify);
         capacity += usize::from(
             unit.kind == config::Kind::Exec
                 || has_hooks
                 || async_launch && unit.kind != config::Kind::Simple,
         );
-        capacity += 2 * usize::from(has_hooks && !unit.console);
+        capacity += log_readers * usize::from(has_hooks);
         capacity += usize::from(cgroups);
     } else if unit.kind.is_storage_job() {
         // Storage workers have a stderr reader unless attached to the console,
         // plus an exec-status pipe in asynchronous launch mode.
-        capacity += usize::from(!unit.console) + usize::from(async_launch);
+        capacity += unit.output.log_streams(true) + usize::from(async_launch);
     }
     capacity
 }

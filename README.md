@@ -23,7 +23,7 @@ Rynit can run as system PID 1 or as a per-user service manager. It supervises se
 | Finit | 2 passes (Arch; Finit 4.17) | 0 / 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
 | Rynit | 1 pass (legacy `0.1.0-37` fixture); current-source follow-up test suite passed under TCG | 0 / 0 / 0 / 0 | n=0; current 1.0.0 unmeasured |
 
-A fair comparison needs equivalent minimal console service workloads, fixed VM resources, and the same boot-to-login milestone. KVM benchmark boots started: 0; target: 30 per system; valid samples: 0/30 each. The four timing counts shown above are kernel-to-PID 1 dispatch, PID 1-to-login prompt, essential-service readiness, and serial TTY login. Since each milestone has n=0, mean, minimum, maximum, median, P95, P99, standard deviation, and 95% confidence intervals are unavailable, not zero milliseconds. TCG was used only for functional checks; its timings are excluded. See the [scope report and detailed numeric summary](benchmarks/results/linux-init-console-scope-r1/README.md) and [machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
+A fair comparison needs equivalent minimal console service workloads, fixed VM resources, and the same boot-to-login milestone. KVM benchmark boots started: 0; target: 30 per system; valid samples: 0/30 each. The four counts shown above are kernel-to-PID 1 marker, PID 1 marker-to-login prompt, essential-service readiness, and serial TTY login. Since each count is n=0, mean, minimum, maximum, median, P95, P99, standard deviation, and 95% confidence intervals are unavailable, not zero milliseconds. TCG was used only for functional checks; its timings are excluded. See the [scope report and detailed numeric summary](benchmarks/results/linux-init-console-scope-r1/README.md) and [machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
 
 ### Phase-by-phase timing table
 
@@ -60,7 +60,7 @@ The values below are medians in milliseconds from older 30-pair KVM comparisons 
 | Finit | unavailable | unavailable | 0 |
 | Rynit | varies by matched target | varies by matched target | 30 per comparison above |
 
-The detailed report includes means, minima, maxima, sample standard deviations, P95 values where archived, and paired 95% median-rank intervals. P99 is omitted for these 30-sample runs under the benchmark's stated quantile policy. It also records why SysVinit and GNU Shepherd could not be booted, why the current Rynit package check stopped, and why current KVM timing is blocked. TCG functional boot durations are not used as performance results.
+The detailed report includes means, minima, maxima, sample standard deviations, P95 values where archived, and paired 95% median-rank intervals. P99 is omitted for these 30-sample runs under the benchmark's stated quantile policy. It also records why SysVinit and GNU Shepherd could not be booted, the initial Rynit package-check failure and passing follow-up, and why current KVM timing is blocked. TCG functional boot durations are not used as performance results.
 
 ## Features
 
@@ -167,6 +167,8 @@ Full process-tree containment requires a unified cgroup v2 hierarchy. Without it
 - [Desktop session](docs/desktop-session.md)
 - [Gaming workload policy](docs/gaming.md)
 - [Unit definitions and migration](docs/units.md)
+- [Local control protocol R1](docs/ipc.md)
+- [Privacy and local data](docs/privacy.md)
 - [Release notes](docs/release-notes-1.0.0.md)
 - [Benchmark methodology and historical results](benchmarks/README.md)
 

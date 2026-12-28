@@ -688,6 +688,9 @@ wire_tags!(Trigger {
 wire_tags!(Restart {
     Never = 0, Failure = 1, Always = 2, Success = 3, Abnormal = 4, Abort = 5, Watchdog = 6,
 });
+// Extends the old Console boolean byte. Existing caches and running
+// graphs retain their encoding and older readers reject the new tag.
+wire_tags!(ServiceOutput { Capture = 0, Console = 1, Discard = 2 });
 wire_fields!(Calendar {
     year,
     weekdays,
@@ -789,7 +792,7 @@ wire_fields!(Unit {
     seccomp_profile,
     mount_namespace,
     capabilities,
-    console,
+    output,
     restart,
     remain_after_exit,
     restart_delay_ms,
@@ -946,6 +949,7 @@ impl Graph {
                     || unit.path_conditions.len() > MAX_PATH_CONDITIONS
                     || (!unit.environment_files.is_empty() || !unit.path_conditions.is_empty())
                         && !unit.kind.is_service()
+                    || unit.output == ServiceOutput::Discard && !unit.kind.is_service()
                     || unit
                         .environment_files
                         .iter()
@@ -1097,6 +1101,28 @@ pub(crate) fn decode_running(mut bytes: &[u8]) -> io::Result<(Graph, String, Vec
 mod tests {
     use super::*;
     use std::os::unix::fs::{DirBuilderExt, PermissionsExt, symlink};
+
+    #[test]
+    fn service_output_preserves_legacy_console_bytes_and_round_trips_discard() {
+        for (old_console, mode) in [
+            (false, ServiceOutput::Capture),
+            (true, ServiceOutput::Console),
+        ] {
+            let mut encoded = Vec::new();
+            old_console.write(&mut encoded).unwrap();
+            assert_eq!(ServiceOutput::read(&mut encoded.as_slice()).unwrap(), mode);
+            let mut updated = Vec::new();
+            mode.write(&mut updated).unwrap();
+            assert_eq!(updated, encoded);
+        }
+        assert!(ServiceOutput::read(&mut &[3][..]).is_err());
+        let mut encoded = Vec::new();
+        ServiceOutput::Discard.write(&mut encoded).unwrap();
+        assert_eq!(
+            ServiceOutput::read(&mut encoded.as_slice()).unwrap(),
+            ServiceOutput::Discard
+        );
+    }
 
     #[test]
     fn compact_resource_limits_preserve_graph_cache_wire_bytes() {
@@ -1394,7 +1420,7 @@ mod tests {
         );
         tree.unit(
             "worker-accept.service",
-            "[Service]\nType=exec\nExecStart=/bin/cat\n",
+            "[Service]\nType=exec\nExecStart=/bin/cat\nCaptureOutput=no\n",
         );
         tree.unit(
             "extra.socket",
@@ -1447,6 +1473,10 @@ mod tests {
         assert_eq!(
             load(&tree.dirs, tree.owner, storage, &cache).unwrap(),
             expected
+        );
+        assert_eq!(
+            expected.units[expected.lookup("worker-accept.service").unwrap()].output,
+            ServiceOutput::Discard
         );
         assert_eq!(
             expected

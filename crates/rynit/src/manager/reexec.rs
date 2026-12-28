@@ -539,8 +539,9 @@ impl Manager {
                 continue;
             };
             let unit = &self.graph.units[id];
-            let expected_process_tokens = usize::from(!unit.console) * 2
-                + usize::from(unit.kind == crate::config::Kind::Notify);
+            let expected_log_count = unit.output.log_streams(self.accept_service(id));
+            let expected_process_tokens =
+                expected_log_count + usize::from(unit.kind == crate::config::Kind::Notify);
             if state.phase != Phase::Active
                 || !state.flag(super::SERVICE_DESIRED)
                 || state.start_timestamp().is_none()
@@ -571,10 +572,7 @@ impl Manager {
                 || process.mount_job.is_some()
                 || process.handoff.is_some()
                 || process.exec_status.is_some()
-                || (process.tokens.len() != expected_process_tokens
-                    && !(self.accept_service(id)
-                        && process.tokens.len()
-                            == 1 + usize::from(unit.kind == crate::config::Kind::Notify)))
+                || process.tokens.len() != expected_process_tokens
                 || process
                     .pidfd
                     .as_ref()
@@ -586,7 +584,7 @@ impl Manager {
                     unit.kind,
                     state.phase,
                     state.flag(super::SERVICE_DESIRED),
-                    unit.console,
+                    unit.output == crate::config::ServiceOutput::Console,
                     unit.activation.is_some(),
                     unit.mount.is_some() || unit.crypt.is_some() || unit.swap.is_some(),
                     unit.pid_file.is_some(),
@@ -624,7 +622,6 @@ impl Manager {
             }
             let mut log_count = 0;
             let mut notify_count = 0;
-            let expected_log_count = usize::from(!unit.console) * 2;
             if process
                 .tokens
                 .iter()
@@ -641,7 +638,7 @@ impl Manager {
                     }
                     _ => true,
                 })
-                || (log_count != expected_log_count && !(self.accept_service(id) && log_count == 1))
+                || log_count != expected_log_count
                 || notify_count != usize::from(unit.kind == crate::config::Kind::Notify)
             {
                 return Err(io::Error::other(
@@ -1435,7 +1432,7 @@ impl Manager {
                 continue;
             }
             let unit = &self.graph.units[index];
-            let expected_log_tokens = usize::from(!unit.console) * 2;
+            let expected_log_tokens = unit.output.log_streams(self.accept_service(index));
             let source_counts = process_source_counts[index];
             let log_token_count = usize::from(source_counts & LOG_TOKEN_COUNT_MASK);
             let notify_token_count = usize::from(source_counts & NOTIFY_TOKEN_PRESENT != 0);
@@ -1457,8 +1454,7 @@ impl Manager {
                 || self.states[index].phase != Phase::Active
                 || !self.states[index].flag(super::SERVICE_DESIRED)
                 || self.states[index].start_timestamp().is_none()
-                || (log_token_count != expected_log_tokens
-                    && !(self.accept_service(index) && log_token_count == 1))
+                || log_token_count != expected_log_tokens
                 || notify_token_count != usize::from(unit.kind == crate::config::Kind::Notify)
             {
                 return Err(io::Error::other(

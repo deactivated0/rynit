@@ -1,7 +1,7 @@
 use super::{Manager, Source, launch, monotonic_ns_from_anchor};
 use crate::{
     cgroup::Group,
-    config::{Kind, MAX_SERVICE_SOCKETS},
+    config::{Kind, MAX_SERVICE_SOCKETS, ServiceOutput},
     linux,
     logs::{Logs, MAX_LINE},
     mount_namespace,
@@ -815,12 +815,12 @@ impl Manager {
         }
         let mut stdout_log = None;
         let mut stderr_log = None;
-        if connection.is_some() && unit.console {
+        if connection.is_some() && unit.output == ServiceOutput::Console {
             return Err(io::Error::other(
                 "Accept=yes services cannot use Console=yes",
             ));
         }
-        if unit.console {
+        if unit.output == ServiceOutput::Console {
             if !self.system {
                 return Err(io::Error::other("Console=yes requires the system manager"));
             }
@@ -833,9 +833,8 @@ impl Manager {
                 .stdout(Stdio::from(serial.try_clone()?))
                 .stderr(Stdio::from(serial));
         } else {
-            let (stderr, err) = log_pipe()?;
-            command.stderr(Stdio::from(err));
-            let log_refill_monotonic_ns = self.monotonic_ns_at(Instant::now());
+            let log_refill = (unit.output == ServiceOutput::Capture)
+                .then(|| self.monotonic_ns_at(Instant::now()));
             let has_connection = connection.is_some();
             if let Some(connection) = connection {
                 let input = File::from(connection);
@@ -848,24 +847,22 @@ impl Manager {
             }
             if !has_connection && let Some(reply) = worker_output {
                 command.stdout(Stdio::from(reply));
-            } else if !has_connection && unit.kind.is_storage_job() {
-                command.stdout(Stdio::null());
             } else if !has_connection {
-                let (stdout, out) = log_pipe()?;
-                command.stdout(Stdio::from(out));
-                stdout_log = Some(LogReader::new(
-                    stdout,
-                    id,
-                    LogLevel::Info,
-                    log_refill_monotonic_ns,
-                ));
+                if let Some(refill) = log_refill.filter(|_| !unit.kind.is_storage_job()) {
+                    let (stdout, out) = log_pipe()?;
+                    command.stdout(Stdio::from(out));
+                    stdout_log = Some(LogReader::new(stdout, id, LogLevel::Info, refill));
+                } else {
+                    command.stdout(Stdio::null());
+                }
             }
-            stderr_log = Some(LogReader::new(
-                stderr,
-                id,
-                LogLevel::Error,
-                log_refill_monotonic_ns,
-            ));
+            if let Some(refill) = log_refill {
+                let (stderr, err) = log_pipe()?;
+                command.stderr(Stdio::from(err));
+                stderr_log = Some(LogReader::new(stderr, id, LogLevel::Error, refill));
+            } else {
+                command.stderr(Stdio::null());
+            }
         }
         // The packaged mount worker issues system calls directly and has no
         // descendants. A cgroup would add filesystem work to every operation.

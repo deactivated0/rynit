@@ -39,9 +39,9 @@
       "accepted_tcg_functional_boots": 1,
       "valid_kvm_samples": {
         "pid1_ready": 0,
+        "pid1_to_login_prompt": 0,
         "essential_service_ready": 0,
-        "serial_tty_login": 0,
-        "pid1_to_login_prompt": 0
+        "serial_tty_login": 0
       },
       "reason": "KVM unavailable; the Arch guest differs from the Artix roots and is kept separate."
     },
@@ -50,9 +50,9 @@
       "accepted_tcg_functional_boots": 0,
       "valid_kvm_samples": {
         "pid1_ready": 0,
+        "pid1_to_login_prompt": 0,
         "essential_service_ready": 0,
-        "serial_tty_login": 0,
-        "pid1_to_login_prompt": 0
+        "serial_tty_login": 0
       },
       "reason": "Pinned 3.18 source build did not produce the expected init executable."
     },
@@ -61,9 +61,9 @@
       "accepted_tcg_functional_boots": 1,
       "valid_kvm_samples": {
         "pid1_ready": 0,
+        "pid1_to_login_prompt": 0,
         "essential_service_ready": 0,
-        "serial_tty_login": 0,
-        "pid1_to_login_prompt": 0
+        "serial_tty_login": 0
       },
       "reason": "KVM unavailable."
     },
@@ -72,9 +72,9 @@
       "accepted_tcg_functional_boots": 1,
       "valid_kvm_samples": {
         "pid1_ready": 0,
+        "pid1_to_login_prompt": 0,
         "essential_service_ready": 0,
-        "serial_tty_login": 0,
-        "pid1_to_login_prompt": 0
+        "serial_tty_login": 0
       },
       "reason": "KVM unavailable."
     },
@@ -83,9 +83,9 @@
       "accepted_tcg_functional_boots": 1,
       "valid_kvm_samples": {
         "pid1_ready": 0,
+        "pid1_to_login_prompt": 0,
         "essential_service_ready": 0,
-        "serial_tty_login": 0,
-        "pid1_to_login_prompt": 0
+        "serial_tty_login": 0
       },
       "reason": "KVM unavailable."
     },
@@ -94,9 +94,9 @@
       "accepted_tcg_functional_boots": 1,
       "valid_kvm_samples": {
         "pid1_ready": 0,
+        "pid1_to_login_prompt": 0,
         "essential_service_ready": 0,
-        "serial_tty_login": 0,
-        "pid1_to_login_prompt": 0
+        "serial_tty_login": 0
       },
       "reason": "KVM unavailable."
     },
@@ -105,9 +105,9 @@
       "accepted_tcg_functional_boots": 1,
       "valid_kvm_samples": {
         "pid1_ready": 0,
+        "pid1_to_login_prompt": 0,
         "essential_service_ready": 0,
-        "serial_tty_login": 0,
-        "pid1_to_login_prompt": 0
+        "serial_tty_login": 0
       },
       "reason": "KVM unavailable; the run is functional-only."
     },
@@ -116,9 +116,9 @@
       "accepted_tcg_functional_boots": 0,
       "valid_kvm_samples": {
         "pid1_ready": 0,
+        "pid1_to_login_prompt": 0,
         "essential_service_ready": 0,
-        "serial_tty_login": 0,
-        "pid1_to_login_prompt": 0
+        "serial_tty_login": 0
       },
       "reason": "KVM unavailable. Fibers 1.3.0 and Shepherd 1.0.9 compiled under TCG, but make install left the Guile module tree empty or invalid. One fixed-45-second functional attempt timed out because preparation had not installed the fixture init script. No verified Shepherd functional boot or KVM timing sample.",
       "init_version": "GNU Shepherd 1.0.9; Guile Fibers 1.3.0",
@@ -132,9 +132,9 @@
       "accepted_tcg_functional_boots": 2,
       "valid_kvm_samples": {
         "pid1_ready": 0,
+        "pid1_to_login_prompt": 0,
         "essential_service_ready": 0,
-        "serial_tty_login": 0,
-        "pid1_to_login_prompt": 0
+        "serial_tty_login": 0
       },
       "reason": "KVM unavailable; two functional passes used TCG, which is excluded from performance timing."
     },
@@ -153,13 +153,6 @@
         "performance_samples_added": 0,
         "evidence_manifest": "rynit-current-build-check.SHA256SUMS"
       },
-      "valid_kvm_samples": {
-        "pid1_ready": 0,
-        "essential_service_ready": 0,
-        "serial_tty_login": 0,
-        "pid1_to_login_prompt": 0
-      },
-      "reason": "KVM unavailable. The benchmark fixture's accepted Rynit boot uses legacy package 0.1.0-37. A separate current-source Artix TCG test run passed 332 Rust tests and shell completion checks; these are functional checks, not current-scope performance samples.",
       "followup_full_check": {
         "date": "2026-12-28",
         "accelerator": "QEMU TCG",
@@ -172,8 +165,15 @@
         "shell_completion_checks": "passed",
         "guest_poweroff": "clean",
         "performance_samples_added": 0,
-        "original_package_check_root_cause": "undetermined; the initial assertion did not retain the child command stderr"
-      }
+        "original_package_check_root_cause": "undetermined; initial failure did not reproduce in the follow-up"
+      },
+      "valid_kvm_samples": {
+        "pid1_ready": 0,
+        "pid1_to_login_prompt": 0,
+        "essential_service_ready": 0,
+        "serial_tty_login": 0
+      },
+      "reason": "KVM unavailable. The benchmark fixture's accepted Rynit boot uses legacy package 0.1.0-37. A separate current-source Artix TCG test run passed 332 tests and shell completion checks; these are functional checks, not current-scope performance samples."
     }
   },
   "raw_performance_samples": [],
@@ -200,8 +200,7 @@
         "serial_tty_login": 0,
         "login_to_shell": 0,
         "command_response": 0,
-        "shutdown_complete": 0,
-        "pid1_to_login_prompt": 0
+        "shutdown_complete": 0
       },
       "reason": "No pinned release or guest fixture; not part of the original ten-system KVM runner."
     }
@@ -310,7 +309,7 @@
     "note": "No current samples meet these phase definitions. The separate historical table uses manager-to-essential-ready and QEMU-launch-to-login boundaries and cannot be converted into these phases.",
     "instrumentation_status": {
       "kernel_to_pid1_ms": "Captured by the KVM matrix when a valid boot completes; no KVM samples exist.",
-      "pid1_to_login_prompt_ms": "Defined in the host-serial parser using a marker and prompt on ttyS0; TCG functional validation passed, but no valid KVM samples exist.",
+      "pid1_to_login_prompt_ms": "Defined in the host-serial parser using a marker and prompt on ttyS0; the marker helper and parser passed TCG functional validation, but no valid KVM samples exist.",
       "boot_to_login_prompt_ms": "Captured as QEMU-launch-to-serial-login by the KVM matrix; no KVM samples exist.",
       "login_to_shell_prompt_ms": "Not implemented; the current fixture does not perform an authenticated login.",
       "command_response_ms": "Not implemented; no common manager query is pinned in the fixture.",

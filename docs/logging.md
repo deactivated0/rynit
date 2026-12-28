@@ -29,6 +29,14 @@ source s_rynit {
 
 The writer uses the same authenticated IPC as `rynlog`. At most eight subscribers can wait for new records. The manager does no persistent log filesystem I/O. Under output pressure it keeps at most 96 captured lines, caps each input line at 768 bytes, limits per-stream messages, and reports sequence gaps to the writer and live viewers. An overlong line is discarded as a whole with a bounded warning; Rynit never stores its truncated prefix as a complete record. A subscriber that falls behind may therefore lose records. Service output connected directly to the console stays on the console.
 
+Set `CaptureOutput=no` in a unit's `[Service]` section to disable capture
+for the service and its lifecycle hooks. Rynit directs those output streams
+to `/dev/null` and skips the corresponding pipes and event registrations.
+An `Accept=yes` socket service keeps its existing connection on standard
+input and output. The setting applies to future launches. Earlier records
+remain subject to normal retention, and manager diagnostics remain available.
+For direct console output, leave capture at its default and set `Console=yes`.
+
 The archive rotates at 2 MiB per segment by default and limits retained segments to 64 MiB or 128 files. `rynlogd --segment-size=SIZE --max-size=SIZE` configures the limits. `rynlog --disk-usage` reports logical stored bytes. Vacuum removes the oldest sealed segments first and preserves the open segment, so a vacuum limit smaller than the active segment can leave more data than requested. Boot offsets are relative to the current kernel boot. `rynlog -b -1` selects the newest earlier boot with retained records.
 
 Service output is decoded lossily as UTF-8, then bounded to 768 bytes at a character boundary before entering the ring. This keeps malformed byte streams from expanding into records that fail the stricter re-execution snapshot validator. If the 64-bit sequence counter is exhausted, the ring starts a fresh epoch at sequence 1 instead of wrapping and duplicating cursor values.
@@ -40,3 +48,37 @@ The archive and logger use Rynit's log format. Artix KVM verifies live syslog-ng
 The current-source Artix package was also exercised across two QEMU boots: it recovered from read-only archive storage and logger ENOSPC, logged after exhausting the disposable guest root filesystem, retained previous-boot records, vacuumed old segments, and recovered after a writer crash. Both test boots shut down cleanly. This validates guest fault-injection paths, not physical power-loss durability or drive endurance. [Current-source logging traces](../benchmarks/results/artix-desktop-current-source-r1/README.md#persistent-logging)
 
 Recovery trims a malformed active tail to the valid prefix. A storage read error or premature EOF relative to the recorded file size stops recovery before trimming the affected file. The archive rejects multiply linked files. With `--sync`, creating a segment also synchronizes its directory entry. [Regression tests and Artix traces](../benchmarks/results/log-recovery-r1/README.md)
+
+## Version 1 formats
+
+The [R1 control protocol](ipc.md) carries the live stream. Start with
+`logs-fetch` and argument `0 0`. The reply body begins with three
+tab-separated decimal fields and a newline: epoch, latest available sequence
+and number of lost records. Each subsequent newline-terminated record
+contains six fields, split at the first five tabs:
+
+```text
+sequence<TAB>monotonic_ms<TAB>timestamp_ms<TAB>priority<TAB>unit<TAB>message<LF>
+```
+
+The priority is `info`, `warning`, or `err`. Messages may contain tabs.
+Sequence numbers start at 1 and are contiguous within each live batch.
+When the epoch changes, count from sequence zero before applying the gap.
+For the next request, pass the returned epoch and the last **consumed**
+sequence. A single reply can be smaller than the available range. Switch to
+`logs-wait` after reaching the latest sequence to wait for a change.
+
+Archive segments use filenames with a 20-digit decimal segment number and
+suffix `.rlog` for sealed segments or `.open` for an active segment.
+The first line is `RYNIT-LOG-1<TAB>boot_id<TAB>epoch<LF>`. The boot ID is
+the kernel's UUID for the current boot. The remaining lines use the live
+record format and must have strictly increasing sequence numbers. Readers
+must allow gaps when the writer missed records. The active file can end in
+an incomplete record after interruption. Archive tooling treats that tail
+as a recovery case.
+
+`rynlog --json` emits one JSON object per line with numeric `seq`,
+`monotonic_ms` and `timestamp_ms` fields and string `boot_id`, `unit`,
+`priority` and `message` fields. `monotonic_ms` is relative to the manager
+launch. `timestamp_ms` is Unix wall time in milliseconds. Local syslog
+forwarding is configured separately as described above.

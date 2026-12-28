@@ -74,16 +74,23 @@ fn mark(mut arguments: impl Iterator<Item = String>) -> io::Result<()> {
     {
         return Err(invalid("unsupported comparison manager"));
     }
-    let mut serial = OpenOptions::new().write(true).open(diagnostics_tty()?)?;
-    writeln!(
-        serial,
+    let record = format!(
         "RYNIT_COMPARE_{} manager={} boottime_ns={}",
         milestone.replace('-', "_").to_ascii_uppercase(),
         manager,
         now_ns()
-    )?;
+    );
+    let mut serial = OpenOptions::new().write(true).open(diagnostics_tty()?)?;
+    writeln!(serial, "{record}")?;
     if unsafe { libc::tcdrain(serial.as_raw_fd()) } < 0 {
         return Err(io::Error::last_os_error());
+    }
+    if milestone == "pid1-ready" {
+        let mut console = OpenOptions::new().write(true).open("/dev/ttyS0")?;
+        writeln!(console, "{record}")?;
+        if unsafe { libc::tcdrain(console.as_raw_fd()) } < 0 {
+            return Err(io::Error::last_os_error());
+        }
     }
     Ok(())
 }

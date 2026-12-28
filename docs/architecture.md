@@ -34,9 +34,24 @@ Reload reads and validates a complete candidate graph first. It remaps live iden
 
 ## IPC and logging
 
+```mermaid
+flowchart LR
+    client["rynctl, rynlog, rynalyze"] -->|"Local authenticated IPC"| manager["Rynit manager"]
+    translator["Optional systemctl translator"] --> client
+    manager -->|"Exec and lifecycle"| service["Services and short-lived workers"]
+    service -->|"Readiness and captured output"| manager
+    logger["Optional rynlogd"] -->|"Log cursor requests"| manager
+    logger --> archive["Local archive"]
+    logger -->|"Explicitly configured"| syslog["Local syslog socket"]
+```
+
 The control protocol uses Unix `SOCK_SEQPACKET` and a version marker. Kernel peer credentials authenticate both ends. The system socket is accessible to root and the per-user socket is accessible to its owner. A request fits in 1 KiB and a reply fits in 60 KiB. An upper limit of 32 client jobs and per-connection timeouts bound retained control work. Readable events drive subprocess output capture. Each stream has a line limit and a token budget, and the manager keeps a fixed number of recent records. Console services write to the configured console directly. Log followers wait on the control socket for a newer sequence. The optional `rynlogd` process consumes the bounded stream and handles all persistent writes, rotation and recovery outside PID 1. [Logging guide](logging.md)
 
 The timeline describes the most recent activation of each unit. Take a report immediately after readiness for boot-only measurements. Kernel, initramfs and firmware timing need additional instrumentation. The lab currently measures guest manager time and separate host observations of guest serial markers.
+
+The [R1 specification](ipc.md) describes packet framing and command arguments.
+The [privacy reference](privacy.md) describes data collected by the manager
+and optional helpers.
 
 ## Comparison and design choices
 

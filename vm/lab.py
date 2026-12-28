@@ -66,6 +66,9 @@ ANSI = re.compile(rb"\x1b\[[0-?]*[ -/]*[@-~]")
 TERMINAL_OSC = re.compile(rb"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
 FATAL = re.compile(r"Kernel panic - not syncing|RYNIT_(?:[A-Z0-9_]+_)?FAILED(?:\s|$)")
 READY = re.compile(r"^(?:(\S+ login:)\s+)?RYNIT_READY target=(\S+) init_ms=(\d+) elapsed_ms=(\d+)(?=\s|$)")
+PID1_DISPATCH_MARKER = re.compile(
+    r"^RYNIT_COMPARE_PID1_READY manager=(rynit|dinit|s6|openrc|runit|systemd|busybox|sysvinit|shepherd|finit) boottime_ns=([1-9][0-9]*)$"
+)
 SHUTDOWN = re.compile(r"^RYNIT_SHUTDOWN_SYNCED forced=(true|false) root_read_only=(true|false)(?=\s|$)")
 SHUTDOWN_MOUNTS = re.compile(r"^ managed_mounts_remaining=([0-9]{1,10})$")
 SHUTDOWN_INTERRUPTED = re.compile(
@@ -144,6 +147,16 @@ REEXEC_MULTI_SUCCESS = re.compile(
     r"^RYNIT_REEXEC_MULTI_SUCCESS simple_pid_before=(\d+) simple_pid_after=(\d+) simple_starttime_before=(\d+) simple_starttime_after=(\d+) simple_log_after_count=(\d+)$",
     re.MULTILINE,
 )
+
+
+def parse_pid1_dispatch_marker(line):
+    """Parse the unique guest PID 1 dispatch marker echoed on ttyS0."""
+    match = PID1_DISPATCH_MARKER.fullmatch(line)
+    if match is None:
+        return None
+    return {"manager": match.group(1), "boottime_ns": int(match.group(2))}
+
+
 REEXEC_NOTIFY_SUCCESS = re.compile(
     r"^RYNIT_REEXEC_NOTIFY_SUCCESS notify_pid_before=(\d+) notify_pid_after=(\d+) notify_starttime_before=(\d+) notify_starttime_after=(\d+) notify_service_log_after_count=(\d+) notify_event_after_count=(\d+) notify_watchdog_expired=(\d+)$",
     re.MULTILINE,
@@ -979,6 +992,19 @@ def supervise(args, log, timeout, *, inject=None, select_dinit=False, success=No
                         console = clean_terminal(raw).decode(errors="replace")
                         line = console.strip()
                         elapsed_ms = (time.monotonic_ns() - started) / 1_000_000
+                        pid1_dispatch = parse_pid1_dispatch_marker(line)
+                        if pid1_dispatch is not None:
+                            timestamps["pid1_dispatch_marker_count"] = (
+                                timestamps.get("pid1_dispatch_marker_count", 0) + 1
+                            )
+                            timestamps.setdefault("pid1_dispatch_host_ms", elapsed_ms)
+                            timestamps.setdefault(
+                                "pid1_dispatch_manager", pid1_dispatch["manager"]
+                            )
+                            timestamps.setdefault(
+                                "pid1_dispatch_guest_boottime_ns",
+                                pid1_dispatch["boottime_ns"],
+                            )
                         if inject and not injected and "no job control in this shell" in line:
                             child.stdin.write(inject.encode() + b"\n")
                             child.stdin.flush()

@@ -1,0 +1,48 @@
+# Rynit privacy and local data
+
+Rynit runs service management on the machine it boots. The manager and its
+bundled tools have no telemetry, analytics, crash uploader, or cloud account
+setup. Configuration, management and log access use the local filesystem and
+kernel-authenticated Unix sockets. An administrator can configure TCP or UDP
+listeners for socket-activated services. Services, third-party commands, and
+syslog receivers have their own network and privacy policies.
+
+## What the components handle
+
+| Component | Data and destination |
+| --- | --- |
+| Manager | Reads unit files, the local account database when named credentials are used, service environment files, and Linux process and cgroup information required for supervision. Keeps service state, timings and recent captured output in memory. |
+| Boot configuration | Stores the default target, enabled units and masks in local manager state. System settings live in `/var/lib/rynit/boot.conf`. |
+| Compiled graph | An optional local cache under `/etc/rynit/` stores parsed definitions and source file metadata. It can include inline environment values from unit definitions. |
+| Analyzer | Reads manager timings and local process and kernel counters. Boot learning is optional and keeps workload fingerprints and timing samples in local state. |
+| Logging | The manager keeps at most 96 recent records with the unit name, timestamps, severity and captured text. `rynlogd`, when started, writes the local archive and can send records to a configured local Unix syslog socket. |
+| Gaming helper | Stores the selected settings and per-game profiles locally. It reads kernel CPU and cgroup data as needed to apply explicitly requested limits. |
+| Compatibility and migration tools | Translate invocations to local operations or read existing unit definitions and stage converted files locally. |
+
+The logger and reader use the kernel boot UUID to group local history.
+The log epoch identifies a manager's in-memory stream across successive
+requests. Rynit does not generate a machine or user tracking identifier.
+See the [logging format and retention controls](logging.md).
+
+## Handling credentials
+
+Authorized callers can read the unit text with `rynctl cat`, so keep
+credentials out of inline `Environment=` values and command arguments.
+Use protected `EnvironmentFile=` inputs or the service's own credential
+mechanism. Ordinary status and properties do not enumerate a service's
+environment variables. Service output can include any text the service
+writes, including secrets. Service messages are stored as emitted apart
+from bounded length and character handling. Configure applications to
+avoid writing credentials or tokens. `CaptureOutput=no` discards a service's
+output before it reaches the manager's ring. This also excludes that output
+from the optional archive and syslog forwarding. See the
+[service output rules](units.md#service-output).
+
+Persistent history is enabled only by starting `rynlogd`. Omit its
+syslog option to retain records locally. The archive has configurable size
+limits and supports removing old sealed segments. A service configured
+with `Console=yes` writes directly to the console, which may be captured
+by a VM monitor or another administrator-configured console recorder.
+
+See the [threat model](security.md) for file and peer authentication and the
+[unit reference](units.md) for the configuration and environment rules.

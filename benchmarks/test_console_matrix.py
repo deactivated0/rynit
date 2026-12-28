@@ -9,7 +9,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "vm"))
 
 from compare_fixture import stage_compare  # noqa: E402
-from console_functional import parse_milestones  # noqa: E402
+from console_functional import (  # noqa: E402
+    parse_milestones,
+    pid1_to_login_prompt_host_ms,
+)
 from console_matrix import (  # noqa: E402
     comparable,
     median_confidence_interval_95,
@@ -17,9 +20,39 @@ from console_matrix import (  # noqa: E402
     package_manifest_metadata,
     render_summary,
 )
+from lab import parse_pid1_dispatch_marker  # noqa: E402
 
 
 class MilestoneTests(unittest.TestCase):
+    def test_pid1_dispatch_marker_parser_is_strict(self):
+        self.assertEqual(
+            parse_pid1_dispatch_marker(
+                "RYNIT_COMPARE_PID1_READY manager=dinit boottime_ns=1234567"
+            ),
+            {"manager": "dinit", "boottime_ns": 1234567},
+        )
+        self.assertIsNone(
+            parse_pid1_dispatch_marker(
+                "RYNIT_COMPARE_PID1_READY manager=dinit boottime_ns=0"
+            )
+        )
+        self.assertIsNone(parse_pid1_dispatch_marker("login:"))
+
+    def test_pid1_to_login_interval_uses_host_timestamps_and_checks_identity(self):
+        report = {
+            "pid1_dispatch_marker_count": 1,
+            "pid1_dispatch_manager": "rynit",
+            "pid1_dispatch_host_ms": 10.25,
+            "console_login_ms": 50.75,
+        }
+        self.assertAlmostEqual(pid1_to_login_prompt_host_ms(report, "rynit"), 40.5)
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            pid1_to_login_prompt_host_ms({**report, "pid1_dispatch_marker_count": 2}, "rynit")
+        with self.assertRaisesRegex(ValueError, "wrong manager"):
+            pid1_to_login_prompt_host_ms(report, "dinit")
+        with self.assertRaisesRegex(ValueError, "preceded"):
+            pid1_to_login_prompt_host_ms({**report, "console_login_ms": 9.0}, "rynit")
+
     def test_common_manager_requires_distinct_pid1_and_service_markers(self):
         diagnostic = "\n".join(
             [
@@ -85,6 +118,7 @@ class StatisticsTests(unittest.TestCase):
                     "failed": 0,
                     "metrics": {name: summary for name in (
                         "pid1_ready_guest_boottime_ms",
+                        "pid1_to_login_prompt_host_ms",
                         "essential_service_ready_guest_boottime_ms",
                         "qemu_launch_to_serial_tty_login_ms",
                     )},
@@ -92,8 +126,18 @@ class StatisticsTests(unittest.TestCase):
             },
         }
         rendered = render_summary(document)
+        self.assertIn(
+            "| Init | Completed / requested | Failed | Kernel → PID 1 median [95% CI] ms | "
+            "PID 1 → login median [95% CI] ms | Essential services median [95% CI] ms | "
+            "Boot → login median [95% CI] ms |",
+            rendered,
+        )
         self.assertIn("| Init | Milestone | n | Mean ms | Min ms | Max ms | Median ms | P95 ms | P99 ms | SD ms | Median 95% CI ms |", rendered)
-        self.assertIn("| rynit | PID 1 ready | 30 | 15.500 | 1.000 | 30.000 | 15.500 | 29.000 | unavailable |", rendered)
+        self.assertIn("| rynit | Kernel → PID 1 | 30 | 15.500 | 1.000 | 30.000 | 15.500 | 29.000 | unavailable |", rendered)
+        self.assertIn("| rynit | PID 1 → login prompt | 30 | 15.500 |", rendered)
+        summary_row = next(line for line in rendered.splitlines() if line.startswith("| rynit |"))
+        self.assertEqual(len(summary_row.strip("|").split("|")), 7)
+        self.assertTrue(summary_row.endswith("15.500 [10.000, 21.000] |"))
 
     def test_package_manifest_rejects_desktop_or_audio_packages(self):
         with TemporaryDirectory() as temporary:

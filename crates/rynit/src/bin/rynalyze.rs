@@ -600,7 +600,7 @@ fn security_findings(unit: &ServiceUnit, user_manager: bool) -> Vec<(&'static st
     if !unit.no_new_privileges {
         findings.push(("MEDIUM", "NoNewPrivileges is disabled"));
     }
-    if unit.console {
+    if unit.output == rynit::config::ServiceOutput::Console {
         findings.push(("MEDIUM", "has direct console access"));
     }
     if unit.seccomp_profile.is_none() {

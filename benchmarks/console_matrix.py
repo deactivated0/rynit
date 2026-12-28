@@ -23,6 +23,7 @@ import lab
 
 METRICS = (
     "pid1_ready_guest_boottime_ms",
+    "pid1_to_login_prompt_host_ms",
     "essential_service_ready_guest_boottime_ms",
     "qemu_launch_to_serial_tty_login_ms",
 )
@@ -158,10 +159,10 @@ def render_summary(document: dict) -> str:
         "",
         f"Status: `{document['status']}`. Accelerator: KVM. Fixed timeout: {document['timeout_seconds']} s.",
         "",
-        "Guest boottime markers use CLOCK_BOOTTIME from kernel boot. Serial login uses host monotonic time from QEMU launch.",
-        "The PID 1 marker means the manager dispatched the first benchmark service. It is not a manager-internal readiness API.",
+        "Kernel-to-PID 1 and service-ready markers use guest CLOCK_BOOTTIME from kernel boot. PID 1-to-login and boot-to-login use host monotonic timestamps from the primary serial stream.",
+        "The PID 1 marker means the manager dispatched the first benchmark service. It is not a manager-internal readiness API. The host PID 1-to-login interval begins when that marker reaches ttyS0 and ends when the login prompt is detected.",
         "",
-        "| Init | Completed / requested | Failed | PID 1 ready median [95% CI] ms | Essential services median [95% CI] ms | TTY login median [95% CI] ms |",
+        "| Init | Completed / requested | Failed | Kernel → PID 1 median [95% CI] ms | PID 1 → login median [95% CI] ms | Essential services median [95% CI] ms | Boot → login median [95% CI] ms |",
         "|---|---:|---:|---:|---:|---:|",
     ]
     for system, record in document["systems"].items():
@@ -178,7 +179,8 @@ def render_summary(document: dict) -> str:
 
         lines.append(
             f"| {system} | {record['completed']} / {document['boots_per_system']} | "
-            f"{record['failed']} | {cell(METRICS[0])} | {cell(METRICS[1])} | {cell(METRICS[2])} |"
+            f"{record['failed']} | {cell(METRICS[0])} | {cell(METRICS[1])} | "
+            f"{cell(METRICS[2])} | {cell(METRICS[3])} |"
         )
     lines.extend(
         [
@@ -192,7 +194,10 @@ def render_summary(document: dict) -> str:
         ]
     )
     for system, record in document["systems"].items():
-        for metric, label in zip(METRICS, ("PID 1 ready", "Essential services ready", "TTY login")):
+        for metric, label in zip(
+            METRICS,
+            ("Kernel → PID 1", "PID 1 → login prompt", "Essential services ready", "Boot → login prompt"),
+        ):
             values = record["metrics"][metric]
             if values is None:
                 cells = ["0", "unavailable", "unavailable", "unavailable", "unavailable", "unavailable", "unavailable", "unavailable", "unavailable"]
@@ -328,6 +333,7 @@ def main() -> int:
         "kvm_access": {"read_write": True, "device": "/dev/kvm"},
         "time_sources": {
             "pid1_ready": "guest CLOCK_BOOTTIME at first benchmark-service dispatch",
+            "pid1_to_login_prompt": "host monotonic interval from primary-serial PID 1 marker to login prompt",
             "essential_service_ready": "guest CLOCK_BOOTTIME at the final shared workload marker",
             "serial_tty_login": "host monotonic time from before QEMU process launch",
         },
@@ -394,6 +400,8 @@ def main() -> int:
                     attempt_dir,
                     retain_timings=True,
                     timeout=args.timeout,
+                    memory=args.memory,
+                    cpus=args.cpus,
                 )
             except (OSError, RuntimeError, ValueError, KeyError) as error:
                 result = {

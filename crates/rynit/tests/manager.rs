@@ -1058,8 +1058,11 @@ fn exec_reload_reports_failure_and_enforces_the_service_deadline() {
 
     assert!(session.ctl(&["start", "failed-reload"]).status.success());
     let failed = session.ctl(&["reload", "failed-reload"]);
-    assert_eq!(failed.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&failed.stderr).contains("ExecReload exited with status 1"));
+    assert_eq!(failed.status.code(), Some(1), "{failed:?}");
+    assert!(
+        String::from_utf8_lossy(&failed.stderr).contains("ExecReload exited with status 1"),
+        "{failed:?}"
+    );
     assert!(
         session
             .ctl(&["is-active", "failed-reload"])
@@ -1071,11 +1074,51 @@ fn exec_reload_reports_failure_and_enforces_the_service_deadline() {
     assert!(session.ctl(&["start", "timed-reload"]).status.success());
     let started = Instant::now();
     let timed_out = session.ctl(&["reload", "timed-reload"]);
-    assert_eq!(timed_out.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&timed_out.stderr).contains("ExecReload timed out"));
+    assert_eq!(timed_out.status.code(), Some(1), "{timed_out:?}");
+    assert!(
+        String::from_utf8_lossy(&timed_out.stderr).contains("ExecReload timed out"),
+        "{timed_out:?}"
+    );
     assert!(started.elapsed() < Duration::from_secs(2));
     assert!(session.ctl(&["is-active", "timed-reload"]).status.success());
     assert!(session.ctl(&["stop", "timed-reload"]).status.success());
+}
+
+#[test]
+fn per_service_output_discard_keeps_stdout_stderr_and_hooks_out_of_logs() {
+    let session = Session::new().unwrap();
+    for (name, policy) in [("discard", "CaptureOutput=no\n"), ("capture", "")] {
+        write(
+            &session.root,
+            &format!("{name}.service"),
+            &format!(
+                "[Service]\nType=oneshot\n{policy}\
+                 ExecStartPre=/usr/bin/echo {name}-hook\n\
+                 ExecStart=/usr/bin/bash -c 'echo {name}-stdout; echo {name}-stderr >&2'\n\
+                 ExecStopPost=/usr/bin/echo {name}-stop\n"
+            ),
+        );
+    }
+    let reload = session.ctl(&["daemon-reload"]);
+    assert!(reload.status.success(), "{reload:?}");
+    for name in ["discard", "capture"] {
+        let started = session.ctl(&["start", name]);
+        assert!(started.status.success(), "{started:?}");
+    }
+    let logs = Command::new(env!("CARGO_BIN_EXE_rynlog"))
+        .args(["--user", "--json"])
+        .env("XDG_RUNTIME_DIR", &session.root)
+        .env("XDG_STATE_HOME", session.root.join("state"))
+        .env_remove("HOME")
+        .output()
+        .unwrap();
+    assert!(logs.status.success(), "{logs:?}");
+    let output = String::from_utf8(logs.stdout).unwrap();
+    for marker in ["hook", "stdout", "stderr", "stop"] {
+        assert!(output.contains(&format!("capture-{marker}")), "{output}");
+        assert!(!output.contains(&format!("discard-{marker}")), "{output}");
+    }
+    assert!(!session.root.join("state/rynit/log").exists());
 }
 
 #[test]

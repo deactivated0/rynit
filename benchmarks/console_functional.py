@@ -149,6 +149,21 @@ def parse_milestones(diagnostic_text: str, system: str) -> dict:
     }
 
 
+def pid1_to_login_prompt_host_ms(report: dict, system: str) -> float:
+    """Measure dispatch-marker-to-login-prompt on the same host monotonic clock."""
+    if report.get("pid1_dispatch_marker_count") != 1:
+        raise ValueError("missing or duplicate PID 1 dispatch marker on the primary serial stream")
+    if report.get("pid1_dispatch_manager") != system:
+        raise ValueError("PID 1 dispatch marker has the wrong manager")
+    started = report.get("pid1_dispatch_host_ms")
+    finished = report.get("console_login_ms")
+    if not isinstance(started, (int, float)) or not isinstance(finished, (int, float)):
+        raise ValueError("PID 1-to-login host timestamps are missing")
+    if finished < started:
+        raise ValueError("login prompt preceded the PID 1 dispatch marker")
+    return finished - started
+
+
 def boot_parameters(system: str) -> tuple[str, str, str]:
     extra = f"rynit.compare={system} rynit.target=compare.target"
     init = "init=/usr/lib/rynit/guest-compare-init.sh"
@@ -172,11 +187,20 @@ def boot_parameters(system: str) -> tuple[str, str, str]:
     return init, extra, root_label
 
 
-def run_one(system: str, image: Path, run_dir: Path, *, retain_timings=False, timeout=TIMEOUT_SECONDS) -> dict:
+def run_one(
+    system: str,
+    image: Path,
+    run_dir: Path,
+    *,
+    retain_timings=False,
+    timeout=TIMEOUT_SECONDS,
+    memory=MEMORY_MIB,
+    cpus=VCPUS,
+) -> dict:
     serial = run_dir / f"{system}.serial"
     diagnostics = run_dir / f"{system}.diagnostics"
     init, extra, root_label = boot_parameters(system)
-    command = lab.qemu(image, MEMORY_MIB, VCPUS, snapshot=True)
+    command = lab.qemu(image, memory, cpus, snapshot=True)
     command += ["-serial", f"file:{diagnostics}"]
     args = lab.guest_kernel(
         command,
@@ -279,9 +303,11 @@ def run_one(system: str, image: Path, run_dir: Path, *, retain_timings=False, ti
     if retain_timings and milestone_times and login:
         result["timings"] = {
             **milestone_times,
+            "pid1_to_login_prompt_host_ms": pid1_to_login_prompt_host_ms(report, system),
             "qemu_launch_to_serial_tty_login_ms": report["console_login_ms"],
             "clock_sources": {
                 "pid1_and_services": "guest CLOCK_BOOTTIME since guest kernel boot",
+                "pid1_to_login_prompt": "host monotonic interval from primary-serial PID 1 marker to login prompt",
                 "serial_login": "host monotonic time since QEMU launch",
             },
         }

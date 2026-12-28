@@ -1,6 +1,46 @@
 # Unit definitions
 
-Package units live in `/usr/lib/rynit/system/`. An entire local unit under `/etc/rynit/system/` overrides the package unit of the same name. Use `rynctl cat NAME` to see the selected definition. `rynctl edit NAME` seeds a local copy when needed, opens it with `VISUAL` or `EDITOR` (without evaluating it through a shell), and reloads the graph after a successful editor exit. Reload is transactional, but it refuses a definition or dependency-edge change for any active or transitional unit; stop that unit, reload, then start it again. If reload rejects the edited configuration, the active graph stays intact and the file can be corrected before retrying. Per-user defaults live under `$XDG_CONFIG_HOME/rynit/user/` or `$HOME/.config/rynit/user/`.
+## Text format version 1
+
+Rynit reads a UTF-8 text file per unit, up to 16 KiB and without NUL
+characters. The filename starts with an ASCII letter or digit, is at most
+96 bytes, and uses ASCII letters, digits, underscores, hyphens, periods,
+and `@`. Consecutive periods are disallowed. The filename extension selects
+the unit type. The supported extensions are `.service`, `.target`,
+`.timer`, `.path`, `.socket`, `.mount`, `.automount`, `.swap`, and
+`.crypt`. The `@` character is part of the literal unit name.
+
+Each line is trimmed. Empty lines and lines starting with `#` or `;` are
+ignored. Assignments have the form `Key=Value`, with whitespace trimmed
+around both parts. The first equals sign separates the key and value.
+The section is `[Unit]` or the case-sensitive section for that unit type,
+such as `[Service]` or `[Socket]`. Unknown section/directive combinations
+are errors. Scalar directives may appear once per section. Repeatable
+directives such as dependency lists, environment entries, and ordered hooks
+are described below. Boolean values are `yes` or `true` and `no` or `false`.
+
+In command arguments, unquoted spaces and tabs separate words. Single and
+double quotes preserve spaces. A backslash outside single quotes escapes
+the next character. Unclosed quotes and a trailing escape are errors.
+Shell operators, expansions and substitutions require an explicit shell
+invocation. Dependencies name complete units, including the extension.
+
+This version describes the existing unversioned-on-disk syntax. A version
+header is unnecessary. Files are the source of truth even when the optional
+[compiled graph](compiled-graph.md) is enabled.
+
+## Loading and service semantics
+
+System units load from `/usr/lib/rynit/system/`, `/etc/rynit/migrated/`,
+then `/etc/rynit/system/`. Each later definition replaces the entire
+earlier unit of the same name. Use `rynctl cat NAME` to see the selected
+definition. `rynctl edit NAME` seeds a local copy when needed, opens it
+with `VISUAL` or `EDITOR` without evaluating it through a shell, and reloads
+the graph after a successful editor exit. Transactional reload refuses
+definition and dependency-edge changes for active or transitional units.
+Stop the affected unit, reload, then start it again. The active graph
+stays intact if reload rejects the edited configuration. Per-user defaults
+live under `$XDG_CONFIG_HOME/rynit/user/` or `$HOME/.config/rynit/user/`.
 
 ```ini
 [Unit]
@@ -49,6 +89,15 @@ A `forking` service becomes ready when the launcher succeeds and Rynit verifies 
 `LimitNOFILE`, `LimitCORE`, `LimitAS`, and `LimitNPROC` set Linux per-process resource limits before the service drops privileges. Values accept a single number or `soft:hard`, `infinity`, and binary `K`, `M`, `G`, or `T` suffixes. An unset limit is inherited. The kernel enforces `LimitNPROC` per real user, with exemptions for privileged processes; use `TasksMax` for cgroup-wide containment. A service fails to start if its requested limit cannot be applied.
 
 `CPUAffinity=0,2-4` restricts the service process and its inherited child affinity to the specified numeric CPUs, with indices from 0 through 1023. Rynit verifies the effective mask during launch and fails the service if the kernel narrows it because CPUs are offline or unavailable through a cpuset. Later CPU hotplug or service changes can alter the effective mask; this setting does not create a persistent cpuset constraint.
+
+## Service output
+
+Set `CaptureOutput=no` in `[Service]` to discard the service's standard
+output and standard error, including output from its lifecycle hooks.
+Rynit opens no capture pipes for these streams. For `Accept=yes` services,
+the accepted connection remains connected to standard input and output.
+This setting defaults to `yes`. It conflicts with `Console=yes`.
+See the [logging guide](logging.md).
 
 ## Resource controls and delegation
 
