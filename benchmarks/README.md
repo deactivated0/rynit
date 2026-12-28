@@ -12,6 +12,8 @@ The ten-system console matrix has no valid performance samples. The account cann
 
 The requested [six-phase timing table](../README.md#phase-by-phase-timing-table) shows kernel-to-PID 1, PID 1-to-login, boot-to-login, login-to-shell, command response, and shutdown for the same systems. These current phases are marked **Not measured**; the scope report defines the endpoints and keeps historical results with different timing boundaries separate.
 
+The current-source host workspace suite passed all 390 tests, including 54 manager integration tests and the `ExecReload` failure/deadline case. Rust formatting and strict workspace Clippy passed as well. The test now prints captured `rynctl` output at its setup and teardown assertions when they fail; expected statuses, messages, and deadlines are unchanged. This run does not reproduce the original package-check failure, whose `rynctl` stderr was not retained. Its root cause remains unconfirmed. [Current-source report and machine-readable result](results/exec-reload-current-source-r1/README.md).
+
 ### Simplified boot and command timing comparison
 
 | Init system | Kernel → PID 1 | PID 1 → login: prompt | Boot → login: prompt | login: → shell prompt | Command response | Shutdown complete |

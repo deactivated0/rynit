@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "run_date": "2026-12-29",
+  "source_commit": "0a935fb",
+  "scope": "current-source host correctness validation",
+  "environment": {
+    "host_architecture": "x86_64 Linux",
+    "rustc": "1.101.0",
+    "cargo": "1.101.0",
+    "linker": "Zig 0.17.1 wrapper stored on Games2",
+    "cargo_target_directory": "ignored local VM state on Games2",
+    "vm": false,
+    "kvm": false
+  },
+  "tests": {
+    "command": "cargo test --locked --workspace --lib --bins --tests --quiet",
+    "passed": 390,
+    "failed": 0,
+    "packages": {
+      "rynit": {"passed": 339, "failed": 0},
+      "rynit-compat": {"passed": 5, "failed": 0},
+      "rynit-migrate": {"passed": 22, "failed": 0},
+      "rynit-gaming": {"passed": 24, "failed": 0}
+    },
+    "manager_integration_tests": {"passed": 54, "failed": 0},
+    "exec_reload_reports_failure_and_enforces_the_service_deadline": "passed"
+  },
+  "checks": {
+    "cargo_fmt_all_check": "passed",
+    "cargo_clippy_workspace_all_selected_targets_deny_warnings": "passed"
+  },
+  "exec_reload_coverage": {
+    "failed_command_deadline_ms": 5000,
+    "separate_timeout_case_ms": 100,
+    "assertions_changed": false,
+    "failure_output_diagnostics_expanded": true,
+    "original_package_failure_reproduced": false,
+    "original_failure_root_cause": "unconfirmed; the saved trace did not include the original rynctl stderr or identify the failing assertion"
+  },
+  "performance_benchmark_sample": false,
+  "limitations": [
+    "This is host correctness evidence, not an Artix VM result.",
+    "The saved original failure trace did not include rynctl stderr or identify the failing assertion.",
+    "Passing later 500 ms TCG reruns and the 50-attempt TCG probe do not prove the cause of the original failure."
+  ]
+}
