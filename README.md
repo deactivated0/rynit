@@ -44,6 +44,22 @@ These six end-to-end phases are **Not measured** for every init system in the cu
 
 Binary size is not available as a like-for-like cross-init measurement in this matrix. A separate historical 30-pair Rynit build-profile study measured a stripped PID 1 binary of 1,152,728 bytes with fat LTO versus 1,344,856 bytes with the default profile, with 144 KiB lower median PID 1 PSS. Its readiness interval crossed zero. This compares two Rynit builds only; it does not show that Rynit is smaller or faster than another init system. See the [matched compiler report](benchmarks/results/compiler-lto-r1/README.md) and [compiler profile details](docs/compiler-profiles.md).
 
+A current-source size check at commit `246024d` measured stripped portable and compact Rynit PID 1 binaries at 1,758,544 bytes and 1,401,504 bytes. The compact profile is 20.3% smaller in this Rust 1.101.0 / Zig 0.17.1 build. Boot time, service latency, RSS, and PSS were not measured for these two current-source builds, and executable sizes for the competing init systems are unavailable. See the [current binary-size report](benchmarks/results/current-binary-size-r1/README.md).
+
+### Historical PID 1 memory context
+
+The following 30-pair console comparisons used Rynit `0.1.0-54`. Each row shows median PID 1 PSS at readiness within its own matched fixture; every comparison completed without failed boots. Dinit, s6, runit, and OpenRC use an Artix root. The systemd study uses an Arch root with the same Artix kernel. These values predate Rynit `1.0.0` and are not current-source measurements.
+
+| Init system | Rynit PID 1 PSS | Comparator PID 1 PSS | Matched report |
+|---|---:|---:|---|
+| Dinit | 1,603 KiB | 2,890 KiB | [Artix console](benchmarks/results/matched-dinit-current-source-r1/README.md) |
+| s6 | 1,604 KiB | 562 KiB | [Artix console](benchmarks/results/matched-s6-current-source-r1/README.md) |
+| runit | 1,604 KiB | 652 KiB | [Artix console](benchmarks/results/matched-runit-current-source-r1/README.md) |
+| OpenRC | 1,608 KiB | 292 KiB | [Artix console](benchmarks/results/matched-openrc-current-source-r1/README.md) |
+| systemd | 1,631 KiB | 13,859.5 KiB | [Arch root with Artix kernel](benchmarks/results/matched-systemd-current-source-r1/README.md) |
+
+This table compares PID 1 memory only. The s6, runit, and OpenRC reports also give aggregate supervisor PSS, which accounts for their additional processes. The systemd row uses an Arch root because Artix does not provide systemd as an init choice.
+
 ### Historical boot-speed context
 
 The values below are medians in milliseconds from older 30-pair KVM comparisons of Rynit `0.1.0-61`. Each cell is **target / Rynit** from that pair series. “Service-ready” is manager execution to the essential-workload marker; “TTY login” is QEMU launch to the serial login prompt. These are separate historical experiments, not measurements of current Rynit `1.0.0` or a ranking across different guest distributions. Current-scope KVM samples remain 0/30 for every system.

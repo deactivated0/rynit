@@ -22,10 +22,35 @@ ordinary guest CPU contention as the cause in this fixture, but it cannot
 identify the original cause or exclude a rare condition in the original package
 check. The original serial output did not preserve `rynctl` stderr.
 
-The equivalent focused host Cargo test could not link its build scripts: the
-host lacks the C runtime and linker libraries (`libc`, `libgcc_s`, `libm`, and
-related libraries). The guest probe above therefore used the available
-prebuilt release binaries; it does not replace the Artix package-check test.
+At the time of this probe, the focused host Cargo test could not link its
+build scripts because the host lacked a C toolchain. A later host run used the
+Games2 Zig `cc` wrapper as the build-script compiler and Rust linker. That
+enabled direct Cargo tests, but these host checks are not Artix package checks
+or boot benchmarks.
+
+## Later host-run follow-up
+
+The current-source manager integration suite passed all 54 tests with the
+ordinary 5 s non-timeout reload case, both with normal CPU affinity (7.36 s)
+and pinned to one CPU (18.35 s). A temporary worktree based on commit
+`246024d` restored the historical 500 ms limit only in that reload test; all
+54 manager tests passed with normal affinity (7.37 s). In a one-CPU run of
+that temporary source, 53 tests passed and the `ExecReload` test passed, while
+`waiting_jobs_keep_dependency_counts_across_reload_and_release_soft_failures`
+timed out.
+
+The latter test had started a blocking FIFO gate while relying on the default
+scheduler to run an independent soft dependency concurrently. Under one-CPU
+affinity, the default job limit was one, so the gate occupied the only launch
+slot and the soft dependency correctly remained queued. The test now requests
+`--jobs 2` explicitly. Its focused one-CPU run and the full 54-test manager
+suite then passed under both normal and one-CPU affinity. The assertion was
+not removed or relaxed.
+
+These host results confirm a separate test-fixture assumption and further
+fail to reproduce the `ExecReload` error. They do not reveal the original
+package-check stderr or establish that its root cause was a timeout. The
+original `ExecReload` root cause remains unconfirmed.
 
 The guest ran under QEMU 11.1.3 TCG with 4 vCPUs and 4096 MiB RAM. The test
 created eight `/usr/bin/yes` CPU burners during the loaded cases. Networking,

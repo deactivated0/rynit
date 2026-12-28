@@ -16,5 +16,47 @@
   },
   "separate_100ms_timeout": "passed",
   "active_after_reload_errors": true,
-  "manager_shutdown": "clean"
+  "manager_shutdown": "clean",
+  "host_follow_up": {
+    "kind": "functional Rust test run; not a performance benchmark",
+    "linker": "Games2 Zig cc wrapper",
+    "current_source": {
+      "non_timeout_exec_reload_deadline_ms": 5000,
+      "manager_suite_normal_affinity": {
+        "passed": 54,
+        "failed": 0,
+        "duration_seconds": 7.36
+      },
+      "manager_suite_one_cpu_affinity": {
+        "passed": 54,
+        "failed": 0,
+        "duration_seconds": 18.35
+      }
+    },
+    "temporary_historical_deadline_worktree": {
+      "base_commit": "246024d",
+      "non_timeout_exec_reload_deadline_ms": 500,
+      "manager_suite_normal_affinity": {
+        "passed": 54,
+        "failed": 0,
+        "duration_seconds": 7.37
+      },
+      "manager_suite_one_cpu_affinity": {
+        "passed": 53,
+        "failed": 1,
+        "exec_reload_test": "passed",
+        "failed_test": "waiting_jobs_keep_dependency_counts_across_reload_and_release_soft_failures"
+      }
+    },
+    "constrained_test_fix": {
+      "test": "waiting_jobs_keep_dependency_counts_across_reload_and_release_soft_failures",
+      "manager_job_limit": 2,
+      "manager_suite_one_cpu_affinity": {
+        "passed": 54,
+        "failed": 0,
+        "duration_seconds": 18.35
+      }
+    },
+    "original_exec_reload_root_cause": "unconfirmed; original failing client stderr was not retained"
+  }
 }

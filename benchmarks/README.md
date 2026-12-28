@@ -25,6 +25,10 @@ The requested [six-phase timing table](../README.md#phase-by-phase-timing-table)
 
 All six current comparison phases have zero valid KVM samples. “Not measured” means there is no comparable timing result; it does not mean zero milliseconds. TCG runs are functional checks and are excluded from performance comparisons. The [scope report](results/linux-init-console-scope-r1/README.md) documents endpoints, fixture status, and measurement limits.
 
+### Binary size and memory context
+
+A current-source size check measured Rynit's stripped portable and compact PID 1 binaries at 1,758,544 and 1,401,504 bytes. It did not measure runtime memory or boot performance. Current like-for-like binary sizes for competing init systems are unavailable. The [build report](results/current-binary-size-r1/README.md) records source commit, profiles, toolchain, and binary hashes. Historical 30-pair PID 1 PSS values for Rynit `0.1.0-54` and five comparators are summarized in the [root README](../README.md#historical-pid-1-memory-context); those values are not measurements of Rynit `1.0.0`.
+
 ## Capability inheritance functional check
 
 An Artix TCG probe started Rynit as PID 1 with `CAP_CHOWN` ambient, then verified that a service with no capability directives inherited that ambient bit while `NoNewPrivileges=yes` was set. A second service with `AmbientCapabilities=` observed an empty ambient set. Both checks passed, and the guest powered off with the root filesystem read-only and no managed mounts remaining. This is privilege-boundary validation, not a performance sample. The VM had no network or GPU device. See the [report, pinned configuration, and result](results/ambient-capability-inheritance-r1/README.md).
