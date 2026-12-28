@@ -8,9 +8,10 @@
   "limitations": [
     "These are older matched comparisons and are not measurements of Rynit 1.0.0.",
     "Rows are separate experiments and must not be combined into a cross-system ranking.",
-    "The current checkout contains the published report summaries and plots, but not the historical per-boot raw samples.",
     "The readiness metric is manager entry to essential workload readiness, not PID 1 readiness or kernel-to-login boot time.",
-    "P99 was not reported for these 30-sample series."
+    "P99 was not reported for these 30-sample series.",
+    "Historical per-boot sample and manager-attempt JSON, configurations, and summaries are archived under historical-raw/; serial traces and diagnostics are not included.",
+    "The historical harness alternated manager order by pair; it did not use the current matrix's randomized order."
   ],
   "comparisons": [
     {
@@ -19,7 +20,10 @@
       "distribution": "Artix Linux",
       "paired_boots": 30,
       "source_report": "../matched-dinit-r61/README.md",
-      "raw_samples_present_in_current_checkout": false,
+      "raw_samples_present_in_current_checkout": true,
+      "raw_sample_bundle": "historical-raw/dinit/samples.json",
+      "raw_configuration": "historical-raw/dinit/configuration.json",
+      "raw_attempts_directory": "historical-raw/dinit/attempts/",
       "metrics": {
         "manager_to_workload_ready": {
           "rynit": {"median": 24.157, "mean": 46.745, "min": 15.831, "max": 229.751, "sample_sd": 50.295, "p95": 167.806},
@@ -43,7 +47,10 @@
       "distribution": "Artix Linux",
       "paired_boots": 30,
       "source_report": "../matched-openrc-r61/README.md",
-      "raw_samples_present_in_current_checkout": false,
+      "raw_samples_present_in_current_checkout": true,
+      "raw_sample_bundle": "historical-raw/openrc/samples.json",
+      "raw_configuration": "historical-raw/openrc/configuration.json",
+      "raw_attempts_directory": "historical-raw/openrc/attempts/",
       "metrics": {
         "manager_to_workload_ready": {
           "rynit": {"median": 753.432, "mean": 787.052, "min": 168.455, "max": 1492.168, "sample_sd": 353.878, "p95": 1393.788},
@@ -67,7 +74,10 @@
       "distribution": "Artix Linux",
       "paired_boots": 30,
       "source_report": "../matched-runit-r61/README.md",
-      "raw_samples_present_in_current_checkout": false,
+      "raw_samples_present_in_current_checkout": true,
+      "raw_sample_bundle": "historical-raw/runit/samples.json",
+      "raw_configuration": "historical-raw/runit/configuration.json",
+      "raw_attempts_directory": "historical-raw/runit/attempts/",
       "metrics": {
         "manager_to_workload_ready": {
           "rynit": {"median": 246.210, "mean": 348.410, "min": 22.987, "max": 1251.137, "sample_sd": 290.625, "p95": 826.898},
@@ -91,23 +101,24 @@
       "distribution": "Artix Linux",
       "paired_boots": 30,
       "source_report": "../matched-s6-r61/README.md",
-      "raw_samples_present_in_current_checkout": false,
+      "raw_samples_present_in_current_checkout": true,
+      "raw_sample_bundle": "historical-raw/s6/samples.json",
+      "raw_configuration": "historical-raw/s6/configuration.json",
+      "raw_attempts_directory": "historical-raw/s6/attempts/",
       "metrics": {
         "manager_to_workload_ready": {
-          "rynit": {"median": 22.560},
-          "target": {"median": 48.719},
+          "rynit": {"median": 22.560, "mean": 40.909, "min": 15.116, "max": 483.643, "sample_sd": 85.292, "p95": 108.659},
+          "target": {"median": 48.719, "mean": 55.004, "min": 41.681, "max": 137.218, "sample_sd": 20.530, "p95": 106.464},
           "paired_median_rynit_minus_target": -27.338,
           "paired_95_percent_median_rank_interval": [-31.620, -20.767],
-          "rynit_median_relative_difference_percent": -53.69,
-          "other_distribution_statistics": "not included in the archived report summary"
+          "rynit_median_relative_difference_percent": -53.69
         },
         "serial_login_ready": {
-          "rynit": {"median": 2620.668},
-          "target": {"median": 2693.200},
+          "rynit": {"median": 2620.668, "mean": 2674.263, "min": 2544.331, "max": 3185.218, "sample_sd": 157.621, "p95": 3163.863},
+          "target": {"median": 2693.200, "mean": 2694.262, "min": 2545.542, "max": 3083.225, "sample_sd": 114.294, "p95": 2862.406},
           "paired_median_rynit_minus_target": -39.035,
           "paired_95_percent_median_rank_interval": [-111.514, 19.146],
-          "rynit_median_relative_difference_percent": -2.69,
-          "other_distribution_statistics": "not included in the archived report summary"
+          "rynit_median_relative_difference_percent": -2.69
         }
       }
     },
@@ -117,7 +128,10 @@
       "distribution": "Arch Linux root with Artix kernel and initramfs",
       "paired_boots": 30,
       "source_report": "../matched-systemd-r61/README.md",
-      "raw_samples_present_in_current_checkout": false,
+      "raw_samples_present_in_current_checkout": true,
+      "raw_sample_bundle": "historical-raw/systemd/samples.json",
+      "raw_configuration": "historical-raw/systemd/configuration.json",
+      "raw_attempts_directory": "historical-raw/systemd/attempts/",
       "metrics": {
         "manager_to_workload_ready": {
           "rynit": {"median": 9.649, "mean": 10.563, "min": 7.914, "max": 19.531, "sample_sd": 2.919, "p95": 17.694},

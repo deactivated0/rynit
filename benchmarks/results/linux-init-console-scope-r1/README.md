@@ -40,7 +40,7 @@ The medians below come from separate 30-pair KVM experiments against Rynit `0.1.
 | s6/s6-rc (pinned versions below) | 22.560 / 48.719 ms | 2,620.668 / 2,693.200 ms |
 | Dinit `0.23.0-1` | 24.157 / 76.828 ms | 2,979.413 / 3,214.657 ms |
 
-These five historical pairs are context only and are not combined into one ranking. Their raw per-boot samples are not present in this checkout. SysVinit, BusyBox init, GNU Shepherd, Finit, and Liberated systemd have no historical timing result here.
+These five historical pairs are context only and are not combined into one ranking. Their per-boot sample JSON, configuration, and summary are archived in [historical-raw](historical-raw/README.md); serial trace files are not included. SysVinit, BusyBox init, GNU Shepherd, Finit, and Liberated systemd have no historical timing result here.
 
 ## Other measured footprint numbers
 
@@ -58,7 +58,7 @@ The current ten-system scope did not collect binary sizes. A separate Rynit-only
 
 ## Historical matched KVM timings
 
-The current scope above has no timing samples. To give numeric context without treating TCG as a speed test, this section summarizes five older, matched KVM comparisons against Rynit `0.1.0-61`. Each experiment completed 30 paired boots and used its own common service workload. These results are not measurements of current Rynit `1.0.0`, and different rows are separate runs; do not combine them into a cross-system ranking. The historical reports and their setup notes are linked below. Their raw per-boot samples are not present in this checkout.
+The current scope above has no timing samples. To give numeric context without treating TCG as a speed test, this section summarizes five older, matched KVM comparisons against Rynit `0.1.0-61`. Each experiment completed 30 paired boots and used its own common service workload. These results are not measurements of current Rynit `1.0.0`, and different rows are separate runs; do not combine them into a cross-system ranking. The historical reports and their setup notes are linked below. Archived per-boot JSON samples, configurations, and summaries are available in [historical-raw](historical-raw/README.md); the serial trace files are not included.
 
 “Manager to ready” measures manager exec to the shared essential-workload-ready marker. “Serial login” measures QEMU launch to the serial TTY login prompt. Neither is a PID 1-ready measurement or a kernel-to-login full-boot metric. Values are milliseconds. The paired interval is a 95% median-rank interval for Rynit minus the target; negative values mean the Rynit observation was lower in that paired series.
 
@@ -70,7 +70,7 @@ The current scope above has no timing samples. To give numeric context without t
 | s6 `2.15.1.1-1`, s6-rc `0.8.0.2-2`, execline `2.10.0.0-1`, skalibs `2.16.0.0-1`, s6-linux-init `1.2.0.2-2` | 30 | 22.560 / 48.719 | −27.338 (−31.620 to −20.767) | 2,620.668 / 2,693.200 | −39.035 (−111.514 to +19.146) | [details](../matched-s6-r61/README.md) |
 | systemd `262.2-1` | 30 | 9.649 / 222.992 | −213.198 (−216.529 to −206.725) | 2,480.451 / 2,688.393 | −212.234 (−237.162 to −183.829) | [details](../matched-systemd-r61/README.md) |
 
-The reports publish these additional per-manager distribution statistics (mean; minimum–maximum; sample standard deviation; P95). P99 was omitted by the original reports. The s6 report published medians and paired intervals only, so its other statistics are unavailable here.
+The reports publish these additional per-manager distribution statistics (mean; minimum–maximum; sample standard deviation; P95). P99 was omitted by the original reports. The s6 report originally published medians and paired intervals only; its archived per-boot samples now supply the distribution statistics below.
 
 | Target | Metric | Rynit mean; min–max; SD; P95 | Target mean; min–max; SD; P95 |
 |---|---|---|---|
@@ -80,7 +80,8 @@ The reports publish these additional per-manager distribution statistics (mean; 
 | OpenRC | Serial login | 5,248.502; 3,544.749–6,576.942; 749.425; 6,423.209 | 6,210.925; 4,191.003–7,995.312; 838.261; 7,698.463 |
 | runit | Workload ready | 348.410; 22.987–1,251.137; 290.625; 826.898 | 364.873; 32.644–1,127.326; 270.279; 774.578 |
 | runit | Serial login | 3,866.869; 2,538.574–5,993.540; 914.967; 5,322.901 | 3,828.211; 2,583.798–5,807.208; 879.766; 5,092.658 |
-| s6/s6-rc | Workload ready and serial login | Not included in archived report summary | Not included in archived report summary |
+| s6/s6-rc | Workload ready | 40.909; 15.116–483.643; 85.292; 108.659 | 55.004; 41.681–137.218; 20.530; 106.464 |
+| s6/s6-rc | Serial login | 2,674.263; 2,544.331–3,185.218; 157.621; 3,163.863 | 2,694.262; 2,545.542–3,083.225; 114.294; 2,862.406 |
 | systemd | Workload ready | 10.563; 7.914–19.531; 2.919; 17.694 | 224.729; 210.845–246.879; 9.160; 240.744 |
 | systemd | Serial login | 2,488.310; 2,447.212–2,574.246; 31.608; 2,548.960 | 2,736.404; 2,633.995–3,424.082; 155.981; 3,074.562 |
 

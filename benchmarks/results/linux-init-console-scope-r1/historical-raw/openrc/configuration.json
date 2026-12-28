@@ -1,0 +1,43 @@
+{
+  "guest_distribution": "Artix Linux",
+  "workload": "matched console, mounts, loopback and three Unix socket workers",
+  "guests": [
+    "rynit",
+    "openrc"
+  ],
+  "order": "alternate first variant by pair",
+  "pairs": 30,
+  "native_shutdown": false,
+  "intrusive_syscall_tracing": false,
+  "intrusive_path_tracing": false,
+  "unit_timing_diagnostics": false,
+  "boot": "direct with shared PID 1 pre-exec setup",
+  "guest_vcpus": 4,
+  "guest_memory_mib": 4096,
+  "host_kernel": "7.3.4-1-cachyos",
+  "host_cache": "uncontrolled; no host cache eviction",
+  "host_processor": "AMD Ryzen 5 3600 6-Core Processor",
+  "qemu": "QEMU emulator version 11.1.3",
+  "qemu_disk_cache": "none",
+  "disk_chain": [
+    {
+      "name": "artix.r61.openrc.qcow2",
+      "sha256": "8e068bbee8fc8c6378e44524c923f5af8d45b8aa8a23016cc3e7d0aa3ab2b9ca"
+    },
+    {
+      "name": "artix.r61.base.qcow2",
+      "sha256": "cca13af028c0feb07332ee8c0c4e850fd7957b02c19f02d546bf6b84f5187e4f"
+    },
+    {
+      "name": "artix.base.qcow2",
+      "sha256": "1bfdef5f159ac78a3bec9d8d5442199bfb738665ce7936254ec67f7d1a627c2e"
+    }
+  ],
+  "disk_chain_hashing": {
+    "mode": "metadata-validated SHA-256 cache",
+    "hits": 2,
+    "misses": 1
+  },
+  "kernel_sha256": "e3616934d8dab22d89a22af50f819f81b537b2aa42da3b2c82e376b9b7fd32e2",
+  "initramfs_sha256": "96bceebbea18987fefff888979a6d03fb36c768ae1ded5c3e9526f7e51277570"
+}

@@ -1,0 +1,1532 @@
+[
+  {
+    "pair": 1,
+    "order": [
+      "rynit",
+      "runit"
+    ],
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 218,
+      "host_target_signal_ms": 5123.399852,
+      "console_login_ms": 5993.540181,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/001-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 215.281672,
+      "pid1_rss_kib": 3384,
+      "pid1_pss_kib": 1888,
+      "workers": [
+        231,
+        233,
+        234
+      ],
+      "pid1_read_calls": 2241,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3384,
+      "supervisor_pss_kib": 1888,
+      "supervisor_count": 1,
+      "login_ready_ms": 5993.540181
+    },
+    "runit": {
+      "console_login_ms": 3927.622542,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/001-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 272.527769,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        248,
+        250,
+        251
+      ],
+      "pid1_read_calls": 2220,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10564,
+      "supervisor_pss_kib": 2054,
+      "supervisor_count": 7,
+      "login_ready_ms": 3927.622542
+    }
+  },
+  {
+    "pair": 2,
+    "order": [
+      "runit",
+      "rynit"
+    ],
+    "runit": {
+      "console_login_ms": 4652.686177,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/002-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 557.368369,
+      "pid1_rss_kib": 660,
+      "pid1_pss_kib": 656,
+      "workers": [
+        245,
+        247,
+        248
+      ],
+      "pid1_read_calls": 2218,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10564,
+      "supervisor_pss_kib": 2054,
+      "supervisor_count": 7,
+      "login_ready_ms": 4652.686177
+    },
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 668,
+      "host_target_signal_ms": 3862.676057,
+      "console_login_ms": 4497.089714,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/002-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 666.331877,
+      "pid1_rss_kib": 3256,
+      "pid1_pss_kib": 1760,
+      "workers": [
+        228,
+        230,
+        231
+      ],
+      "pid1_read_calls": 2241,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3256,
+      "supervisor_pss_kib": 1760,
+      "supervisor_count": 1,
+      "login_ready_ms": 4497.089714
+    }
+  },
+  {
+    "pair": 3,
+    "order": [
+      "rynit",
+      "runit"
+    ],
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 332,
+      "host_target_signal_ms": 3248.339704,
+      "console_login_ms": 4059.075963,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/003-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 330.257575,
+      "pid1_rss_kib": 3388,
+      "pid1_pss_kib": 1893,
+      "workers": [
+        230,
+        232,
+        233
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3388,
+      "supervisor_pss_kib": 1893,
+      "supervisor_count": 1,
+      "login_ready_ms": 4059.075963
+    },
+    "runit": {
+      "console_login_ms": 5807.208372,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/003-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 746.488327,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        249,
+        251,
+        253
+      ],
+      "pid1_read_calls": 2218,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10564,
+      "supervisor_pss_kib": 2054,
+      "supervisor_count": 7,
+      "login_ready_ms": 5807.208372
+    }
+  },
+  {
+    "pair": 4,
+    "order": [
+      "runit",
+      "rynit"
+    ],
+    "runit": {
+      "console_login_ms": 4927.888355,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/004-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 701.005888,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        247,
+        246,
+        249
+      ],
+      "pid1_read_calls": 2219,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10564,
+      "supervisor_pss_kib": 2054,
+      "supervisor_count": 7,
+      "login_ready_ms": 4927.888355
+    },
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 1252,
+      "host_target_signal_ms": 4366.074727,
+      "console_login_ms": 4536.544221,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/004-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 1251.136553,
+      "pid1_rss_kib": 3256,
+      "pid1_pss_kib": 1760,
+      "workers": [
+        228,
+        230,
+        231
+      ],
+      "pid1_read_calls": 2240,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3256,
+      "supervisor_pss_kib": 1760,
+      "supervisor_count": 1,
+      "login_ready_ms": 4536.544221
+    }
+  },
+  {
+    "pair": 5,
+    "order": [
+      "rynit",
+      "runit"
+    ],
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 730,
+      "host_target_signal_ms": 4519.9157,
+      "console_login_ms": 5322.901371,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/005-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 729.063351,
+      "pid1_rss_kib": 3320,
+      "pid1_pss_kib": 1824,
+      "workers": [
+        227,
+        229,
+        230
+      ],
+      "pid1_read_calls": 2241,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3320,
+      "supervisor_pss_kib": 1824,
+      "supervisor_count": 1,
+      "login_ready_ms": 5322.901371
+    },
+    "runit": {
+      "console_login_ms": 3509.624759,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/005-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 262.372909,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        254,
+        249,
+        248
+      ],
+      "pid1_read_calls": 2220,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10560,
+      "supervisor_pss_kib": 2050,
+      "supervisor_count": 7,
+      "login_ready_ms": 3509.624759
+    }
+  },
+  {
+    "pair": 6,
+    "order": [
+      "runit",
+      "rynit"
+    ],
+    "runit": {
+      "console_login_ms": 3652.310425,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/006-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 236.697829,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        246,
+        248,
+        249
+      ],
+      "pid1_read_calls": 2219,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10568,
+      "supervisor_pss_kib": 2058,
+      "supervisor_count": 7,
+      "login_ready_ms": 3652.310425
+    },
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 229,
+      "host_target_signal_ms": 2819.94649,
+      "console_login_ms": 3708.437438,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/006-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 227.776524,
+      "pid1_rss_kib": 3384,
+      "pid1_pss_kib": 1888,
+      "workers": [
+        228,
+        230,
+        232
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3384,
+      "supervisor_pss_kib": 1888,
+      "supervisor_count": 1,
+      "login_ready_ms": 3708.437438
+    }
+  },
+  {
+    "pair": 7,
+    "order": [
+      "rynit",
+      "runit"
+    ],
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 242,
+      "host_target_signal_ms": 3406.421525,
+      "console_login_ms": 4237.996118,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/007-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 239.898907,
+      "pid1_rss_kib": 3324,
+      "pid1_pss_kib": 1828,
+      "workers": [
+        230,
+        232,
+        233
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3324,
+      "supervisor_pss_kib": 1828,
+      "supervisor_count": 1,
+      "login_ready_ms": 4237.996118
+    },
+    "runit": {
+      "console_login_ms": 4311.902795,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/007-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 1127.326088,
+      "pid1_rss_kib": 652,
+      "pid1_pss_kib": 648,
+      "workers": [
+        248,
+        251,
+        249
+      ],
+      "pid1_read_calls": 2218,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10552,
+      "supervisor_pss_kib": 2042,
+      "supervisor_count": 7,
+      "login_ready_ms": 4311.902795
+    }
+  },
+  {
+    "pair": 8,
+    "order": [
+      "runit",
+      "rynit"
+    ],
+    "runit": {
+      "console_login_ms": 3674.387555,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/008-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 166.122383,
+      "pid1_rss_kib": 652,
+      "pid1_pss_kib": 648,
+      "workers": [
+        248,
+        251,
+        249
+      ],
+      "pid1_read_calls": 2218,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10560,
+      "supervisor_pss_kib": 2050,
+      "supervisor_count": 7,
+      "login_ready_ms": 3674.387555
+    },
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 781,
+      "host_target_signal_ms": 4309.97724,
+      "console_login_ms": 5224.08777,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/008-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 780.013512,
+      "pid1_rss_kib": 3384,
+      "pid1_pss_kib": 1888,
+      "workers": [
+        227,
+        229,
+        230
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3384,
+      "supervisor_pss_kib": 1888,
+      "supervisor_count": 1,
+      "login_ready_ms": 5224.08777
+    }
+  },
+  {
+    "pair": 9,
+    "order": [
+      "rynit",
+      "runit"
+    ],
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 703,
+      "host_target_signal_ms": 4096.84844,
+      "console_login_ms": 4664.156473,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/009-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 700.551396,
+      "pid1_rss_kib": 3320,
+      "pid1_pss_kib": 1824,
+      "workers": [
+        228,
+        230,
+        231
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3320,
+      "supervisor_pss_kib": 1824,
+      "supervisor_count": 1,
+      "login_ready_ms": 4664.156473
+    },
+    "runit": {
+      "console_login_ms": 5092.658334,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/009-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 678.19805,
+      "pid1_rss_kib": 652,
+      "pid1_pss_kib": 648,
+      "workers": [
+        250,
+        249,
+        247
+      ],
+      "pid1_read_calls": 2218,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10552,
+      "supervisor_pss_kib": 2045,
+      "supervisor_count": 7,
+      "login_ready_ms": 5092.658334
+    }
+  },
+  {
+    "pair": 10,
+    "order": [
+      "runit",
+      "rynit"
+    ],
+    "runit": {
+      "console_login_ms": 4476.426655,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/010-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 213.85819,
+      "pid1_rss_kib": 652,
+      "pid1_pss_kib": 648,
+      "workers": [
+        250,
+        249,
+        251
+      ],
+      "pid1_read_calls": 2219,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10568,
+      "supervisor_pss_kib": 2058,
+      "supervisor_count": 7,
+      "login_ready_ms": 4476.426655
+    },
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 2,
+      "target_ready_ms": 303,
+      "host_target_signal_ms": 3392.345481,
+      "console_login_ms": 4234.778506,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/010-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 302.316331,
+      "pid1_rss_kib": 3256,
+      "pid1_pss_kib": 1760,
+      "workers": [
+        228,
+        230,
+        231
+      ],
+      "pid1_read_calls": 2240,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3256,
+      "supervisor_pss_kib": 1760,
+      "supervisor_count": 1,
+      "login_ready_ms": 4234.778506
+    }
+  },
+  {
+    "pair": 11,
+    "order": [
+      "rynit",
+      "runit"
+    ],
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 0,
+      "target_ready_ms": 240,
+      "host_target_signal_ms": 3435.940467,
+      "console_login_ms": 4300.999557,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/011-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 237.452976,
+      "pid1_rss_kib": 3380,
+      "pid1_pss_kib": 1884,
+      "workers": [
+        227,
+        229,
+        230
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3380,
+      "supervisor_pss_kib": 1884,
+      "supervisor_count": 1,
+      "login_ready_ms": 4300.999557
+    },
+    "runit": {
+      "console_login_ms": 4763.061198,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/011-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 194.377376,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        246,
+        247,
+        248
+      ],
+      "pid1_read_calls": 2220,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10548,
+      "supervisor_pss_kib": 2038,
+      "supervisor_count": 7,
+      "login_ready_ms": 4763.061198
+    }
+  },
+  {
+    "pair": 12,
+    "order": [
+      "runit",
+      "rynit"
+    ],
+    "runit": {
+      "console_login_ms": 4905.865288,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/012-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 774.57819,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        246,
+        247,
+        248
+      ],
+      "pid1_read_calls": 2218,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10536,
+      "supervisor_pss_kib": 2051,
+      "supervisor_count": 7,
+      "login_ready_ms": 4905.865288
+    },
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 370,
+      "host_target_signal_ms": 2853.235415,
+      "console_login_ms": 3652.307619,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/012-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 369.918797,
+      "pid1_rss_kib": 3388,
+      "pid1_pss_kib": 1892,
+      "workers": [
+        230,
+        232,
+        233
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3388,
+      "supervisor_pss_kib": 1892,
+      "supervisor_count": 1,
+      "login_ready_ms": 3652.307619
+    }
+  },
+  {
+    "pair": 13,
+    "order": [
+      "rynit",
+      "runit"
+    ],
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 227,
+      "host_target_signal_ms": 2951.200792,
+      "console_login_ms": 3876.899753,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/013-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 226.701767,
+      "pid1_rss_kib": 3260,
+      "pid1_pss_kib": 1764,
+      "workers": [
+        227,
+        229,
+        230
+      ],
+      "pid1_read_calls": 2240,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3260,
+      "supervisor_pss_kib": 1764,
+      "supervisor_count": 1,
+      "login_ready_ms": 3876.899753
+    },
+    "runit": {
+      "console_login_ms": 3454.008108,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/013-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 247.284308,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        250,
+        249,
+        251
+      ],
+      "pid1_read_calls": 2221,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10560,
+      "supervisor_pss_kib": 2050,
+      "supervisor_count": 7,
+      "login_ready_ms": 3454.008108
+    }
+  },
+  {
+    "pair": 14,
+    "order": [
+      "runit",
+      "rynit"
+    ],
+    "runit": {
+      "console_login_ms": 3718.444511,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/014-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 368.904703,
+      "pid1_rss_kib": 660,
+      "pid1_pss_kib": 656,
+      "workers": [
+        248,
+        249,
+        252
+      ],
+      "pid1_read_calls": 2218,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10572,
+      "supervisor_pss_kib": 2062,
+      "supervisor_count": 7,
+      "login_ready_ms": 3718.444511
+    },
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 231,
+      "host_target_signal_ms": 3087.895156,
+      "console_login_ms": 3992.38612,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/014-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 229.737975,
+      "pid1_rss_kib": 3388,
+      "pid1_pss_kib": 1892,
+      "workers": [
+        228,
+        230,
+        231
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3388,
+      "supervisor_pss_kib": 1892,
+      "supervisor_count": 1,
+      "login_ready_ms": 3992.38612
+    }
+  },
+  {
+    "pair": 15,
+    "order": [
+      "rynit",
+      "runit"
+    ],
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 382,
+      "host_target_signal_ms": 3078.994199,
+      "console_login_ms": 3920.424586,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/015-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 381.13563,
+      "pid1_rss_kib": 3384,
+      "pid1_pss_kib": 1888,
+      "workers": [
+        228,
+        230,
+        231
+      ],
+      "pid1_read_calls": 2241,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3384,
+      "supervisor_pss_kib": 1888,
+      "supervisor_count": 1,
+      "login_ready_ms": 3920.424586
+    },
+    "runit": {
+      "console_login_ms": 4037.219523,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/015-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 270.049077,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        247,
+        249,
+        248
+      ],
+      "pid1_read_calls": 2219,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10556,
+      "supervisor_pss_kib": 2053,
+      "supervisor_count": 7,
+      "login_ready_ms": 4037.219523
+    }
+  },
+  {
+    "pair": 16,
+    "order": [
+      "runit",
+      "rynit"
+    ],
+    "runit": {
+      "console_login_ms": 4191.943616,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/016-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 297.878321,
+      "pid1_rss_kib": 652,
+      "pid1_pss_kib": 648,
+      "workers": [
+        247,
+        248,
+        251
+      ],
+      "pid1_read_calls": 2218,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10564,
+      "supervisor_pss_kib": 2054,
+      "supervisor_count": 7,
+      "login_ready_ms": 4191.943616
+    },
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 373,
+      "host_target_signal_ms": 3501.124676,
+      "console_login_ms": 4278.01493,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/016-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 370.664576,
+      "pid1_rss_kib": 3320,
+      "pid1_pss_kib": 1825,
+      "workers": [
+        228,
+        230,
+        231
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3320,
+      "supervisor_pss_kib": 1825,
+      "supervisor_count": 1,
+      "login_ready_ms": 4278.01493
+    }
+  },
+  {
+    "pair": 17,
+    "order": [
+      "rynit",
+      "runit"
+    ],
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 838,
+      "host_target_signal_ms": 3630.146239,
+      "console_login_ms": 4411.000326,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/017-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 826.898432,
+      "pid1_rss_kib": 3384,
+      "pid1_pss_kib": 1888,
+      "workers": [
+        229,
+        231,
+        232
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3384,
+      "supervisor_pss_kib": 1888,
+      "supervisor_count": 1,
+      "login_ready_ms": 4411.000326
+    },
+    "runit": {
+      "console_login_ms": 3939.485747,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/017-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 347.125135,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        249,
+        246,
+        248
+      ],
+      "pid1_read_calls": 2218,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10552,
+      "supervisor_pss_kib": 2042,
+      "supervisor_count": 7,
+      "login_ready_ms": 3939.485747
+    }
+  },
+  {
+    "pair": 18,
+    "order": [
+      "runit",
+      "rynit"
+    ],
+    "runit": {
+      "console_login_ms": 4090.065874,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/018-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 448.237526,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        250,
+        249,
+        248
+      ],
+      "pid1_read_calls": 2218,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10552,
+      "supervisor_pss_kib": 2046,
+      "supervisor_count": 7,
+      "login_ready_ms": 4090.065874
+    },
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 2,
+      "target_ready_ms": 463,
+      "host_target_signal_ms": 3422.342963,
+      "console_login_ms": 4268.130641,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/018-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 462.316953,
+      "pid1_rss_kib": 3256,
+      "pid1_pss_kib": 1760,
+      "workers": [
+        231,
+        233,
+        234
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3256,
+      "supervisor_pss_kib": 1760,
+      "supervisor_count": 1,
+      "login_ready_ms": 4268.130641
+    }
+  },
+  {
+    "pair": 19,
+    "order": [
+      "rynit",
+      "runit"
+    ],
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 480,
+      "host_target_signal_ms": 3807.243575,
+      "console_login_ms": 4564.289829,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/019-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 478.769654,
+      "pid1_rss_kib": 3384,
+      "pid1_pss_kib": 1888,
+      "workers": [
+        226,
+        228,
+        229
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3384,
+      "supervisor_pss_kib": 1888,
+      "supervisor_count": 1,
+      "login_ready_ms": 4564.289829
+    },
+    "runit": {
+      "console_login_ms": 3970.851111,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/019-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 506.148943,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        251,
+        250,
+        248
+      ],
+      "pid1_read_calls": 2218,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10568,
+      "supervisor_pss_kib": 2058,
+      "supervisor_count": 7,
+      "login_ready_ms": 3970.851111
+    }
+  },
+  {
+    "pair": 20,
+    "order": [
+      "runit",
+      "rynit"
+    ],
+    "runit": {
+      "console_login_ms": 3915.753747,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/020-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 247.45017,
+      "pid1_rss_kib": 652,
+      "pid1_pss_kib": 648,
+      "workers": [
+        247,
+        248,
+        255
+      ],
+      "pid1_read_calls": 2219,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10560,
+      "supervisor_pss_kib": 2050,
+      "supervisor_count": 7,
+      "login_ready_ms": 3915.753747
+    },
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 230,
+      "host_target_signal_ms": 3051.431259,
+      "console_login_ms": 3926.902352,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/020-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 227.458316,
+      "pid1_rss_kib": 3252,
+      "pid1_pss_kib": 1756,
+      "workers": [
+        227,
+        229,
+        230
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3252,
+      "supervisor_pss_kib": 1756,
+      "supervisor_count": 1,
+      "login_ready_ms": 3926.902352
+    }
+  },
+  {
+    "pair": 21,
+    "order": [
+      "rynit",
+      "runit"
+    ],
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 177,
+      "host_target_signal_ms": 3131.318185,
+      "console_login_ms": 4059.058591,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/021-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 174.536626,
+      "pid1_rss_kib": 3316,
+      "pid1_pss_kib": 1820,
+      "workers": [
+        230,
+        232,
+        233
+      ],
+      "pid1_read_calls": 2240,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3316,
+      "supervisor_pss_kib": 1820,
+      "supervisor_count": 1,
+      "login_ready_ms": 4059.058591
+    },
+    "runit": {
+      "console_login_ms": 4674.875981,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/021-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 656.395698,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        249,
+        248,
+        252
+      ],
+      "pid1_read_calls": 2219,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10560,
+      "supervisor_pss_kib": 2050,
+      "supervisor_count": 7,
+      "login_ready_ms": 4674.875981
+    }
+  },
+  {
+    "pair": 22,
+    "order": [
+      "runit",
+      "rynit"
+    ],
+    "runit": {
+      "console_login_ms": 3894.787692,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/022-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 185.734123,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        247,
+        250,
+        251
+      ],
+      "pid1_read_calls": 2219,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10544,
+      "supervisor_pss_kib": 2040,
+      "supervisor_count": 7,
+      "login_ready_ms": 3894.787692
+    },
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 31,
+      "host_target_signal_ms": 2116.896836,
+      "console_login_ms": 3106.290711,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/022-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 29.106912,
+      "pid1_rss_kib": 3348,
+      "pid1_pss_kib": 1884,
+      "workers": [
+        229,
+        231,
+        232
+      ],
+      "pid1_read_calls": 2240,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3348,
+      "supervisor_pss_kib": 1884,
+      "supervisor_count": 1,
+      "login_ready_ms": 3106.290711
+    }
+  },
+  {
+    "pair": 23,
+    "order": [
+      "rynit",
+      "runit"
+    ],
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 478,
+      "host_target_signal_ms": 2232.92275,
+      "console_login_ms": 2773.264089,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/023-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 476.632232,
+      "pid1_rss_kib": 3260,
+      "pid1_pss_kib": 1767,
+      "workers": [
+        227,
+        229,
+        230
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3260,
+      "supervisor_pss_kib": 1767,
+      "supervisor_count": 1,
+      "login_ready_ms": 2773.264089
+    },
+    "runit": {
+      "console_login_ms": 2842.660522,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/023-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 37.399306,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        248,
+        250,
+        256
+      ],
+      "pid1_read_calls": 2220,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10564,
+      "supervisor_pss_kib": 2054,
+      "supervisor_count": 7,
+      "login_ready_ms": 2842.660522
+    }
+  },
+  {
+    "pair": 24,
+    "order": [
+      "runit",
+      "rynit"
+    ],
+    "runit": {
+      "console_login_ms": 2593.375461,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/024-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 137.77733,
+      "pid1_rss_kib": 660,
+      "pid1_pss_kib": 656,
+      "workers": [
+        249,
+        250,
+        251
+      ],
+      "pid1_read_calls": 2218,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10552,
+      "supervisor_pss_kib": 2049,
+      "supervisor_count": 7,
+      "login_ready_ms": 2593.375461
+    },
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 60,
+      "host_target_signal_ms": 1815.777189,
+      "console_login_ms": 2807.979869,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/024-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 57.549287,
+      "pid1_rss_kib": 3256,
+      "pid1_pss_kib": 1760,
+      "workers": [
+        230,
+        232,
+        233
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3256,
+      "supervisor_pss_kib": 1760,
+      "supervisor_count": 1,
+      "login_ready_ms": 2807.979869
+    }
+  },
+  {
+    "pair": 25,
+    "order": [
+      "rynit",
+      "runit"
+    ],
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 68,
+      "host_target_signal_ms": 1745.071354,
+      "console_login_ms": 2707.836828,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/025-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 65.856128,
+      "pid1_rss_kib": 3260,
+      "pid1_pss_kib": 1764,
+      "workers": [
+        228,
+        230,
+        231
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3260,
+      "supervisor_pss_kib": 1764,
+      "supervisor_count": 1,
+      "login_ready_ms": 2707.836828
+    },
+    "runit": {
+      "console_login_ms": 2742.027329,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/025-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 655.365544,
+      "pid1_rss_kib": 652,
+      "pid1_pss_kib": 648,
+      "workers": [
+        250,
+        249,
+        247
+      ],
+      "pid1_read_calls": 2219,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10560,
+      "supervisor_pss_kib": 2050,
+      "supervisor_count": 7,
+      "login_ready_ms": 2742.027329
+    }
+  },
+  {
+    "pair": 26,
+    "order": [
+      "runit",
+      "rynit"
+    ],
+    "runit": {
+      "console_login_ms": 2612.647905,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/026-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 32.644061,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        251,
+        248,
+        249
+      ],
+      "pid1_read_calls": 2218,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10564,
+      "supervisor_pss_kib": 2054,
+      "supervisor_count": 7,
+      "login_ready_ms": 2612.647905
+    },
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 68,
+      "host_target_signal_ms": 1633.006317,
+      "console_login_ms": 2607.982817,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/026-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 66.963146,
+      "pid1_rss_kib": 3324,
+      "pid1_pss_kib": 1828,
+      "workers": [
+        229,
+        231,
+        232
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3324,
+      "supervisor_pss_kib": 1828,
+      "supervisor_count": 1,
+      "login_ready_ms": 2607.982817
+    }
+  },
+  {
+    "pair": 27,
+    "order": [
+      "rynit",
+      "runit"
+    ],
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 24,
+      "host_target_signal_ms": 1564.63319,
+      "console_login_ms": 2556.75185,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/027-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 22.987116,
+      "pid1_rss_kib": 3388,
+      "pid1_pss_kib": 1892,
+      "workers": [
+        227,
+        229,
+        230
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3388,
+      "supervisor_pss_kib": 1892,
+      "supervisor_count": 1,
+      "login_ready_ms": 2556.75185
+    },
+    "runit": {
+      "console_login_ms": 2632.603909,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/027-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 67.063495,
+      "pid1_rss_kib": 652,
+      "pid1_pss_kib": 648,
+      "workers": [
+        253,
+        249,
+        252
+      ],
+      "pid1_read_calls": 2218,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10568,
+      "supervisor_pss_kib": 2058,
+      "supervisor_count": 7,
+      "login_ready_ms": 2632.603909
+    }
+  },
+  {
+    "pair": 28,
+    "order": [
+      "runit",
+      "rynit"
+    ],
+    "runit": {
+      "console_login_ms": 2647.725503,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/028-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 35.228733,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        250,
+        247,
+        251
+      ],
+      "pid1_read_calls": 2219,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10564,
+      "supervisor_pss_kib": 2054,
+      "supervisor_count": 7,
+      "login_ready_ms": 2647.725503
+    },
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 255,
+      "host_target_signal_ms": 1840.826014,
+      "console_login_ms": 2606.97036,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/028-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 252.521188,
+      "pid1_rss_kib": 3260,
+      "pid1_pss_kib": 1764,
+      "workers": [
+        229,
+        232,
+        233
+      ],
+      "pid1_read_calls": 2239,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3260,
+      "supervisor_pss_kib": 1764,
+      "supervisor_count": 1,
+      "login_ready_ms": 2606.97036
+    }
+  },
+  {
+    "pair": 29,
+    "order": [
+      "rynit",
+      "runit"
+    ],
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 28,
+      "host_target_signal_ms": 1550.583074,
+      "console_login_ms": 2538.574491,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/029-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 25.761483,
+      "pid1_rss_kib": 3324,
+      "pid1_pss_kib": 1828,
+      "workers": [
+        224,
+        226,
+        227
+      ],
+      "pid1_read_calls": 2241,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3324,
+      "supervisor_pss_kib": 1828,
+      "supervisor_count": 1,
+      "login_ready_ms": 2538.574491
+    },
+    "runit": {
+      "console_login_ms": 2583.798287,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/029-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 37.661288,
+      "pid1_rss_kib": 656,
+      "pid1_pss_kib": 652,
+      "workers": [
+        248,
+        247,
+        249
+      ],
+      "pid1_read_calls": 2219,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10568,
+      "supervisor_pss_kib": 2058,
+      "supervisor_count": 7,
+      "login_ready_ms": 2583.798287
+    }
+  },
+  {
+    "pair": 30,
+    "order": [
+      "runit",
+      "rynit"
+    ],
+    "runit": {
+      "console_login_ms": 2602.423098,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/030-runit.serial",
+      "error": null,
+      "manager_to_ready_ms": 436.914103,
+      "pid1_rss_kib": 660,
+      "pid1_pss_kib": 656,
+      "workers": [
+        249,
+        246,
+        248
+      ],
+      "pid1_read_calls": 2219,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 10564,
+      "supervisor_pss_kib": 2054,
+      "supervisor_count": 7,
+      "login_ready_ms": 2602.423098
+    },
+    "rynit": {
+      "target": "compare.target",
+      "manager_init_ms": 1,
+      "target_ready_ms": 28,
+      "host_target_signal_ms": 1581.784677,
+      "console_login_ms": 2571.391828,
+      "qemu_status": 0,
+      "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/030-rynit.serial",
+      "error": null,
+      "manager_to_ready_ms": 26.716946,
+      "pid1_rss_kib": 3256,
+      "pid1_pss_kib": 1760,
+      "workers": [
+        229,
+        231,
+        232
+      ],
+      "pid1_read_calls": 2240,
+      "pid1_build": "installed",
+      "supervisor_rss_kib": 3256,
+      "supervisor_pss_kib": 1760,
+      "supervisor_count": 1,
+      "login_ready_ms": 2571.391828
+    }
+  }
+]

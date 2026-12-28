@@ -1,0 +1,32 @@
+{
+  "target": "compare-shutdown.target",
+  "manager_init_ms": 0,
+  "target_ready_ms": 28,
+  "shutdown_forced": false,
+  "shutdown_root_read_only": true,
+  "managed_mounts_remaining": 0,
+  "host_target_signal_ms": 1828.123564,
+  "console_login_ms": 2816.731817,
+  "poweroff_request_ms": 2821.831906,
+  "shutdown_begin_ms": 2823.601471,
+  "shutdown_synced_ms": 2837.485415,
+  "kernel_poweroff_ms": 2840.166959,
+  "qemu_status": 0,
+  "serial_log": "/tmp/rynit-bench-r61/compare-20261214T232740Z-355232222/009-rynit.serial",
+  "error": null,
+  "manager_to_ready_ms": 24.930553,
+  "pid1_rss_kib": 3380,
+  "pid1_pss_kib": 1884,
+  "workers": [
+    232,
+    234,
+    235
+  ],
+  "pid1_read_calls": 8480,
+  "pid1_build": "installed",
+  "supervisor_rss_kib": 3380,
+  "supervisor_pss_kib": 1884,
+  "supervisor_count": 1,
+  "login_ready_ms": 2816.731817,
+  "poweroff_ms": 18.335053000000244
+}

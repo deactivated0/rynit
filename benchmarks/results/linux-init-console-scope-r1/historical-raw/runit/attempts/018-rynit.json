@@ -1,0 +1,24 @@
+{
+  "target": "compare.target",
+  "manager_init_ms": 2,
+  "target_ready_ms": 463,
+  "host_target_signal_ms": 3422.342963,
+  "console_login_ms": 4268.130641,
+  "qemu_status": 0,
+  "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T010546Z-888716369/018-rynit.serial",
+  "error": null,
+  "manager_to_ready_ms": 462.316953,
+  "pid1_rss_kib": 3256,
+  "pid1_pss_kib": 1760,
+  "workers": [
+    231,
+    233,
+    234
+  ],
+  "pid1_read_calls": 2239,
+  "pid1_build": "installed",
+  "supervisor_rss_kib": 3256,
+  "supervisor_pss_kib": 1760,
+  "supervisor_count": 1,
+  "login_ready_ms": 4268.130641
+}

@@ -1,0 +1,20 @@
+{
+  "console_login_ms": 2655.367465,
+  "qemu_status": 0,
+  "serial_log": "/tmp/rynit-compare-r61/runs/compare-20261215T011713Z-042577756/025-systemd.serial",
+  "error": null,
+  "manager_to_ready_ms": 238.932523,
+  "pid1_rss_kib": 15428,
+  "pid1_pss_kib": 13815,
+  "workers": [
+    253,
+    254,
+    256
+  ],
+  "pid1_read_calls": 3631,
+  "pid1_build": "installed",
+  "supervisor_rss_kib": 15428,
+  "supervisor_pss_kib": 13815,
+  "supervisor_count": 1,
+  "login_ready_ms": 2655.367465
+}

@@ -1,0 +1,36 @@
+{
+  "guest_distribution": "Arch Linux",
+  "workload": "matched console, mounts, loopback and three Unix socket workers",
+  "guests": [
+    "rynit",
+    "systemd"
+  ],
+  "order": "alternate first variant by pair",
+  "pairs": 30,
+  "native_shutdown": false,
+  "intrusive_syscall_tracing": false,
+  "intrusive_path_tracing": false,
+  "unit_timing_diagnostics": false,
+  "boot": "direct with shared PID 1 pre-exec setup",
+  "guest_vcpus": 4,
+  "guest_memory_mib": 4096,
+  "host_kernel": "7.3.4-1-cachyos",
+  "host_cache": "uncontrolled; no host cache eviction",
+  "host_processor": "AMD Ryzen 5 3600 6-Core Processor",
+  "qemu": "QEMU emulator version 11.1.3",
+  "qemu_disk_cache": "none",
+  "disk_chain": [
+    {
+      "name": "artix.r61.systemd.qcow2",
+      "sha256": "4e176ed4faab62ac5043a08612583453d221e9b86a04a5080f87421f4f524172"
+    }
+  ],
+  "disk_chain_hashing": {
+    "mode": "metadata-validated SHA-256 cache",
+    "hits": 0,
+    "misses": 1
+  },
+  "kernel_sha256": "cbd78121ab6520ad3553a8de136ac26a511f92545b07d1a8be8d284a68cde777",
+  "initramfs_sha256": "b9bc81dd1368b67878f17d6f227c13c0d18f68a021b25b30a9d372c0d31a61a8",
+  "headless_console": "TERM=dumb systemd.tty.rows.console=24 systemd.tty.columns.console=80"
+}

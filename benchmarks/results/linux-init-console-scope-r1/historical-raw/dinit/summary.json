@@ -1,0 +1,320 @@
+{
+  "attempted_pairs": 30,
+  "completed_pairs": 30,
+  "failed_attempts": {
+    "rynit": 0,
+    "dinit": 0
+  },
+  "rynit": {
+    "manager_to_ready_ms": {
+      "n": 30,
+      "median": 24.1574325,
+      "mean": 46.7453435,
+      "minimum": 15.830864,
+      "maximum": 229.75098,
+      "standard_deviation": 50.2946599349891,
+      "p95": 167.806383
+    },
+    "login_ready_ms": {
+      "n": 30,
+      "median": 2979.4125375,
+      "mean": 3061.1060004333335,
+      "minimum": 2630.501215,
+      "maximum": 3732.660245,
+      "standard_deviation": 288.53223779088074,
+      "p95": 3651.643817
+    },
+    "pid1_rss_kib": {
+      "n": 30,
+      "median": 3318.0,
+      "mean": 3313.3333333333335,
+      "minimum": 3252,
+      "maximum": 3388,
+      "standard_deviation": 51.87075006825791,
+      "p95": 3388
+    },
+    "pid1_pss_kib": {
+      "n": 30,
+      "median": 1822.0,
+      "mean": 1819.2666666666667,
+      "minimum": 1756,
+      "maximum": 1892,
+      "standard_deviation": 52.468008862763114,
+      "p95": 1892
+    },
+    "poweroff_ms": {
+      "n": 30,
+      "median": 14.056127500000002,
+      "mean": 14.814087366666687,
+      "minimum": 10.607122999999774,
+      "maximum": 23.46627099999978,
+      "standard_deviation": 3.234978459624894,
+      "p95": 21.2384219999999
+    },
+    "pid1_read_calls": {
+      "n": 30,
+      "median": 8479.0,
+      "mean": 8478.833333333334,
+      "minimum": 8478,
+      "maximum": 8481,
+      "standard_deviation": 0.7466399831028446,
+      "p95": 8480
+    },
+    "supervisor_rss_kib": {
+      "n": 30,
+      "median": 3318.0,
+      "mean": 3313.3333333333335,
+      "minimum": 3252,
+      "maximum": 3388,
+      "standard_deviation": 51.87075006825791,
+      "p95": 3388
+    },
+    "supervisor_pss_kib": {
+      "n": 30,
+      "median": 1822.0,
+      "mean": 1819.2666666666667,
+      "minimum": 1756,
+      "maximum": 1892,
+      "standard_deviation": 52.468008862763114,
+      "p95": 1892
+    },
+    "supervisor_count": {
+      "n": 30,
+      "median": 1.0,
+      "mean": 1,
+      "minimum": 1,
+      "maximum": 1,
+      "standard_deviation": 0.0,
+      "p95": 1
+    }
+  },
+  "dinit": {
+    "manager_to_ready_ms": {
+      "n": 30,
+      "median": 76.827531,
+      "mean": 100.2170103,
+      "minimum": 22.878922,
+      "maximum": 357.823494,
+      "standard_deviation": 72.4313651076726,
+      "p95": 300.860718
+    },
+    "login_ready_ms": {
+      "n": 30,
+      "median": 3214.6572450000003,
+      "mean": 3243.887127966667,
+      "minimum": 2788.359136,
+      "maximum": 3894.283393,
+      "standard_deviation": 330.4550236236077,
+      "p95": 3841.172165
+    },
+    "pid1_rss_kib": {
+      "n": 30,
+      "median": 4236.0,
+      "mean": 4224.133333333333,
+      "minimum": 4124,
+      "maximum": 4240,
+      "standard_deviation": 23.780219733524596,
+      "p95": 4240
+    },
+    "pid1_pss_kib": {
+      "n": 30,
+      "median": 2902.0,
+      "mean": 2890.4666666666667,
+      "minimum": 2790,
+      "maximum": 2909,
+      "standard_deviation": 23.937754530323495,
+      "p95": 2908
+    },
+    "poweroff_ms": {
+      "n": 30,
+      "median": 1260.4752799999999,
+      "mean": 1306.6622233,
+      "minimum": 1103.5505289999996,
+      "maximum": 1689.4368220000001,
+      "standard_deviation": 161.9673439570729,
+      "p95": 1609.0182339999997
+    },
+    "pid1_read_calls": {
+      "n": 30,
+      "median": 8461.5,
+      "mean": 8461.633333333333,
+      "minimum": 8461,
+      "maximum": 8464,
+      "standard_deviation": 0.8087168778415269,
+      "p95": 8464
+    },
+    "supervisor_rss_kib": {
+      "n": 30,
+      "median": 4236.0,
+      "mean": 4224.133333333333,
+      "minimum": 4124,
+      "maximum": 4240,
+      "standard_deviation": 23.780219733524596,
+      "p95": 4240
+    },
+    "supervisor_pss_kib": {
+      "n": 30,
+      "median": 2902.0,
+      "mean": 2890.4666666666667,
+      "minimum": 2790,
+      "maximum": 2909,
+      "standard_deviation": 23.937754530323495,
+      "p95": 2908
+    },
+    "supervisor_count": {
+      "n": 30,
+      "median": 1.0,
+      "mean": 1,
+      "minimum": 1,
+      "maximum": 1,
+      "standard_deviation": 0.0,
+      "p95": 1
+    }
+  },
+  "paired_rynit_minus_dinit": {
+    "manager_to_ready_ms": {
+      "n": 30,
+      "median": -46.9830805,
+      "mean": -53.4716668,
+      "minimum": -336.744359,
+      "maximum": 151.932028,
+      "standard_deviation": 93.41207329146454,
+      "p95": 113.18583400000001,
+      "first_lower": 26,
+      "equal": 0,
+      "first_higher": 4,
+      "median_rank_interval_95": [
+        -67.182157,
+        -32.189627
+      ]
+    },
+    "login_ready_ms": {
+      "n": 30,
+      "median": -213.00409350000018,
+      "mean": -182.78112753333338,
+      "minimum": -1059.396772,
+      "maximum": 823.7538560000003,
+      "standard_deviation": 492.036729324416,
+      "p95": 650.3833959999997,
+      "first_lower": 18,
+      "equal": 0,
+      "first_higher": 12,
+      "median_rank_interval_95": [
+        -435.7331800000002,
+        18.100397000000157
+      ]
+    },
+    "pid1_rss_kib": {
+      "n": 30,
+      "median": -918.0,
+      "mean": -910.8,
+      "minimum": -984,
+      "maximum": -820,
+      "standard_deviation": 51.49516214303952,
+      "p95": -828,
+      "first_lower": 30,
+      "equal": 0,
+      "first_higher": 0,
+      "median_rank_interval_95": [
+        -944,
+        -872
+      ]
+    },
+    "pid1_pss_kib": {
+      "n": 30,
+      "median": -1080.0,
+      "mean": -1071.2,
+      "minimum": -1148,
+      "maximum": -982,
+      "standard_deviation": 51.73900016361965,
+      "p95": -990,
+      "first_lower": 30,
+      "equal": 0,
+      "first_higher": 0,
+      "median_rank_interval_95": [
+        -1102,
+        -1030
+      ]
+    },
+    "poweroff_ms": {
+      "n": 30,
+      "median": -1242.5722454999998,
+      "mean": -1291.8481359333332,
+      "minimum": -1676.7825860000003,
+      "maximum": -1086.7422349999993,
+      "standard_deviation": 161.84849143123492,
+      "p95": -1116.483452,
+      "first_lower": 30,
+      "equal": 0,
+      "first_higher": 0,
+      "median_rank_interval_95": [
+        -1351.3591540000002,
+        -1179.8614549999998
+      ]
+    },
+    "pid1_read_calls": {
+      "n": 30,
+      "median": 17.0,
+      "mean": 17.2,
+      "minimum": 14,
+      "maximum": 19,
+      "standard_deviation": 1.0954451150103321,
+      "p95": 19,
+      "first_lower": 0,
+      "equal": 0,
+      "first_higher": 30,
+      "median_rank_interval_95": [
+        17,
+        18
+      ]
+    },
+    "supervisor_rss_kib": {
+      "n": 30,
+      "median": -918.0,
+      "mean": -910.8,
+      "minimum": -984,
+      "maximum": -820,
+      "standard_deviation": 51.49516214303952,
+      "p95": -828,
+      "first_lower": 30,
+      "equal": 0,
+      "first_higher": 0,
+      "median_rank_interval_95": [
+        -944,
+        -872
+      ]
+    },
+    "supervisor_pss_kib": {
+      "n": 30,
+      "median": -1080.0,
+      "mean": -1071.2,
+      "minimum": -1148,
+      "maximum": -982,
+      "standard_deviation": 51.73900016361965,
+      "p95": -990,
+      "first_lower": 30,
+      "equal": 0,
+      "first_higher": 0,
+      "median_rank_interval_95": [
+        -1102,
+        -1030
+      ]
+    },
+    "supervisor_count": {
+      "n": 30,
+      "median": 0.0,
+      "mean": 0,
+      "minimum": 0,
+      "maximum": 0,
+      "standard_deviation": 0.0,
+      "p95": 0,
+      "first_lower": 0,
+      "equal": 30,
+      "first_higher": 0,
+      "median_rank_interval_95": [
+        0,
+        0
+      ]
+    }
+  }
+}

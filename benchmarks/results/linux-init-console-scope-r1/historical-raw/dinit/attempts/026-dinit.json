@@ -1,0 +1,23 @@
+{
+  "console_login_ms": 3410.929352,
+  "poweroff_request_ms": 3416.079703,
+  "kernel_poweroff_ms": 5105.516525,
+  "qemu_status": 0,
+  "serial_log": "/tmp/rynit-bench-r61/compare-20261214T232740Z-355232222/026-dinit.serial",
+  "error": null,
+  "manager_to_ready_ms": 101.534965,
+  "pid1_rss_kib": 4216,
+  "pid1_pss_kib": 2882,
+  "workers": [
+    234,
+    236,
+    237
+  ],
+  "pid1_read_calls": 8462,
+  "pid1_build": "installed",
+  "supervisor_rss_kib": 4216,
+  "supervisor_pss_kib": 2882,
+  "supervisor_count": 1,
+  "login_ready_ms": 3410.929352,
+  "poweroff_ms": 1689.4368220000001
+}
