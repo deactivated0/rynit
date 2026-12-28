@@ -7,17 +7,17 @@
     "host_architecture": "x86_64 Linux",
     "rustc": "1.101.0",
     "cargo": "1.101.0",
-    "linker": "Zig 0.17.1 wrapper stored on Games2",
+    "linker": "Zig 0.17.1 wrapper targeting host glibc 2.44, stored on Games2",
     "cargo_target_directory": "ignored local VM state on Games2",
     "vm": false,
     "kvm": false
   },
   "tests": {
-    "command": "cargo test --locked --workspace --lib --bins --tests --quiet",
-    "passed": 390,
+    "command": "cargo test --locked --workspace --all-targets --quiet",
+    "passed": 393,
     "failed": 0,
     "packages": {
-      "rynit": {"passed": 339, "failed": 0},
+      "rynit": {"passed": 342, "failed": 0},
       "rynit-compat": {"passed": 5, "failed": 0},
       "rynit-migrate": {"passed": 22, "failed": 0},
       "rynit-gaming": {"passed": 24, "failed": 0}
@@ -27,7 +27,8 @@
   },
   "checks": {
     "cargo_fmt_all_check": "passed",
-    "cargo_clippy_workspace_all_selected_targets_deny_warnings": "passed"
+    "cargo_clippy_workspace_all_targets_deny_warnings": "passed",
+    "host_glibc_abi_wrapper": "passed; host glibc 2.44"
   },
   "exec_reload_coverage": {
     "failed_command_deadline_ms": 5000,

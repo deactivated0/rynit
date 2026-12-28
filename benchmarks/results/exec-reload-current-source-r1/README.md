@@ -7,10 +7,12 @@ not change any expected exit status, error text, or timeout.
 
 ## Result
 
-The workspace test command passed 390 tests: Rynit 339, compatibility 5,
-migration 22, and gaming policy 24. All 54 Rynit manager integration tests
-passed, including `exec_reload_reports_failure_and_enforces_the_service_deadline`.
-`cargo fmt --all -- --check` passed, and strict workspace Clippy passed with
+The full workspace `--all-targets` test command passed 393 tests: Rynit 342,
+compatibility 5, migration 22, and gaming policy 24. All 54 Rynit manager
+integration tests passed, including
+`exec_reload_reports_failure_and_enforces_the_service_deadline`. This run also
+built and tested the PAM session example target. `cargo fmt --all -- --check`
+passed, and strict workspace Clippy passed across all targets with
 `-D warnings`.
 
 The direct test exercises a failed reload command with a 5-second deadline and
@@ -23,7 +25,8 @@ the original package-check failure.
 - Source commit: `0a935fb`
 - Rust and Cargo: `1.101.0`
 - Host: x86_64 Linux
-- C compiler and Rust linker: the existing Zig 0.17.1 wrapper on Games2
+- C compiler and Rust linker: Zig 0.17.1 wrapper targeting host glibc 2.44,
+  stored on Games2
 - Cargo target directory: ignored local VM state on Games2
 - VM and acceleration: none; this was a host test run, not an Artix guest run
 - KVM performance samples: none
@@ -44,8 +47,14 @@ configured for Cargo:
 ```sh
 cargo test --locked --workspace --lib --bins --tests --quiet
 cargo fmt --all -- --check
-cargo clippy --locked --workspace --lib --bins --tests -- -D warnings
+cargo test --locked --workspace --all-targets --quiet
+cargo clippy --locked --workspace --all-targets -- -D warnings
 ```
+
+The first all-targets attempt used the default Zig glibc target and failed to
+link the host's newer `libpam.so`. The rerun used a local Zig wrapper targeting
+the host's glibc 2.44 ABI and passed. No system package or host configuration
+was changed.
 
 The report does not include VM images, traces, package archives, or local
 build artifacts.
