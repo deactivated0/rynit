@@ -21,7 +21,11 @@ cleanup() {
 }
 trap cleanup EXIT
 install -d /etc/pacman.d
-printf '%s\n' 'Server = https://artix.wheaton.edu/repos/$repo/os/$arch' \
+# Keep a second endpoint available because large package transfers can stall
+# even when the mirror's repository databases and other packages respond.
+printf '%s\n' \
+    'Server = https://pkgpool.artixlinux.org/repos/$repo/os/$arch' \
+    'Server = https://artix.wheaton.edu/repos/$repo/os/$arch' \
     >/etc/pacman.d/mirrorlist
 pacman -Syu --needed --noconfirm base-devel rust
 repair_rust_llvm_abi() {
