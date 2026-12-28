@@ -9,6 +9,7 @@ rynlog --since today
 rynlog --since "1 hour ago"
 rynlog --disk-usage
 rynlog --vacuum-size=32M
+rynlog --vacuum-time=30d
 ```
 
 `--since today` starts at local midnight. Relative filters accept an integer followed by seconds, minutes, hours, or days and `ago`, for example `--since "1 hour ago"`.
@@ -37,7 +38,7 @@ input and output. The setting applies to future launches. Earlier records
 remain subject to normal retention, and manager diagnostics remain available.
 For direct console output, leave capture at its default and set `Console=yes`.
 
-The archive rotates at 2 MiB per segment by default and limits retained segments to 64 MiB or 128 files. `rynlogd --segment-size=SIZE --max-size=SIZE` configures the limits. `rynlog --disk-usage` reports logical stored bytes. Vacuum removes the oldest sealed segments first and preserves the open segment, so a vacuum limit smaller than the active segment can leave more data than requested. Boot offsets are relative to the current kernel boot. `rynlog -b -1` selects the newest earlier boot with retained records.
+The archive rotates at 2 MiB per segment by default and limits retained segments to 64 MiB or 128 files. `rynlogd --segment-size=SIZE --max-size=SIZE` configures those limits. Add `rynlogd --max-age=30d` to expire sealed segments 30 days after their last write; the logger schedules the next cleanup for the oldest segment's expiry and adds no retention timer when `--max-age` is unset. Active segments are never removed. `rynlog --disk-usage` reports logical stored bytes. `rynlog --vacuum-size=32M` removes oldest sealed segments until the size limit is met; `rynlog --vacuum-time=30d` immediately removes sealed segments at least 30 days old. Both forms preserve an active segment. Boot offsets are relative to the current kernel boot. `rynlog -b -1` selects the newest earlier boot with retained records. Age values are positive integers with an `s`, `m`, `h`, `d`, or `w` suffix.
 
 Service output is decoded lossily as UTF-8, then bounded to 768 bytes at a character boundary before entering the ring. This keeps malformed byte streams from expanding into records that fail the stricter re-execution snapshot validator. If the 64-bit sequence counter is exhausted, the ring starts a fresh epoch at sequence 1 instead of wrapping and duplicating cursor values.
 

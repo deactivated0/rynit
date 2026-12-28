@@ -5,7 +5,7 @@ use rynit::{
 };
 use std::io::{self, Write};
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 #[derive(Default)]
 struct Options {
@@ -18,6 +18,7 @@ struct Options {
     boot: Option<usize>,
     disk_usage: bool,
     vacuum: Option<u64>,
+    vacuum_time: Option<Duration>,
 }
 
 fn main() -> ExitCode {
@@ -79,12 +80,15 @@ fn options() -> io::Result<Option<Options>> {
             }
             "--help" | "-h" => {
                 println!(
-                    "Usage: rynlog [--user] [-u UNIT] [-f] [-b [OFFSET]] [-p err] [--since TIME] [--json] [--disk-usage | --vacuum-size=SIZE]"
+                    "Usage: rynlog [--user] [-u UNIT] [-f] [-b [OFFSET]] [-p err] [--since TIME] [--json] [--disk-usage | --vacuum-size=SIZE | --vacuum-time=AGE]"
                 );
                 return Ok(None);
             }
             opt if opt.starts_with("--vacuum-size=") => {
                 options.vacuum = Some(log_store::size(&opt[14..])?)
+            }
+            opt if opt.starts_with("--vacuum-time=") => {
+                options.vacuum_time = Some(log_store::duration(&opt[14..])?)
             }
             _ => return Err(io::Error::other(format!("unsupported option {arg}"))),
         }
@@ -100,6 +104,16 @@ fn run() -> io::Result<()> {
         return Ok(());
     };
     let dir = log_store::path(options.user)?;
+    if options.vacuum.is_some() && options.vacuum_time.is_some() {
+        return Err(io::Error::other(
+            "choose either --vacuum-size or --vacuum-time",
+        ));
+    }
+    if let Some(age) = options.vacuum_time {
+        let (removed, remaining) = log_store::vacuum_age(&dir, age)?;
+        println!("Removed {removed} bytes; {remaining} bytes remain");
+        return Ok(());
+    }
     if let Some(limit) = options.vacuum {
         let (removed, remaining) = log_store::vacuum(&dir, limit)?;
         println!("Removed {removed} bytes; {remaining} bytes remain");

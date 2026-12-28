@@ -40,9 +40,11 @@ from the optional archive and syslog forwarding. See the
 
 Persistent history is enabled only by starting `rynlogd`. Omit its
 syslog option to retain records locally. The archive has configurable size
-limits and supports removing old sealed segments. A service configured
-with `Console=yes` writes directly to the console, which may be captured
-by a VM monitor or another administrator-configured console recorder.
+and age limits (`--max-size` and `--max-age`) and supports immediate deletion
+with `rynlog --vacuum-size` or `rynlog --vacuum-time`. Age expiration removes
+sealed segments; the active segment remains available to the writer. A
+service configured with `Console=yes` writes directly to the console, which a
+VM monitor or administrator-configured console recorder may capture.
 
 See the [threat model](security.md) for file and peer authentication and the
 [unit reference](units.md) for the configuration and environment rules.

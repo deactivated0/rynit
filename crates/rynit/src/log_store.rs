@@ -6,6 +6,7 @@ use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{self, BufRead, BufReader, BufWriter, Read, Seek, Write};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 pub const DEFAULT_SEGMENT: u64 = 2 * 1024 * 1024;
 pub const DEFAULT_MAX: u64 = 64 * 1024 * 1024;
@@ -61,6 +62,24 @@ pub fn size(value: &str) -> io::Result<u64> {
         .ok_or_else(|| {
             io::Error::other("expected a positive byte size with optional K, M or G suffix")
         })
+}
+
+pub fn duration(value: &str) -> io::Result<Duration> {
+    let (number, multiplier) = match value.as_bytes().last() {
+        Some(b's' | b'S') => (&value[..value.len() - 1], 1),
+        Some(b'm' | b'M') => (&value[..value.len() - 1], 60),
+        Some(b'h' | b'H') => (&value[..value.len() - 1], 60 * 60),
+        Some(b'd' | b'D') => (&value[..value.len() - 1], 24 * 60 * 60),
+        Some(b'w' | b'W') => (&value[..value.len() - 1], 7 * 24 * 60 * 60),
+        _ => ("", 0),
+    };
+    number
+        .parse::<u64>()
+        .ok()
+        .and_then(|n| n.checked_mul(multiplier))
+        .filter(|&seconds| seconds > 0)
+        .map(Duration::from_secs)
+        .ok_or_else(|| io::Error::other("expected a positive age such as 30s, 15m, 24h, 7d or 1w"))
 }
 
 fn private_dir(path: &Path) -> io::Result<()> {
@@ -123,6 +142,7 @@ struct Segment {
     active: bool,
     path: PathBuf,
     bytes: u64,
+    modified: SystemTime,
 }
 
 fn segments(dir: &Path) -> io::Result<Vec<Segment>> {
@@ -164,6 +184,7 @@ fn segments(dir: &Path) -> io::Result<Vec<Segment>> {
             active,
             path,
             bytes: attr.len(),
+            modified: attr.modified()?,
         });
     }
     segments.sort_unstable_by_key(|file| file.id);
@@ -307,6 +328,54 @@ pub fn vacuum(dir: &Path, limit: u64) -> io::Result<(u64, u64)> {
     prune(dir, limit)
 }
 
+pub fn vacuum_age(dir: &Path, max_age: Duration) -> io::Result<(u64, u64)> {
+    if max_age.is_zero() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "log retention age must be greater than zero",
+        ));
+    }
+    if !rooted(dir)? {
+        return Ok((0, 0));
+    }
+    let _lock = lock(dir, "archive.lock", FlockOperation::LockExclusive)?;
+    let files = segments(dir)?;
+    let before: u64 = files.iter().map(|file| file.bytes).sum();
+    let now = SystemTime::now();
+    let mut remaining = before;
+    for file in files.iter().filter(|file| !file.active) {
+        if now
+            .duration_since(file.modified)
+            .is_ok_and(|age| age >= max_age)
+        {
+            fs::remove_file(&file.path)?;
+            remaining -= file.bytes;
+        }
+    }
+    if remaining != before {
+        File::open(dir)?.sync_all()?;
+    }
+    Ok((before - remaining, remaining))
+}
+
+pub fn next_expiration(dir: &Path, max_age: Duration) -> io::Result<Option<SystemTime>> {
+    if max_age.is_zero() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "log retention age must be greater than zero",
+        ));
+    }
+    if !rooted(dir)? {
+        return Ok(None);
+    }
+    let _lock = lock(dir, "archive.lock", FlockOperation::LockShared)?;
+    Ok(segments(dir)?
+        .into_iter()
+        .filter(|file| !file.active)
+        .filter_map(|file| file.modified.checked_add(max_age))
+        .min())
+}
+
 fn prune(dir: &Path, limit: u64) -> io::Result<(u64, u64)> {
     let files = segments(dir)?;
     let mut count = files.len();
@@ -411,6 +480,10 @@ impl Writer {
             active: None,
             _writer_lock: writer_lock,
         })
+    }
+
+    pub fn active_segment_id(&self) -> Option<u64> {
+        self.active.as_ref().map(|segment| segment.id)
     }
 
     pub fn append(&mut self, batch: Batch<'_>) -> io::Result<()> {
@@ -574,6 +647,7 @@ fn recover(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs::FileTimes;
     use std::sync::atomic::{AtomicU64, Ordering};
 
     const BOOT_A: &str = "00000000-0000-0000-0000-000000000001";
@@ -615,6 +689,66 @@ mod tests {
         let encoded = format!("{epoch}\t{available}\t0\n{records}");
         let batch = Batch::parse(&encoded, writer.cursor).unwrap();
         writer.append(batch).unwrap();
+    }
+
+    #[test]
+    fn retention_age_parser_accepts_supported_units_and_rejects_invalid_values() {
+        assert_eq!(duration("30s").unwrap(), Duration::from_secs(30));
+        assert_eq!(duration("15m").unwrap(), Duration::from_secs(900));
+        assert_eq!(duration("24h").unwrap(), Duration::from_secs(86_400));
+        assert_eq!(duration("7d").unwrap(), Duration::from_secs(604_800));
+        assert_eq!(duration("1w").unwrap(), Duration::from_secs(604_800));
+        assert!(duration("0s").is_err());
+        assert!(duration("4x").is_err());
+        assert!(duration("18446744073709551615w").is_err());
+    }
+
+    #[test]
+    fn age_vacuum_removes_expired_sealed_segments_and_preserves_new_and_active() {
+        let temporary = Temp::new();
+        let dir = temporary.archive();
+
+        let mut writer = Writer::open(dir.clone(), BOOT_A.into(), 4096, 16384, true).unwrap();
+        append(&mut writer, 17, 1, 1, "old segment");
+        writer.finish().unwrap();
+        let old_path = segment_path(&dir, 1, false);
+        let old_time = SystemTime::UNIX_EPOCH + Duration::from_secs(1);
+        OpenOptions::new()
+            .write(true)
+            .open(&old_path)
+            .unwrap()
+            .set_times(FileTimes::new().set_modified(old_time))
+            .unwrap();
+        let old_bytes = fs::metadata(&old_path).unwrap().len();
+
+        let mut writer = Writer::open(dir.clone(), BOOT_A.into(), 4096, 16384, true).unwrap();
+        append(&mut writer, 17, 2, 1, "new sealed segment");
+        writer.finish().unwrap();
+        let new_path = segment_path(&dir, 2, false);
+        let new_time = fs::metadata(&new_path).unwrap().modified().unwrap();
+        let new_bytes = fs::metadata(&new_path).unwrap().len();
+
+        let mut writer = Writer::open(dir.clone(), BOOT_A.into(), 4096, 16384, true).unwrap();
+        append(&mut writer, 17, 3, 1, "active segment");
+        let active_path = segment_path(&dir, 3, true);
+        let active_bytes = fs::metadata(&active_path).unwrap().len();
+        OpenOptions::new()
+            .write(true)
+            .open(&active_path)
+            .unwrap()
+            .set_times(FileTimes::new().set_modified(old_time))
+            .unwrap();
+        let age = Duration::from_secs(60);
+        assert_eq!(next_expiration(&dir, age).unwrap(), Some(old_time + age));
+
+        let (removed, remaining) = vacuum_age(&dir, age).unwrap();
+        assert_eq!(removed, old_bytes);
+        assert_eq!(remaining, new_bytes + active_bytes);
+        assert!(!old_path.exists());
+        assert!(new_path.exists());
+        assert!(active_path.exists());
+        assert_eq!(next_expiration(&dir, age).unwrap(), Some(new_time + age));
+        assert_eq!(writer.active_segment_id(), Some(3));
     }
 
     #[test]

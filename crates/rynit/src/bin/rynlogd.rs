@@ -1,5 +1,6 @@
 use rustix::event::{PollFd, PollFlags, poll};
 use rustix::net::{self, AddressFamily, SendFlags, SocketAddrUnix, SocketFlags, SocketType};
+use rustix::time::Timespec;
 use rynit::{
     ipc,
     log_protocol::{Batch, Entry},
@@ -10,6 +11,7 @@ use std::io;
 use std::os::fd::{BorrowedFd, FromRawFd, OwnedFd};
 use std::path::Path;
 use std::process::ExitCode;
+use std::time::{Duration, SystemTime};
 
 struct Syslog {
     socket: OwnedFd,
@@ -85,6 +87,7 @@ fn run() -> io::Result<()> {
     let mut user = false;
     let mut segment = log_store::DEFAULT_SEGMENT;
     let mut maximum = log_store::DEFAULT_MAX;
+    let mut max_age = None;
     let mut sync = false;
     let mut syslog = None;
     for arg in std::env::args().skip(1) {
@@ -93,25 +96,38 @@ fn run() -> io::Result<()> {
             "--sync" => sync = true,
             "--help" | "-h" => {
                 println!(
-                    "Usage: rynlogd [--user] [--sync] [--segment-size=SIZE] [--max-size=SIZE] [--syslog-socket=PATH]"
+                    "Usage: rynlogd [--user] [--sync] [--segment-size=SIZE] [--max-size=SIZE] [--max-age=AGE] [--syslog-socket=PATH]"
                 );
                 return Ok(());
             }
             opt if opt.starts_with("--segment-size=") => segment = log_store::size(&opt[15..])?,
             opt if opt.starts_with("--max-size=") => maximum = log_store::size(&opt[11..])?,
+            opt if opt.starts_with("--max-age=") => {
+                max_age = Some(log_store::duration(&opt[10..])?)
+            }
             opt if opt.starts_with("--syslog-socket=") => {
                 syslog = Some(Syslog::new(Path::new(&opt[16..]))?);
             }
             _ => return Err(io::Error::other(format!("unsupported option {arg}"))),
         }
     }
+    let archive = log_store::path(user)?;
     let mut writer = Writer::open(
-        log_store::path(user)?,
+        archive.clone(),
         log_store::boot_id()?,
         segment,
         maximum,
         sync,
     )?;
+    let mut expire_at = if let Some(age) = max_age {
+        let (removed, remaining) = log_store::vacuum_age(&archive, age)?;
+        if removed > 0 {
+            eprintln!("rynlogd: expired {removed} bytes; {remaining} bytes remain");
+        }
+        log_store::next_expiration(&archive, age)?
+    } else {
+        None
+    };
     let signal = termination_fd()?;
     let mut caught_up = false;
     let mut ready = false;
@@ -120,19 +136,34 @@ fn run() -> io::Result<()> {
         let command = if caught_up { "logs-wait" } else { "logs-fetch" };
         let cursor = writer.cursor;
         let control = ipc::send_request(user, command, &cursor.request())?;
-        let mut descriptors = [
-            PollFd::new(&signal, PollFlags::IN),
-            PollFd::new(&control, PollFlags::IN),
-        ];
-        loop {
-            match poll(&mut descriptors, None) {
-                Ok(_) => break,
+        let (stopping, readable) = loop {
+            let mut descriptors = [
+                PollFd::new(&signal, PollFlags::IN),
+                PollFd::new(&control, PollFlags::IN),
+            ];
+            let timeout = expire_at.map(timeout_until);
+            match poll(&mut descriptors, timeout.as_ref()) {
+                Ok(0) => {
+                    if let Some(age) = max_age {
+                        let (removed, remaining) = log_store::vacuum_age(&archive, age)?;
+                        if removed > 0 {
+                            eprintln!("rynlogd: expired {removed} bytes; {remaining} bytes remain");
+                        }
+                        expire_at = log_store::next_expiration(&archive, age)?;
+                    }
+                    continue;
+                }
+                Ok(_) => {
+                    break (
+                        descriptors[0].revents().contains(PollFlags::IN),
+                        descriptors[1].revents().contains(PollFlags::IN),
+                    );
+                }
                 Err(rustix::io::Errno::INTR) => continue,
                 Err(err) => return Err(err.into()),
             }
-        }
-        let stopping = descriptors[0].revents().contains(PollFlags::IN);
-        if stopping && !descriptors[1].revents().contains(PollFlags::IN) {
+        };
+        if stopping && !readable {
             return writer.finish();
         }
         let (code, body) = ipc::receive_into(control, &mut response)?;
@@ -148,7 +179,13 @@ fn run() -> io::Result<()> {
             );
         }
         let records = batch.records;
+        let active_before = writer.active_segment_id();
         writer.append(batch)?;
+        if let Some(age) = max_age
+            && writer.active_segment_id() != active_before
+        {
+            expire_at = log_store::next_expiration(&archive, age)?;
+        }
         if ready && let Some(syslog) = &mut syslog {
             syslog.forward(records);
         }
@@ -160,6 +197,19 @@ fn run() -> io::Result<()> {
             notify_ready()?;
             ready = true;
         }
+    }
+}
+
+fn timeout_until(deadline: SystemTime) -> Timespec {
+    // Bound the wait to a day for portability. With age retention enabled,
+    // this is the only extra wakeup when the next expiry is farther away.
+    let remaining = deadline
+        .duration_since(SystemTime::now())
+        .unwrap_or_default()
+        .min(Duration::from_secs(24 * 60 * 60));
+    Timespec {
+        tv_sec: remaining.as_secs() as i64,
+        tv_nsec: remaining.subsec_nanos().into(),
     }
 }
 
@@ -200,5 +250,21 @@ fn termination_fd() -> io::Result<OwnedFd> {
             return Err(io::Error::last_os_error());
         }
         Ok(OwnedFd::from_raw_fd(fd))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn expiry_wait_is_zero_when_due_and_bounded_for_long_retention() {
+        let due = timeout_until(SystemTime::UNIX_EPOCH);
+        assert_eq!(due.tv_sec, 0);
+        assert_eq!(due.tv_nsec, 0);
+
+        let far = timeout_until(SystemTime::now() + Duration::from_secs(30 * 24 * 60 * 60));
+        assert_eq!(far.tv_sec, 24 * 60 * 60);
+        assert_eq!(far.tv_nsec, 0);
     }
 }
