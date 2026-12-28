@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "run_date": "2026-12-29",
+  "source_commit": "a4a4b7b",
+  "platform": "Artix Linux x86_64",
+  "kernel": "7.3.10-artix1-1",
+  "acceleration": "QEMU TCG",
+  "vm": {
+    "vcpus": 4,
+    "memory_mib": 4096,
+    "base_image": "vm/state/artix.release.qcow2",
+    "overlay": "linked disposable QCOW2 on Games2"
+  },
+  "toolchain": {
+    "rustc": "1.101.0",
+    "llvm_libraries": "23.1.7-4"
+  },
+  "test_counts": {
+    "rynit_core": {"passed": 339, "failed": 0},
+    "rynit_compat": {"passed": 5, "failed": 0},
+    "rynit_migrate": {"passed": 22, "failed": 0},
+    "rynit_gaming": {"passed": 24, "failed": 0},
+    "total": {"passed": 390, "failed": 0}
+  },
+  "checks": {
+    "shell_completions": "passed",
+    "rynit_artix_package": "passed",
+    "rynalyze_verified_units": 150,
+    "rynalyze_verified_ordering_edges": 125,
+    "all_split_packages_built_and_installed": true,
+    "deploy_marker": "RYNIT_DEPLOY_COMPLETE",
+    "qemu_exit_status": 0,
+    "qcow2_check": "passed"
+  },
+  "packages": [
+    "rynit-1.0.0-2",
+    "rynit-tools-1.0.0-2",
+    "rynit-services-1.0.0-2",
+    "rynit-compat-1.0.0-1",
+    "rynit-migrate-1.0.0-1",
+    "rynit-gaming-1.0.0-1",
+    "rynit-artix-1.0.0-1"
+  ],
+  "durations": {
+    "deploy_success_marker_ms": 2301976.9,
+    "guest_release_build_reported_seconds": 730,
+    "test_fixture_dev_build_reported_seconds": 276
+  },
+  "performance_benchmark_sample": false,
+  "gpu_or_game_test": false,
+  "limitations": [
+    "TCG results are functional validation only and are excluded from boot-performance comparisons.",
+    "After sync, the guest root read-only remount returned busy. The build-in-guest fallback emitted RYNIT_DEPLOY_ROOT_SYNCED_RW and powered off; this is not a Rynit shutdown measurement.",
+    "Raw traces, the QCOW2 image, and package archives remain in ignored local Games2 vm/state storage."
+  ]
+}
