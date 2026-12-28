@@ -1044,10 +1044,13 @@ fn exec_reload_runs_with_main_pid_and_reload_or_restart_prefers_the_hook() {
 #[test]
 fn exec_reload_reports_failure_and_enforces_the_service_deadline() {
     let session = Session::new().unwrap();
+    // This service checks exit-status reporting, not timeout behavior. Give
+    // the helper a roomy deadline under slow or contended emulation; the next
+    // service separately covers the short deadline path.
     write(
         &session.root,
         "failed-reload.service",
-        "[Service]\nExecStart=/usr/bin/sleep 30\nExecReload=/usr/bin/false\nTimeoutStartSec=500ms\nTimeoutStopSec=1s\n",
+        "[Service]\nExecStart=/usr/bin/sleep 30\nExecReload=/usr/bin/false\nTimeoutStartSec=5s\nTimeoutStopSec=1s\n",
     );
     write(
         &session.root,
