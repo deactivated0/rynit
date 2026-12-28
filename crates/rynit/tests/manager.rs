@@ -156,6 +156,44 @@ fn status_json_reports_manager_summary_and_per_unit_properties() {
 }
 
 #[test]
+fn shipped_default_target_keeps_persistent_logging_opt_in() {
+    let session = Session::with_setup(&[], &[], |root| {
+        write(
+            root,
+            "default.target",
+            include_str!("../../../services/system/default.target"),
+        );
+        write(
+            root,
+            "rynlogd.service",
+            include_str!("../../../services/system/rynlogd.service"),
+        );
+        for name in ["local-fs", "hostname", "loopback"] {
+            write(
+                root,
+                &format!("{name}.service"),
+                "[Service]\nType=oneshot\nExecStart=/usr/bin/true\n",
+            );
+        }
+        Ok(())
+    })
+    .unwrap();
+
+    let status = session.ctl(&["status", "--json", "rynlogd.service"]);
+    assert!(status.status.success(), "{status:?}");
+    let status = String::from_utf8(status.stdout).unwrap();
+    assert!(status.contains("\"Id\":\"rynlogd.service\""), "{status}");
+    assert!(
+        status.contains("\"ActiveState\":\"inactive\""),
+        "persistent logger was started by default.target: {status}"
+    );
+    assert!(
+        !session.root.join("state/rynit/log").exists(),
+        "default.target created a persistent log archive"
+    );
+}
+
+#[test]
 fn status_and_properties_hide_inline_environment_values_and_cat_can_redact_them() {
     let session = Session::with_setup(&[], &[], |root| {
         write(
