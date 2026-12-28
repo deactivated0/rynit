@@ -100,19 +100,28 @@ pacman -U --noconfirm --overwrite '/usr/lib/rynit/*' "${base_packages[@]}"
 # these helpers must match the source being tested in this guest.
 examples=(--example lab-fixture --example schedule-work --example pam-session)
 if [[ -d "$seed/compare" ]]; then
-    examples+=(--example compare-boot)
+    compare_boot=1
 fi
-rustflags='-C linker-features=-lld -C link-arg=-B/usr/bin -C link-arg=-fuse-ld=bfd'
+fixture_rustflags='-C link-arg=-B/usr/bin -C link-arg=-fuse-ld=bfd'
+# These are functional test fixtures, so release LTO only slows TCG builds.
+# Keep compare-boot in release mode because it is used for boot measurements.
 runuser -u rynbuilder -- env TMPDIR="$test_tmp" CC=/usr/bin/cc \
     CARGO_TARGET_DIR="$cargo_target_dir" \
     CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=/usr/bin/cc \
-    RUSTFLAGS="$rustflags" cargo build --manifest-path "$build/Cargo.toml" \
-        --locked --release "${examples[@]}" \
+    RUSTFLAGS="$fixture_rustflags" cargo build --manifest-path "$build/Cargo.toml" \
+        --locked --profile dev "${examples[@]}" \
         --target-dir "$cargo_target_dir"
-install -m755 "$cargo_target_dir/release/examples/lab-fixture" \
-    "$cargo_target_dir/release/examples/schedule-work" \
-    "$cargo_target_dir/release/examples/pam-session" /usr/lib/rynit/
-if [[ -d "$seed/compare" ]]; then
+install -m755 "$cargo_target_dir/debug/examples/lab-fixture" \
+    "$cargo_target_dir/debug/examples/schedule-work" \
+    "$cargo_target_dir/debug/examples/pam-session" /usr/lib/rynit/
+if [[ ${compare_boot:-0} == 1 ]]; then
+    rustflags='-C linker-features=-lld -C link-arg=-B/usr/bin -C link-arg=-fuse-ld=bfd'
+    runuser -u rynbuilder -- env TMPDIR="$test_tmp" CC=/usr/bin/cc \
+        CARGO_TARGET_DIR="$cargo_target_dir" \
+        CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=/usr/bin/cc \
+        RUSTFLAGS="$rustflags" cargo build --manifest-path "$build/Cargo.toml" \
+            --locked --release --example compare-boot \
+            --target-dir "$cargo_target_dir"
     install -m755 "$cargo_target_dir/release/examples/compare-boot" /usr/lib/rynit/
 fi
 
