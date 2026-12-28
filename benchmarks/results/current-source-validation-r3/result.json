@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "run_date": "2026-12-29",
+  "source_commit": "69de4a5",
+  "scope": "current-source host correctness validation after mount-table resource changes",
+  "environment": {
+    "host_architecture": "x86_64 Linux",
+    "rustc": "1.101.0",
+    "cargo": "1.101.0",
+    "linker": "Zig 0.17.1 wrapper targeting host glibc 2.44, stored on Games2",
+    "cargo_target_directory": "ignored local VM state on Games2",
+    "vm": false,
+    "kvm": false
+  },
+  "tests": {
+    "command": "cargo test --locked --workspace --all-targets --quiet",
+    "passed": 399,
+    "failed": 0,
+    "packages": {
+      "rynit": {"passed": 348, "failed": 0},
+      "rynit-compat": {"passed": 5, "failed": 0},
+      "rynit-gaming": {"passed": 24, "failed": 0},
+      "rynit-migrate": {"passed": 22, "failed": 0}
+    },
+    "manager_integration_tests": {"passed": 55, "failed": 0},
+    "mount_table_tests": {"passed": 4, "failed": 0}
+  },
+  "checks": {
+    "cargo_fmt_all_check": "passed",
+    "cargo_clippy_workspace_all_targets_deny_warnings": "passed"
+  },
+  "mount_table_limits": {
+    "early_scan": "stream one line at a time; stop after all seven required API mounts are found",
+    "shutdown_max_bytes": 4194304,
+    "shutdown_over_limit": "return error before unmounting; manager logs root_read_only=false and continues reboot",
+    "size_or_latency_measurement": "not measured"
+  },
+  "performance_benchmark_sample": false,
+  "limitations": [
+    "This is host correctness evidence, not an Artix VM result.",
+    "The account cannot access /dev/kvm; current boot timing remains unavailable.",
+    "An over-limit shutdown mount table skips Rynit's orderly unmount pass.",
+    "No boot, shutdown, allocation-count, or RSS improvement was measured.",
+    "No GPU, passthrough, or gaming test was run.",
+    "The original ExecReload package-check failure remains unreproduced and its root cause is unconfirmed."
+  ]
+}

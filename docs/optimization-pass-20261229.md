@@ -1,8 +1,9 @@
 # Source hardening and optimization pass — 2026-12-29
 
-This pass reviewed startup-path reads and removed whole-file buffering from
-early API mount discovery. It does not claim a boot-time improvement because
-current KVM timing is unavailable.
+This pass reviewed early-boot and shutdown mount-table reads. It removed
+whole-file buffering from early API mount discovery and bounded the shutdown
+mount-list input. It does not claim a boot-time improvement because current
+KVM timing is unavailable.
 
 ## Change
 
@@ -16,11 +17,18 @@ The scanner still handles refreshed mount state after early mounts can hide
 later targets. If reading mountinfo fails before all entries appear, the
 existing caller fallback remains unchanged.
 
+Shutdown mount processing now reads at most 4 MiB of `/proc/self/mountinfo`
+before sorting paths. If the input is larger, it returns an error before
+unmounting anything. The manager logs that root was not remounted read-only
+and continues its reboot path. This protects PID 1 from unbounded input
+allocation, with a deliberate tradeoff: an extreme mount table can skip
+Rynit's orderly unmount pass.
+
 ## Evidence and limits
 
-- Three parser tests cover matching, early termination, and incomplete-read
-  errors.
-- The full workspace `--all-targets` suite passed 398 tests.
+- Four parser tests cover matching, early termination, incomplete-read errors,
+  and the shutdown input limit.
+- The full workspace `--all-targets` suite passed 399 tests.
 - `cargo fmt --all -- --check` passed.
 - Strict workspace Clippy passed with `-D warnings`.
 - Storage and Cargo output remained on Games2.
@@ -29,7 +37,7 @@ existing caller fallback remains unchanged.
   performance substitute.
 - No GPU, passthrough, or gaming test was run.
 
-The implementation retains the buffered reader and the largest line scanned.
-That avoids memory growth with the full mountinfo file, but the timing and
-aggregate memory effect still need measurement in the normal benchmark
-environment. Keep performance claims tied to later measurements.
+The early scanner retains the buffered reader and the largest line scanned.
+The shutdown scanner retains at most 4 MiB of mountinfo plus its path index.
+The timing and aggregate memory effect still need measurement in the normal
+benchmark environment. Keep performance claims tied to later measurements.
