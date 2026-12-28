@@ -184,12 +184,12 @@
     "unit": "ms",
     "null_display": "Not measured",
     "phase_definitions": {
-      "kernel_to_pid1_ms": "Kernel start marker to PID 1 readiness marker.",
-      "pid1_to_login_prompt_ms": "PID 1 readiness marker to serial login prompt.",
-      "boot_to_login_prompt_ms": "Kernel start marker to serial login prompt.",
-      "login_to_shell_prompt_ms": "Serial login prompt to authenticated shell prompt.",
-      "command_response_ms": "Management command request to completed response.",
-      "shutdown_complete_ms": "Shutdown request to kernel poweroff completion."
+      "kernel_to_pid1_ms": "Guest CLOCK_BOOTTIME from kernel start to the PID 1 dispatch-ready marker.",
+      "pid1_to_login_prompt_ms": "PID 1-ready marker to the serial login prompt on a common guest clock; not currently computable because the prompt timestamp is host-monotonic.",
+      "boot_to_login_prompt_ms": "QEMU process launch to serial login prompt on the host monotonic clock; the direct-kernel harness uses this as the boot-start boundary.",
+      "login_to_shell_prompt_ms": "Serial login prompt to the first authenticated shell prompt.",
+      "command_response_ms": "A pinned, equivalent manager query from request start to completed response.",
+      "shutdown_complete_ms": "Shutdown request to observed kernel poweroff/QEMU exit."
     },
     "systems": {
       "Rynit": {
@@ -281,6 +281,14 @@
         "shutdown_complete_ms": null
       }
     },
-    "note": "No current samples meet these phase definitions. The separate historical table uses manager-to-essential-ready and QEMU-launch-to-login boundaries and cannot be converted into these phases."
+    "note": "No current samples meet these phase definitions. The separate historical table uses manager-to-essential-ready and QEMU-launch-to-login boundaries and cannot be converted into these phases.",
+    "instrumentation_status": {
+      "kernel_to_pid1_ms": "Captured by the KVM matrix when a valid boot completes; no KVM samples exist.",
+      "pid1_to_login_prompt_ms": "Not computed; PID 1 uses guest CLOCK_BOOTTIME while the serial prompt is timestamped on the host clock.",
+      "boot_to_login_prompt_ms": "Captured as QEMU-launch-to-serial-login by the KVM matrix; no KVM samples exist.",
+      "login_to_shell_prompt_ms": "Not implemented; the current fixture does not perform an authenticated login.",
+      "command_response_ms": "Not implemented; no common manager query is pinned in the fixture.",
+      "shutdown_complete_ms": "Not implemented in the matrix runner; it stops after readiness/login instead of requesting shutdown."
+    }
   }
 }

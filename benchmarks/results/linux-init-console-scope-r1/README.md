@@ -26,6 +26,8 @@ All cells are **Not measured**. The current KVM matrix has no valid timing runs,
 | GNU Shepherd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | Finit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 
+The harness already records the guest CLOCK_BOOTTIME PID 1 marker and QEMU-launch-to-serial-login timestamp for valid KVM boots. It cannot subtract those two yet because they use different clocks and the login prompt has no guest-clock marker. The current run stops after service readiness/login; it does not authenticate a user, time a manager command, or wait for shutdown. Those three phases need added fixture steps before they can be reported. No current samples exist for any column.
+
 ## Historical boot-speed context
 
 The medians below come from separate 30-pair KVM experiments against Rynit `0.1.0-61`. “Manager → ready” starts at manager execution and ends at the essential-workload marker. “Launch → login” starts at QEMU launch and ends at the serial login prompt. They do not match the phase boundaries above, are not full kernel-to-login times, and do not measure Rynit `1.0.0`.
