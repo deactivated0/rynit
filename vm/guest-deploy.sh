@@ -130,7 +130,16 @@ if [[ -f "$seed/build-in-guest" ]]; then
         [[ -x "/usr/lib/rynit/$fixture" ]]
     done
 else
-    install -m755 "$seed/bin/"{lab-fixture,schedule-work,pam-session} /usr/lib/rynit/
+    for fixture in lab-fixture schedule-work pam-session; do
+        staged="$seed/bin/$fixture"
+        installed="/usr/lib/rynit/$fixture"
+        if [[ -x $staged ]]; then
+            install -m755 "$staged" "$installed"
+        elif [[ ! -x $installed ]]; then
+            echo "missing guest fixture $fixture; refresh it with --build-in-guest" >&2
+            exit 1
+        fi
+    done
 fi
 install -m755 "$seed/guest-display-manager.sh" /usr/lib/rynit/guest-display-manager
 # Keep the console usable even if this diagnostic marker fails to start.

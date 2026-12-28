@@ -1962,7 +1962,11 @@ def stage_deploy(stage, options, target):
     elif not options.build_in_guest:
         for name in ["rynit", "rynctl", "rynlog", "rynlogd", "rynalyze", "rynit-hostname", "rynit-mount", "rynit-fsck"]:
             shutil.copy2(target / name, stage / "bin" / name)
-    if not options.build_in_guest:
+    if not (
+        options.build_in_guest
+        or options.install_packages
+        or options.install_optional_packages
+    ):
         for fixture in ["lab-fixture", "schedule-work", "pam-session"]:
             shutil.copy2(target / "examples" / fixture, stage / "bin" / fixture)
     shutil.copytree(ROOT / "services/system", stage / "system")
@@ -2131,6 +2135,10 @@ def deploy(options):
                 raise RuntimeError(
                     f"--rebuild-artix-package requires the prebuilt lab fixture {path}"
                 )
+    elif options.install_packages or options.install_optional_packages:
+        # Saved package deployment reuses the installed guest fixture tools;
+        # no host-side Rust artifacts are copied or needed for this operation.
+        pass
     else:
         run(["cargo", "build", "--locked", "--release", "--target-dir", target, *targets])
     scratch = scratch_storage(minimum_free=scratch_need)

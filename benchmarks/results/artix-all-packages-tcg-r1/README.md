@@ -40,6 +40,26 @@ The same saved overlay was then used for three independent TCG functional boots:
 
 These are TCG timings from different functional paths and workloads. They are not comparable performance samples and do not fill the init-system timing matrix. The direct Rynit smoke boot checked the installed PID 1, service and CLI behavior, analyzer commands, daemon re-execution, second-signal handling, and orderly shutdown. The interactive test checked PAM/elogind login, environment, shell command, and logout. No desktop session, game, GPU test, or passthrough was used.
 
+## Headless desktop integration check
+
+The deployed Artix guest then passed the Rynit `desktop` scenario under QEMU TCG (4 vCPUs, 4096 MiB). It authenticated a disposable PAM/elogind user, started a private D-Bus session and labwc Wayland compositor, verified the desktop probes, and exercised PipeWire, WirePlumber, and the polkit agent. The user session logged out; QEMU exited with status 0. The test reported no error.
+
+During offline package installation, Artix's udev reload hook logged `Failed to connect to udev via varlink: Connection refused` because the install root was not running udev. Pacman continued through its remaining hooks, and the subsequent boot and desktop integration test passed.
+
+| Diagnostic | Result |
+| --- | ---: |
+| PID 1 manager initialization | 501 ms |
+| system target ready | 11,100 ms |
+| serial login prompt | 18,395 ms |
+| desktop ready marker | 51,895 ms |
+| desktop manager ready within user session | 619 ms |
+| desktop teardown | 66 ms |
+| sampled Rynit RSS / PSS | 3,580 / 1,115 KiB |
+| sampled desktop process group RSS / PSS | 88,132 / 55,179 KiB |
+| QEMU exit | 0 |
+
+The timestamps are from a TCG functional run and are not boot or desktop performance measurements. The process memory values are one point-in-time sample of the listed desktop process group, not aggregate guest memory. This check used emulated headless display devices only; there was no physical GPU, passthrough, game launch, or GPU benchmark. The serial trace, generated QCOW2 image, and per-run JSON remain in ignored local Games2 VM state and are not included in Git.
+
 At final cleanup, after `sync`, the guest's attempt to remount `/` read-only reported `mount point is busy`. The existing build-in-guest path emitted `RYNIT_DEPLOY_ROOT_SYNCED_RW`, continued to `RYNIT_DEPLOY_COMPLETE`, and powered off. This is a provisioning fallback, not evidence of a Rynit-managed shutdown test. The saved overlay passed the separate QCOW2 integrity check.
 
 ## Reproduction

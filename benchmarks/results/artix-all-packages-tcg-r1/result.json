@@ -83,6 +83,46 @@
       "qemu_exit_status": 0
     }
   ],
+  "desktop_functional_check": {
+    "supervisor": "Rynit 1.0.0-2",
+    "scenario": "Artix headless interactive labwc desktop with PAM/elogind",
+    "acceleration": "QEMU TCG",
+    "vm": {"vcpus": 4, "memory_mib": 4096},
+    "outcome": "passed",
+    "error": null,
+    "qemu_exit_status": 0,
+    "nonfatal_offline_package_hook_warning": "udev reload could not connect via varlink before the guest booted; installation continued and the follow-up desktop test passed",
+    "components_verified": [
+      "labwc Wayland compositor",
+      "PipeWire",
+      "WirePlumber",
+      "polkit agent",
+      "private D-Bus session"
+    ],
+    "timing_diagnostics_ms": {
+      "manager_init": 501,
+      "target_ready": 11100,
+      "serial_login_prompt": 18394.862732,
+      "desktop_ready_from_qemu_launch": 51894.944323,
+      "desktop_manager_ready_within_user_session": 619,
+      "desktop_teardown": 66.117562,
+      "logout": 53763.026346
+    },
+    "sampled_process_group": {
+      "processes": ["rynit", "dbus", "labwc", "pipewire", "wireplumber", "polkit-agent"],
+      "rss_kib": 88132,
+      "pss_kib": 55179,
+      "threads": 24,
+      "scope": "one point-in-time sample; not total guest memory"
+    },
+    "physical_gpu_or_passthrough": false,
+    "game_test": false,
+    "performance_benchmark_sample": false,
+    "limitations": [
+      "TCG timestamps are functional diagnostics and do not represent native boot or desktop performance.",
+      "The sampled process memory values are not comparable benchmark measurements."
+    ]
+  },
   "performance_benchmark_sample": false,
   "gpu_or_game_test": false,
   "limitations": [
