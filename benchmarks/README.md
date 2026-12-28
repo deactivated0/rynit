@@ -8,6 +8,10 @@ The ten-system console matrix has no valid performance samples. The account cann
 
 The requested [six-phase timing table](../README.md#phase-by-phase-timing-table) shows kernel-to-PID 1, PID 1-to-login, boot-to-login, login-to-shell, command response, and shutdown for the same systems. These current phases are marked **Not measured**; the scope report defines the endpoints and keeps historical results with different timing boundaries separate.
 
+## Capability inheritance functional check
+
+An Artix TCG probe started Rynit as PID 1 with `CAP_CHOWN` ambient, then verified that a service with no capability directives inherited that ambient bit while `NoNewPrivileges=yes` was set. A second service with `AmbientCapabilities=` observed an empty ambient set. Both checks passed, and the guest powered off with the root filesystem read-only and no managed mounts remaining. This is privilege-boundary validation, not a performance sample. The VM had no network or GPU device. See the [report, pinned configuration, and result](results/ambient-capability-inheritance-r1/README.md).
+
 | Init system | Accepted TCG functional boots | Valid KVM samples: PID 1 / services / login | n per milestone | Mean / min / max / median / P95 / P99 / SD / 95% CI (ms) |
 | --- | ---: | ---: | ---: | --- |
 | systemd | 1 | 0 / 0 / 0 | 0 | unavailable |

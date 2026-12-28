@@ -1,0 +1,26 @@
+{
+  "functional_only": true,
+  "checks": [
+    {
+      "service": "ambient-inherited.service",
+      "policy": "no capability directives",
+      "no_new_privileges": true,
+      "expected_cap_amb": "0000000000000001",
+      "observed_cap_amb": "0000000000000001",
+      "passed": true
+    },
+    {
+      "service": "ambient-explicit-empty.service",
+      "policy": "AmbientCapabilities=",
+      "no_new_privileges": true,
+      "expected_cap_amb": "0000000000000000",
+      "observed_cap_amb": "0000000000000000",
+      "passed": true
+    }
+  ],
+  "shutdown_forced": false,
+  "shutdown_root_read_only": true,
+  "managed_mounts_remaining": 0,
+  "qemu_status": 0,
+  "qemu_img_check": "no errors"
+}

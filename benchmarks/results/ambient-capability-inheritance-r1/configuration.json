@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-28",
+  "purpose": "functional ambient-capability inheritance and clearing check; not a performance benchmark",
+  "worktree_head": "4f21df72cea8916790c139c635acbd4126348c14",
+  "runner": "benchmarks/ambient_capability_probe.py",
+  "runner_sha256": "35fcab20f067d6bbd1909f7d010881334ecddc44fa608f61b3bc2b8222c9534f",
+  "qemu": {
+    "version": "11.1.3",
+    "acceleration": "TCG",
+    "machine": "q35",
+    "cpu_model": "max",
+    "vcpus": 4,
+    "memory_mib": 4096,
+    "network": false,
+    "display": false,
+    "audio": false,
+    "gpu": false,
+    "gpu_passthrough": false,
+    "storage": "VirtIO QCOW2 disposable overlay; cache=none"
+  },
+  "guest": {
+    "distribution": "Artix Linux x86_64",
+    "base_image": "vm/state/artix.release.qcow2",
+    "base_image_sha256": "1ea0a087169f7aaca3bfc5b74f5a6fc2c66514cd4b09b54c0c0b754ad47870be",
+    "kernel_sha256": "e3616934d8dab22d89a22af50f819f81b537b2aa42da3b2c82e376b9b7fd32e2",
+    "initramfs_sha256": "96bceebbea18987fefff888979a6d03fb36c768ae1ded5c3e9526f7e51277570"
+  },
+  "binaries": {
+    "rynit_version": "1.0.0",
+    "rynit_size_bytes": 1758720,
+    "rynit_sha256": "88e7859db1ca2483b89bf6a905852228b34985e9c4bab29bcdaad543343566cd",
+    "rynctl_version": "1.0.0",
+    "rynctl_size_bytes": 425240,
+    "rynctl_sha256": "429c4667515f686063dcdbdd3b1dcf13b7a068f13b1d05bb77eb24a0eb1cf5df"
+  },
+  "workload": {
+    "manager": "Rynit as PID 1",
+    "manager_ambient_capability": "CAP_CHOWN",
+    "service_type": "oneshot",
+    "no_new_privileges": true,
+    "inherited_service_policy": "no capability directives",
+    "explicit_clear_service_policy": "AmbientCapabilities=",
+    "observation": "/proc/self/status CapAmb field"
+  },
+  "result": {
+    "shutdown_forced": false,
+    "shutdown_root_read_only": true,
+    "managed_mounts_remaining": 0,
+    "qemu_status": 0,
+    "qemu_img_check": "no errors",
+    "raw_serial_sha256": "c5c5f188abe2cfb71e11dc1545bf6d981da683dcefbfc445c268753dbc1df5eb",
+    "local_artifact_directory": "vm/state/ambient-capability-probe-20261228T163531Z-17231"
+  }
+}

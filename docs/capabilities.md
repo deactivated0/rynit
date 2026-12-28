@@ -52,3 +52,5 @@ Capabilities constrain individual privileged operations. Filesystem, network and
 The release with capability directives changes the unit fingerprint used by the learned scheduler. Collect fresh timing samples after upgrading. [Scheduling profiles](scheduling.md)
 
 [Artix KVM enforcement and startup checks](../benchmarks/results/capabilities-r22/README.md)
+
+The [Artix TCG ambient inheritance probe](../benchmarks/results/ambient-capability-inheritance-r1/README.md) verifies that an unconfigured service retains inherited `CAP_CHOWN` with `NoNewPrivileges=yes`, while an explicit empty `AmbientCapabilities=` clears the ambient set. It is functional evidence for the recorded guest fixture, not a performance result.
