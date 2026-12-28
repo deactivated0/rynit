@@ -102,7 +102,8 @@ rustflags='-C linker-features=-lld -C link-arg=-B/usr/bin -C link-arg=-fuse-ld=b
 runuser -u rynbuilder -- env TMPDIR="$test_tmp" CC=/usr/bin/cc \
     CARGO_TARGET_DIR="$cargo_target_dir" \
     CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=/usr/bin/cc \
-    RUSTFLAGS="$rustflags" cargo build --locked --release "${examples[@]}" \
+    RUSTFLAGS="$rustflags" cargo build --manifest-path "$build/Cargo.toml" \
+        --locked --release "${examples[@]}" \
         --target-dir "$cargo_target_dir"
 install -m755 "$cargo_target_dir/release/examples/lab-fixture" \
     "$cargo_target_dir/release/examples/schedule-work" \

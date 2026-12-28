@@ -40,5 +40,60 @@
   "trace_sha256": "e9622f6ac0405201cf35384b55df9137b85c1e5141ec74f70ce9e6741cfc37cc",
   "raw_trace_in_repository": false,
   "qcow2_image_in_repository": false,
-  "package_archives_in_repository": false
+  "package_archives_in_repository": false,
+  "follow_up_original_500ms_replay": {
+    "source_commit": "d09c391",
+    "temporary_test_setting": "TimeoutStartSec=500ms; failure-only rynctl Output formatting",
+    "test_scope": "cargo test -p rynit --test manager -- --test-threads=1 --nocapture",
+    "manager_tests": {
+      "passed": 53,
+      "failed": 0,
+      "elapsed_seconds": 63.97
+    },
+    "reported_exec_reload_case": "passed; failure not reproduced",
+    "shell_completion_checks": "passed",
+    "deployment": {
+      "qemu_status": 0,
+      "failure_phase": "post-test guest helper example build",
+      "cause": "cargo invoked in / without --manifest-path; Cargo.toml not found",
+      "fix_in_main_worktree": "cargo build now receives --manifest-path \"$build/Cargo.toml\"",
+      "fix_guest_validation": "passed in the following Artix TCG deployment; examples built and RYNIT_DEPLOY_COMPLETE was emitted",
+      "host_deploy_command_status": 1
+    },
+    "trace_sha256": "1b7ce5f696c9eb9b8a811ff3c564c34e59cd58a8b0e9b8cb859e6e8f1ba3f987",
+    "raw_trace_in_repository": false,
+    "gpu_or_game_test": false,
+    "root_cause_confirmed": false
+  },
+  "fixed_helper_deployment_rerun": {
+    "source_baseline_commit": "d09c391",
+    "tested_change": "guest helper Cargo build uses --manifest-path \"$build/Cargo.toml\"",
+    "temporary_test_setting": "TimeoutStartSec=500ms; failure-only rynctl Output formatting",
+    "test_scope": "cargo test -p rynit --test manager -- --test-threads=1 --nocapture",
+    "manager_tests": {
+      "passed": 53,
+      "failed": 0,
+      "elapsed_seconds": 62.63
+    },
+    "shell_completion_checks": "passed",
+    "helper_examples": {
+      "build": "passed",
+      "elapsed_seconds": 371
+    },
+    "deployment": {
+      "complete_marker": "RYNIT_DEPLOY_COMPLETE",
+      "qemu_status": 0,
+      "error": null
+    },
+    "qcow2_check": "passed",
+    "deployment_elapsed_ms": 1350807.480828,
+    "deployment_elapsed_is_boot_benchmark": false,
+    "trace_sha256": "d20e07780e48d591148dc3f0ed87a953539333c88662874fe0a38f6e3a6f1f16",
+    "raw_trace_in_repository": false,
+    "image_in_repository": false,
+    "package_archives_in_repository": false,
+    "gpu_or_game_test": false,
+    "original_failure_reproduced": false,
+    "root_cause_confirmed": false
+  }
 }
