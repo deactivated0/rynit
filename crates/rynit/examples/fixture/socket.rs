@@ -264,6 +264,8 @@ pub(super) fn serve_with(
         if number < 3 || unsafe { libc::fcntl(number, libc::F_GETFD) } < 0 {
             return Err("invalid listener descriptor".into());
         }
+        // SAFETY: the inherited descriptor was just verified open and this
+        // fixture leaves it open for the lifetime of the listener borrow.
         let fd = unsafe { BorrowedFd::borrow_raw(number) };
         let kind = sockopt::socket_type(fd)?;
         listeners.push((name, fd, kind));

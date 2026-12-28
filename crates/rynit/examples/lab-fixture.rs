@@ -271,6 +271,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 return Err(std::io::Error::last_os_error().into());
             }
             let mut groups = vec![0 as libc::gid_t; group_count as usize];
+            // SAFETY: the vector is writable for exactly `group_count` gids.
+            // If the supplementary group list grew after the first query,
+            // Linux returns EINVAL instead of writing beyond this buffer.
             let actual_count = unsafe { libc::getgroups(group_count, groups.as_mut_ptr()) };
             if actual_count < 0 {
                 return Err(std::io::Error::last_os_error().into());

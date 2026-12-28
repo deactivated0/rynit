@@ -55,6 +55,8 @@ pub(super) fn serve() -> io::Result<()> {
     if unsafe { libc::fcntl(notification_fd, libc::F_GETFD) } < 0 {
         return Err(io::Error::last_os_error());
     }
+    // SAFETY: F_GETFD just confirmed this inherited descriptor is open, and
+    // this fixture keeps the notification endpoint open through the borrow.
     let notifier = unsafe { BorrowedFd::borrow_raw(notification_fd) };
     rustix::net::send(notifier, b"READY=1", rustix::net::SendFlags::NOSIGNAL)?;
 

@@ -82,12 +82,16 @@ fn mark(mut arguments: impl Iterator<Item = String>) -> io::Result<()> {
     );
     let mut serial = OpenOptions::new().write(true).open(diagnostics_tty()?)?;
     writeln!(serial, "{record}")?;
+    // SAFETY: `serial` owns a live descriptor until this call returns, and
+    // `tcdrain` takes only that descriptor number.
     if unsafe { libc::tcdrain(serial.as_raw_fd()) } < 0 {
         return Err(io::Error::last_os_error());
     }
     if milestone == "pid1-ready" {
         let mut console = OpenOptions::new().write(true).open("/dev/ttyS0")?;
         writeln!(console, "{record}")?;
+        // SAFETY: `console` owns a live descriptor until this call returns,
+        // and `tcdrain` takes only that descriptor number.
         if unsafe { libc::tcdrain(console.as_raw_fd()) } < 0 {
             return Err(io::Error::last_os_error());
         }

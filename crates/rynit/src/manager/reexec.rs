@@ -246,7 +246,11 @@ fn validate_pidfd_target(pidfd: &OwnedFd, expected_pid: i32) -> io::Result<()> {
 
 fn validate_cgroup_event_fd(events: BorrowedFd<'_>, path: &std::path::Path) -> io::Result<()> {
     let expected = std::fs::File::open(path.join("cgroup.events"))?;
+    // SAFETY: `stat` is a plain C output structure; zero is a valid initial
+    // value and `fstat` initializes it on success.
     let mut actual_metadata: libc::stat = unsafe { std::mem::zeroed() };
+    // SAFETY: `events` is a live borrowed descriptor and the metadata pointer
+    // is writable for one complete `libc::stat` value.
     if unsafe { libc::fstat(events.as_raw_fd(), &mut actual_metadata) } == -1 {
         return Err(io::Error::last_os_error());
     }

@@ -67,6 +67,8 @@ pub(super) fn serve() -> Result<(), Box<dyn std::error::Error>> {
         if flags < 0 || flags & libc::FD_CLOEXEC == 0 {
             return Err("sd_listen_fds did not mark a listener close-on-exec".into());
         }
+        // SAFETY: the inherited descriptor was just verified open and remains
+        // owned by this process for the lifetime of the listener borrow.
         let fd = unsafe { BorrowedFd::borrow_raw(number) };
         listeners.push((name.as_str(), fd, sockopt::socket_type(fd)?));
     }

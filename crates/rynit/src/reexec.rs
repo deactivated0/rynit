@@ -4981,6 +4981,8 @@ mod tests {
         for backup in bundle.descriptors {
             std::mem::forget(backup);
         }
+        // SAFETY: the prior owners were forgotten above and all manifest and
+        // backup slots remain open, so this call can take exclusive ownership.
         let info = unsafe { read_rollback_info(manifest) }.unwrap();
 
         // Reserve the slot throughout this parallel test so another test
@@ -5108,8 +5110,11 @@ mod tests {
         let expected = sample().encode().unwrap();
         let fd = sealed_memfd(&expected).unwrap();
         assert_eq!(read_sealed_memfd(fd.as_fd()).unwrap(), expected);
+        // SAFETY: `fd` owns a live memfd and F_GET_SEALS takes no pointer.
         let seals = unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_GET_SEALS) };
         assert_ne!(seals & libc::F_SEAL_WRITE, 0);
+        // SAFETY: `fd` remains live and the pointer references one readable
+        // byte; the sealed memfd is expected to reject the write.
         let write = unsafe { libc::write(fd.as_raw_fd(), b"x".as_ptr().cast(), 1) };
         assert_eq!(write, -1);
     }
