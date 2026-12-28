@@ -1,7 +1,7 @@
 use rustix::event::epoll::{self, EventData, EventFlags};
 use rustix::fd::{AsFd, FromRawFd, OwnedFd};
 use rustix::time::{Itimerspec, TimerfdTimerFlags, Timespec, timerfd_settime};
-use std::io;
+use std::io::{self, BufRead, BufReader};
 use std::mem::MaybeUninit;
 use std::path::Path;
 
@@ -99,30 +99,53 @@ fn early_mount_bit(path: &str, filesystem: &str) -> u8 {
     }
 }
 
+fn add_early_mounts(present: u8, line: &str) -> u8 {
+    let Some((left, right)) = line.split_once(" - ") else {
+        return present;
+    };
+    match (
+        left.split_ascii_whitespace().nth(4),
+        right.split_ascii_whitespace().next(),
+    ) {
+        (Some(path), Some(filesystem)) => present | early_mount_bit(path, filesystem),
+        _ => present,
+    }
+}
+
+#[cfg(test)]
 fn early_mount_presence(mountinfo: &str) -> u8 {
     let mut present = 0;
     for line in mountinfo.lines() {
-        let Some((left, right)) = line.split_once(" - ") else {
-            continue;
-        };
-        if let (Some(path), Some(filesystem)) = (
-            left.split_ascii_whitespace().nth(4),
-            right.split_ascii_whitespace().next(),
-        ) {
-            present |= early_mount_bit(path, filesystem);
-            if present == 0x7f {
-                break;
-            }
+        present = add_early_mounts(present, line);
+        if present == 0x7f {
+            break;
         }
     }
     present
 }
 
+fn early_mount_presence_from_reader(mut reader: impl BufRead) -> io::Result<u8> {
+    // Startup needs only these seven API mounts. Scan one entry at a time and
+    // stop as soon as all are visible instead of retaining the full mount list.
+    let mut present = 0;
+    let mut line = String::new();
+    loop {
+        line.clear();
+        if reader.read_line(&mut line)? == 0 {
+            return Ok(present);
+        }
+        present = add_early_mounts(present, &line);
+        if present == 0x7f {
+            return Ok(present);
+        }
+    }
+}
+
 pub fn early_mounts() -> io::Result<()> {
     use rustix::mount::{MountFlags as M, mount};
     let read_mountinfo = || {
-        std::fs::read_to_string("/proc/self/mountinfo")
-            .map(|info| early_mount_presence(&info))
+        std::fs::File::open("/proc/self/mountinfo")
+            .and_then(|file| early_mount_presence_from_reader(BufReader::new(file)))
             .unwrap_or_default()
     };
     let mut mounted = read_mountinfo();
@@ -251,10 +274,26 @@ pub fn unmount_for_shutdown() -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{arm_timer, decode_signal_batch, early_mount_bit, early_mount_presence};
+    use super::{
+        arm_timer, decode_signal_batch, early_mount_bit, early_mount_presence,
+        early_mount_presence_from_reader,
+    };
     use rustix::time::{
         ClockId, TimerfdClockId, TimerfdFlags, clock_gettime, timerfd_create, timerfd_gettime,
     };
+    use std::io::{self, BufReader, Cursor, Read};
+
+    struct ErrorAfterData(Cursor<Vec<u8>>);
+
+    impl Read for ErrorAfterData {
+        fn read(&mut self, output: &mut [u8]) -> io::Result<usize> {
+            let count = self.0.read(output)?;
+            if count == 0 {
+                return Err(io::Error::other("read past supplied mountinfo"));
+            }
+            Ok(count)
+        }
+    }
 
     #[test]
     fn early_mount_presence_matches_each_mountpoint_and_filesystem() {
@@ -297,6 +336,33 @@ mod tests {
         assert_eq!(
             early_mount_presence(records[0]),
             early_mount_bit("/dev", "devtmpfs")
+        );
+    }
+
+    #[test]
+    fn early_mount_reader_stops_when_every_api_mount_is_present() {
+        let mountinfo = concat!(
+            "1 0 0:1 / /dev rw - devtmpfs devtmpfs rw\n",
+            "2 0 0:2 / /proc rw - proc proc rw\n",
+            "3 0 0:3 / /sys rw - sysfs sysfs rw\n",
+            "4 0 0:4 / /run rw - tmpfs tmpfs rw\n",
+            "5 1 0:5 / /dev/pts rw - devpts devpts rw\n",
+            "6 1 0:6 / /dev/shm rw - tmpfs tmpfs rw\n",
+            "7 3 0:7 / /sys/fs/cgroup rw - cgroup2 cgroup2 rw\n",
+        );
+        let reader = BufReader::new(ErrorAfterData(Cursor::new(mountinfo.as_bytes().to_vec())));
+
+        assert_eq!(early_mount_presence_from_reader(reader).unwrap(), 0x7f);
+    }
+
+    #[test]
+    fn early_mount_reader_reports_io_errors_before_all_mounts_are_found() {
+        let reader = BufReader::new(ErrorAfterData(Cursor::new(b"invalid record\n".to_vec())));
+        assert_eq!(
+            early_mount_presence_from_reader(reader)
+                .unwrap_err()
+                .to_string(),
+            "read past supplied mountinfo"
         );
     }
 
