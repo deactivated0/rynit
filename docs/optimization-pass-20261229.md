@@ -106,3 +106,29 @@ integration tests), and strict Clippy and formatting passed. No RSS or
 startup-latency comparison has been measured, and no performance improvement
 is claimed. Current KVM timing is unavailable because the account cannot
 access `/dev/kvm`.
+
+## Fallible scheduler closure and critical-path buffers
+
+The new `scheduler::try_boot_units` returns an error for a missing target,
+mismatched dependency-row counts, or out-of-range dependency IDs. It reserves
+the selected-unit bit vector and traversal queue with `try_reserve_exact`
+before walking the graph. `rank` validates the selected, rank, topology, and
+dependent-row dimensions and IDs, then reserves its rank array fallibly. The
+existing public `boot_units` signature remains available as a compatibility
+wrapper; PID 1 and internal priority paths use the fallible API.
+
+Allocation failures propagate during manager startup, target isolation, and
+the pre-commit validation in transactional graph reload. A failed allocation
+therefore leaves the active graph unchanged and reports an error rather than
+panicking in the selection path.
+
+The regression test covers an out-of-range target, an invalid dependency ID,
+and a graph whose unit count no longer matches its dependency rows. The
+serial workspace all-target run passed 409 tests: Rynit 358, compatibility 5,
+gaming policy 24, and migration 22. Strict all-target Clippy and formatting
+passed. A first parallel workspace run failed two manager tests (`EAGAIN`
+starting `rynctl` and a missed calendar catch-up marker); the serial manager
+rerun and full serial workspace run passed without changing those assertions.
+The constrained parallel run is recorded as a test-resource limitation, not
+as a passing check. No boot timing or memory improvement has been measured;
+KVM remains unavailable to this account.

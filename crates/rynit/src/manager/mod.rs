@@ -875,7 +875,7 @@ pub fn run_with_recovery(
     let adaptive = options.policy == scheduler::Policy::Adaptive;
     let boot_samples = if handoff.is_none() && (options.learn || adaptive) {
         Some(BootSamples {
-            selected: scheduler::boot_units(&graph, target),
+            selected: scheduler::try_boot_units(&graph, target)?,
             durations: try_filled_vec(graph.units.len(), 0)?,
         })
     } else {

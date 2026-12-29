@@ -187,23 +187,46 @@ pub fn fingerprint(unit: &Unit) -> u64 {
     state.finish()
 }
 
+/// Return the boot closure for a validated compiled graph.
+///
+/// Use [`try_boot_units`] from critical paths that must report allocation or
+/// graph-validation failures instead of panicking.
 pub fn boot_units(graph: &Graph, target: usize) -> Vec<bool> {
-    let mut selected = vec![false; graph.units.len()];
+    try_boot_units(graph, target).expect("boot closure requires a valid compiled graph")
+}
+
+pub fn try_boot_units(graph: &Graph, target: usize) -> io::Result<Vec<bool>> {
+    let unit_count = graph.units.len();
+    if target >= unit_count || graph.requires.len() != unit_count || graph.wants.len() != unit_count
+    {
+        return Err(invalid("invalid boot dependency graph"));
+    }
+    let mut selected = Vec::new();
+    selected
+        .try_reserve_exact(unit_count)
+        .map_err(io::Error::other)?;
+    selected.resize(unit_count, false);
     // Each unit is queued at most once; reserve the validated graph bound so
     // large closures do not grow and copy the work list during startup.
-    let mut queue = Vec::with_capacity(graph.units.len());
+    let mut queue = Vec::new();
+    queue
+        .try_reserve_exact(unit_count)
+        .map_err(io::Error::other)?;
     queue.push(target);
     selected[target] = true;
     while let Some(id) = queue.pop() {
         for &dep in graph.requires[id].iter().chain(&graph.wants[id]) {
             let dep = usize::from(dep);
+            if dep >= unit_count {
+                return Err(invalid("boot dependency index is out of bounds"));
+            }
             if !selected[dep] {
                 selected[dep] = true;
                 queue.push(dep);
             }
         }
     }
-    selected
+    Ok(selected)
 }
 
 pub struct Priorities {
@@ -218,9 +241,11 @@ pub fn priorities(
     user: bool,
 ) -> io::Result<Option<Priorities>> {
     let profile = load_priority_profile(context, user)?;
-    Ok((!profile.estimates.is_empty())
-        .then(|| rank(graph, &boot_units(graph, target), &profile))
-        .flatten())
+    if profile.estimates.is_empty() {
+        return Ok(None);
+    }
+    let selected = try_boot_units(graph, target)?;
+    rank(graph, &selected, &profile)
 }
 
 pub(crate) fn priorities_for_selection(
@@ -229,11 +254,7 @@ pub(crate) fn priorities_for_selection(
     context: &Context,
     user: bool,
 ) -> io::Result<Option<Priorities>> {
-    Ok(rank(
-        graph,
-        selected,
-        &load_priority_profile(context, user)?,
-    ))
+    rank(graph, selected, &load_priority_profile(context, user)?)
 }
 
 fn load_priority_profile(context: &Context, user: bool) -> io::Result<Profile> {
@@ -241,14 +262,29 @@ fn load_priority_profile(context: &Context, user: bool) -> io::Result<Profile> {
     read_profile(&state_dir(user)?, context)
 }
 
-fn rank(graph: &Graph, selected: &[bool], profile: &Profile) -> Option<Priorities> {
+fn rank(graph: &Graph, selected: &[bool], profile: &Profile) -> io::Result<Option<Priorities>> {
     if profile.estimates.is_empty() {
-        return None;
+        return Ok(None);
     }
-    let mut ranks: Vec<_> = graph.rank.iter().map(|value| value * 1_000).collect();
+    let unit_count = graph.units.len();
+    if selected.len() != unit_count
+        || graph.rank.len() != unit_count
+        || graph.topo.len() != unit_count
+        || graph.dependents.len() != unit_count
+    {
+        return Err(invalid("invalid critical-path graph"));
+    }
+    let mut ranks = Vec::new();
+    ranks
+        .try_reserve_exact(unit_count)
+        .map_err(io::Error::other)?;
+    ranks.extend(graph.rank.iter().map(|value| value * 1_000));
     let mut trained = 0;
     for &compact_id in graph.topo.iter().rev() {
         let id = usize::from(compact_id);
+        if id >= unit_count {
+            return Err(invalid("critical-path unit index is out of bounds"));
+        }
         if !selected[id] {
             continue;
         }
@@ -266,15 +302,19 @@ fn rank(graph: &Graph, selected: &[bool], profile: &Profile) -> Option<Prioritie
         } else {
             unit.cost_ms * 1_000
         };
-        let downstream = graph.dependents[id]
-            .iter()
-            .filter(|&&next| selected[usize::from(next)])
-            .map(|&next| ranks[usize::from(next)])
-            .max()
-            .unwrap_or(0);
+        let mut downstream = 0;
+        for &next in &graph.dependents[id] {
+            let next = usize::from(next);
+            if next >= unit_count {
+                return Err(invalid("critical-path dependency index is out of bounds"));
+            }
+            if selected[next] {
+                downstream = downstream.max(ranks[next]);
+            }
+        }
         ranks[id] = cost.saturating_add(downstream);
     }
-    (trained > 0).then_some(Priorities { ranks, trained })
+    Ok((trained > 0).then_some(Priorities { ranks, trained }))
 }
 
 pub fn kernel_boot_id() -> io::Result<String> {
@@ -662,11 +702,35 @@ mod tests {
             ),
         ]);
         let first = merge(Profile::default(), BOOT, 1, samples.clone()).unwrap();
-        let selected = boot_units(&graph, boot);
-        assert!(rank(&graph, &selected, &first).is_none());
-        let learned = rank(&graph, &selected, &merge(first, BOOT, 2, samples).unwrap()).unwrap();
+        let selected = try_boot_units(&graph, boot).unwrap();
+        assert!(rank(&graph, &selected, &first).unwrap().is_none());
+        let learned = rank(&graph, &selected, &merge(first, BOOT, 2, samples).unwrap())
+            .unwrap()
+            .unwrap();
         assert_eq!(learned.trained, 2);
         assert!(learned.ranks[z] > learned.ranks[a]);
+    }
+
+    #[test]
+    fn boot_closure_rejects_out_of_range_targets_and_edges() {
+        let service = unit(
+            "a.service",
+            "[Service]\nType=oneshot\nExecStart=/usr/bin/true\n",
+        );
+        let target = unit("boot.target", "[Unit]\nRequires=a.service\n");
+        let mut malformed = Graph::compile(vec![service, target]).unwrap();
+        assert_eq!(
+            boot_units(&malformed, 0),
+            try_boot_units(&malformed, 0).unwrap()
+        );
+        assert!(try_boot_units(&malformed, malformed.units.len()).is_err());
+
+        malformed.requires =
+            crate::config::Adjacency::from_parts(vec![0, 1, 1], vec![u16::MAX]).unwrap();
+        assert!(try_boot_units(&malformed, 0).is_err());
+
+        malformed.units.pop();
+        assert!(try_boot_units(&malformed, 0).is_err());
     }
 
     #[test]

@@ -361,18 +361,20 @@ impl Manager {
             .collect();
         let target = positions[self.target]
             .ok_or_else(|| io::Error::other("reload would remove the boot target"))?;
-        if let Some(job) = &self.isolation
-            && (job.keep.len() != next.units.len()
+        if let Some(job) = &self.isolation {
+            let next_keep = scheduler::try_boot_units(&next, job.target)?;
+            if job.keep.len() != next.units.len()
                 || positions[job.target] != Some(job.target)
                 || positions
                     .iter()
                     .enumerate()
                     .any(|(id, &new)| job.keep[id] && new != Some(id))
-                || job.keep != scheduler::boot_units(&next, job.target))
-        {
-            return Err(io::Error::other(
-                "reload would invalidate active target isolation",
-            ));
+                || job.keep != next_keep
+            {
+                return Err(io::Error::other(
+                    "reload would invalidate active target isolation",
+                ));
+            }
         }
         for (old, state) in self.states.iter().enumerate() {
             if state.phase.terminal()
@@ -715,7 +717,10 @@ impl Manager {
                                 "another target isolation is in progress\n".into(),
                             );
                         }
-                        let keep = scheduler::boot_units(&self.graph, id);
+                        let keep = match scheduler::try_boot_units(&self.graph, id) {
+                            Ok(keep) => keep,
+                            Err(error) => return Reply::Now(1, format!("{error}\n")),
+                        };
                         let pending = self
                             .states
                             .iter()
