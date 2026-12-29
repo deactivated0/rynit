@@ -49,6 +49,9 @@ its surrounding ownership flow.
 - The PID 1 fork path relies on the single-threaded manager and keeps the child
   on setup, `execve`, or `_exit` paths. It must not resume event-loop work in a
   child that shares inherited process state.
+- Exec-confirmation readers require a setup marker followed by close-on-exec
+  EOF; errno records and unexpected child exit fail startup. Unit tests cover
+  marker ordering, setup/exec errors, early exit, and duplicate markers.
 - Dynamically loaded compatibility callbacks are called only while their
   library handle remains open and with arguments matching the documented C
   ABI. Callback implementations validate counts and null pointers before

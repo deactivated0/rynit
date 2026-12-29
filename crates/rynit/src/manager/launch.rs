@@ -236,13 +236,65 @@ pub(super) fn spawn_unconfirmed(mut command: Command) -> io::Result<Spawned> {
 #[cfg(test)]
 mod tests {
     use super::{
-        CLONE3_STATE, CLONE3_SUPPORTED, CLONE3_UNAVAILABLE, CloneArgs, clone3_is_unavailable,
-        fork_with_pidfd,
+        CLONE3_STATE, CLONE3_SUPPORTED, CLONE3_UNAVAILABLE, CloneArgs, Status,
+        clone3_is_unavailable, fork_with_pidfd, report,
     };
     use rustix::fd::AsRawFd;
     use std::io;
     use std::mem::size_of;
     use std::sync::atomic::Ordering;
+
+    #[test]
+    fn exec_status_requires_close_on_exec_eof_after_setup_marker() {
+        let (mut status, writer) = Status::pipe(7).unwrap();
+        report(writer.as_raw_fd(), 0).unwrap();
+
+        // The pre-exec setup marker alone is not proof that exec succeeded.
+        assert!(status.read().is_none());
+        drop(writer);
+        assert!(status.read().unwrap().is_ok());
+    }
+
+    #[test]
+    fn exec_status_reports_setup_or_exec_errno_after_setup_marker() {
+        let (mut status, writer) = Status::pipe(7).unwrap();
+        report(writer.as_raw_fd(), 0).unwrap();
+        report(writer.as_raw_fd(), libc::ENOENT).unwrap();
+        drop(writer);
+
+        let error = status.read().unwrap().unwrap_err();
+        assert_eq!(error.raw_os_error(), Some(libc::ENOENT));
+    }
+
+    #[test]
+    fn exec_status_reports_pre_exec_errno_without_success_marker() {
+        let (mut status, writer) = Status::pipe(7).unwrap();
+        report(writer.as_raw_fd(), libc::EACCES).unwrap();
+        drop(writer);
+
+        let error = status.read().unwrap().unwrap_err();
+        assert_eq!(error.raw_os_error(), Some(libc::EACCES));
+    }
+
+    #[test]
+    fn exec_status_rejects_exit_before_any_status_record() {
+        let (mut status, writer) = Status::pipe(7).unwrap();
+        drop(writer);
+
+        let error = status.read().unwrap().unwrap_err();
+        assert_eq!(error.to_string(), "child exited before attempting exec");
+    }
+
+    #[test]
+    fn exec_status_rejects_duplicate_success_markers() {
+        let (mut status, writer) = Status::pipe(7).unwrap();
+        report(writer.as_raw_fd(), 0).unwrap();
+        report(writer.as_raw_fd(), 0).unwrap();
+        drop(writer);
+
+        let error = status.read().unwrap().unwrap_err();
+        assert_eq!(error.to_string(), "invalid exec status record");
+    }
 
     #[test]
     fn clone_args_matches_linux_uapi_size() {
