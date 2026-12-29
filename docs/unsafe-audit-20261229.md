@@ -115,3 +115,17 @@ compiling auxiliary guest fixtures and did not emit `RYNIT_DEPLOY_COMPLETE`.
 That leaves the deployment incomplete, while the package test suite itself
 passed. TCG is used for functionality, not performance evidence. No GPU or
 game test was run.
+
+## Safe filesystem and process-group queries (2026-12-29)
+
+The VM re-exec test binary now queries `/run` through Rustix
+`rustix::fs::statvfs`, replacing the raw libc output pointer and
+`MaybeUninit::assume_init` sequence. PID 1's mount-launch path now gets its
+process group through Rustix `process::getpgrp`. These replacements remove
+three unsafe blocks without adding syscalls or allocations. The source
+inventory is now 158 `unsafe {}` blocks, down from 161. The full workspace
+all-target suite passed 430 tests; the feature-enabled `rynit` binary suite
+passed 5/5. Strict workspace Clippy also passed with all targets and features
+enabled and warnings denied. Formatting passed. These checks cover the
+changed behavior but do not close the broader semantic unsafe call-chain
+audit.

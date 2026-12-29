@@ -709,9 +709,9 @@ impl Manager {
                 .and_then(|id| self.mounts.get(&id))
                 .copied();
             isolated_group = trigger.is_none() && beneath.is_none();
-            // SAFETY: getpgrp needs no arguments. The kernel may start PID 1
-            // in group zero, so establish a real group before arming autofs.
-            if !isolated_group && unsafe { libc::getpgrp() } != 1 {
+            // The kernel may start PID 1 in group zero, so establish a real
+            // group before arming autofs when this manager is not PID 1.
+            if !isolated_group && process::getpgrp().as_raw_pid() != 1 {
                 process::setsid()?;
             }
             let mut command = Command::new("/usr/lib/rynit/rynit-mount");

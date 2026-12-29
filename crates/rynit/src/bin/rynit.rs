@@ -227,15 +227,7 @@ fn run_mount_options() -> io::Result<Vec<String>> {
 
 #[cfg(feature = "vm-reexec-test")]
 fn run_tmpfs_stats() -> io::Result<(u64, u64, u64)> {
-    let mut stats = std::mem::MaybeUninit::<libc::statvfs>::uninit();
-    // SAFETY: statvfs writes a complete statvfs structure to the valid output
-    // pointer when the path is accessible; the structure is read only on success.
-    let result = unsafe { libc::statvfs(c"/run".as_ptr(), stats.as_mut_ptr()) };
-    if result == -1 {
-        return Err(io::Error::last_os_error());
-    }
-    // SAFETY: the successful statvfs call initialized the full structure.
-    let stats = unsafe { stats.assume_init() };
+    let stats = rustix::fs::statvfs("/run").map_err(io::Error::from)?;
     let block_size = if stats.f_frsize == 0 {
         stats.f_bsize
     } else {
@@ -1666,7 +1658,15 @@ mod panic_tests {
 
 #[cfg(all(test, feature = "vm-reexec-test"))]
 mod vm_reexec_test_parser_tests {
-    use super::parse_activation_timer_remaining_ms;
+    use super::{parse_activation_timer_remaining_ms, run_tmpfs_stats};
+
+    #[test]
+    fn tmpfs_statistics_report_bounded_usage_and_nonzero_block_size() {
+        let (total_bytes, used_bytes, block_size) = run_tmpfs_stats().unwrap();
+        assert!(total_bytes > 0);
+        assert!(used_bytes <= total_bytes);
+        assert!(block_size > 0);
+    }
 
     #[test]
     fn parses_aligned_timer_listing_output() {
