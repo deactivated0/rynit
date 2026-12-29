@@ -1,0 +1,44 @@
+{
+  "source_commit": "f2a4a6aaa4badf658499690a7a0fd9a5dc2776c5",
+  "toolchain": {
+    "rustc": "1.101.0 (4fe83d837 2026-12-22)",
+    "cargo": "1.101.0 (6b5fa4792 2024-12-16)",
+    "zig": "0.17.1",
+    "qemu": "11.1.3"
+  },
+  "guest": {
+    "distribution": "Artix Linux x86_64",
+    "acceleration": "TCG",
+    "vcpus": 4,
+    "memory_mib": 4096,
+    "network_backend": "removed",
+    "network_device": "removed"
+  },
+  "images": {
+    "base": "artix-rynctl-redact-r2.qcow2",
+    "base_sha256": "7e26294a8059e343dfbf34b1648f5c7f6d2ebca1dc0377e0d116b7c03ee7d35a",
+    "backing": "artix-execreload-fix-validation-20261228.qcow2",
+    "backing_sha256": "810a6ae0f03586b90de3806bb1df62ac18cb4ac14344d75bd634d4342cd0a217"
+  },
+  "test_sources": {
+    "runner": "benchmarks/privacy_output.py",
+    "runner_sha256": "d782889b5383337ae3956c82085c7884a143cb0c5c0274c5f7c8483b7f3240d5",
+    "guest_script": "vm/guest-privacy-output.sh",
+    "guest_script_sha256": "cbe7740c0cf01479c010ee1195d1a4c2b60cd35134a9c38f98771a21936567af"
+  },
+  "binaries_sha256": {
+    "rynit": "38b933b9d1550365859cc098dd71693afd9a9ee652941dd99698b2567a68519f",
+    "rynctl": "4a4b3f10bcbb199dfdde8306bd467213a8f8908afaedb172d467fbb2c930e8b7",
+    "rynlog": "60b2e01243997008dcdc95183db8fca1c67f6d26409d7378720d4e4b6b8dc89d",
+    "rynlogd": "90fb1f7abaa0aa7a30d656b31e2c7d1a9398a1816140122ac393ca4bd1168ded",
+    "rynalyze": "4d309f274e056dbf8999cdeef11a512666b90cb808357fde2f7b8410ce0e3ecb",
+    "systemctl": "5a86cc6c8ff50ed76b46cdac16ef0173779f5f20c6aa287e16507288f9aeca1c",
+    "rynit-gaming": "b464d28a20c0c0ae56372a09638236bddd4e86d2c69891eaa67b09ef59459bc2",
+    "rynit-migrate": "43f2b2cfe94837accf62428bcbb87c24e51f4deba9ee38a1a163650b4077a149"
+  },
+  "raw_artifacts_sha256": {
+    "setup.serial": "ebc8dad943212120a0d5952363c4d3588173e114e6b7c2301490eda87f86d8f4",
+    "test.serial": "6e6cdfe159c22daad5b63886f8f3384286ca4e377d01ffd5fdff6438a4fec0be",
+    "work.qcow2": "902b77125ce1c91f45a3058f01791998ceaab93e127bb391ba2771a1803171ba"
+  }
+}

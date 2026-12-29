@@ -12,7 +12,7 @@ manager and selected bundled helpers ran without a network device. It
 detected its positive-control socket call and observed no matching socket
 calls after Rynit started. The check also verified the `CaptureOutput=no`,
 persistent logging, and `rynctl cat --redact` paths. See the
-[latest runtime privacy report](../benchmarks/results/privacy-runtime-r3/README.md)
+[latest runtime privacy report](../benchmarks/results/privacy-runtime-r4/README.md)
 for hashes, scope, and limitations. This is scenario evidence, not proof
 about every service or third-party executable.
 

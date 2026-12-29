@@ -1,0 +1,31 @@
+{
+  "result": "passed",
+  "source_commit": "f2a4a6aaa4badf658499690a7a0fd9a5dc2776c5",
+  "runner": "benchmarks/privacy_output.py",
+  "guest_marker": "RYNIT_PRIVACY_OUTPUT_COMPLETE discard_pipes=0 capture_pipes=2 cat_redaction=passed reexec=passed archive=passed inet_sockets=0",
+  "privacy_observations": {
+    "ipv4_ipv6_positive_control": "detected before trace reset",
+    "ipv4_ipv6_sockets_after_rynit_started": 0,
+    "network_backend": "removed",
+    "network_device": "removed",
+    "redacted_unit_file": true,
+    "inline_environment_omitted_from_show": true,
+    "capture_output_no_pipes": 0,
+    "default_capture_pipes": 2,
+    "pid1_reexec_preserved_services": true,
+    "persistent_archive": true
+  },
+  "functional_timings_ms": {
+    "manager_init": 1059,
+    "target_ready": 1064,
+    "note": "QEMU TCG functional diagnostics only; not performance results"
+  },
+  "shutdown": {
+    "forced": false,
+    "root_read_only": true,
+    "managed_mounts_remaining": 0,
+    "qemu_status": 0,
+    "qemu_img_check": "passed"
+  },
+  "gpu_or_game_test": "not run"
+}
