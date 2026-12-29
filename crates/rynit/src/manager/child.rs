@@ -10,6 +10,7 @@ use rustix::event::epoll::EventFlags as E;
 use rustix::fd::{AsRawFd, OwnedFd};
 use rustix::net::{AddressFamily, SocketFlags, SocketType};
 use rustix::process::{self, Gid, Pid, Signal, Uid};
+use rustix::thread::CpuSet;
 use std::ffi::OsStr;
 use std::fs::File;
 use std::io;
@@ -59,20 +60,23 @@ fn command_arg_hex_u128(command: &mut Command, value: u128) {
     command.arg(OsStr::from_bytes(hex_bytes(value, &mut buffer)));
 }
 
-fn cpu_set_from_mask(bits: &[u64; 16]) -> libc::cpu_set_t {
-    // SAFETY: a zeroed cpu_set_t is an empty CPU set. The parser bounds all
-    // indices to 0..1024, which is exactly the Linux cpu_set_t range here.
-    let mut set: libc::cpu_set_t = unsafe { std::mem::zeroed() };
+fn cpu_set_from_mask(bits: &[u64; 16]) -> io::Result<CpuSet> {
+    let mut set = CpuSet::new();
     for (word_index, word) in bits.iter().copied().enumerate() {
         let mut remaining = word;
         while remaining != 0 {
             let cpu = word_index * u64::BITS as usize + remaining.trailing_zeros() as usize;
-            // SAFETY: each set bit maps to one validated index below 1024.
-            unsafe { libc::CPU_SET(cpu, &mut set) };
+            if cpu >= CpuSet::MAX_CPU {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "CPU affinity is outside the supported CPU-set range",
+                ));
+            }
+            set.set(cpu);
             remaining &= remaining - 1;
         }
     }
-    set
+    Ok(set)
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -997,7 +1001,8 @@ impl Manager {
         let affinity = unit
             .cpu_affinity
             .as_ref()
-            .map(|bits| cpu_set_from_mask(bits));
+            .map(|bits| cpu_set_from_mask(bits))
+            .transpose()?;
         let exec = if (self.async_launch && (unit.kind != Kind::Simple || is_hook))
             || unit.kind == Kind::Exec
         {
@@ -1031,15 +1036,10 @@ impl Manager {
         unsafe {
             command.pre_exec(move || {
                 if let Some(requested) = &affinity {
-                    let size = std::mem::size_of::<libc::cpu_set_t>();
-                    if libc::sched_setaffinity(0, size, requested) != 0 {
-                        return Err(io::Error::last_os_error());
-                    }
-                    let mut effective: libc::cpu_set_t = std::mem::zeroed();
-                    if libc::sched_getaffinity(0, size, &mut effective) != 0 {
-                        return Err(io::Error::last_os_error());
-                    }
-                    if !libc::CPU_EQUAL(requested, &effective) {
+                    rustix::thread::sched_setaffinity(None, requested).map_err(io::Error::from)?;
+                    let effective =
+                        rustix::thread::sched_getaffinity(None).map_err(io::Error::from)?;
+                    if effective != *requested {
                         return Err(io::Error::from_raw_os_error(libc::EINVAL));
                     }
                 }
@@ -1413,10 +1413,9 @@ mod tests {
         for cpu in [0, 2, 63, 64, 127, 512, 1023] {
             mask[cpu / 64] |= 1u64 << (cpu % 64);
         }
-        let set = cpu_set_from_mask(&mask);
+        let set = cpu_set_from_mask(&mask).unwrap();
         for cpu in 0..1024 {
-            // SAFETY: the test index is within the Linux cpu_set_t range.
-            let actual = unsafe { libc::CPU_ISSET(cpu, &set) };
+            let actual = set.is_set(cpu);
             assert_eq!(actual, mask[cpu / 64] & (1u64 << (cpu % 64)) != 0);
         }
     }

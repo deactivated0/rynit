@@ -1172,6 +1172,7 @@ fn resource_limit(value: &str) -> io::Result<(u64, u64)> {
 
 fn cpu_affinity(input: &str) -> io::Result<Box<[u64; 16]>> {
     let mut mask = Box::new([0u64; 16]);
+    let max_cpus = (mask.len() * u64::BITS as usize).min(rustix::thread::CpuSet::MAX_CPU);
     let mut any = false;
     for part in input
         .split(|c: char| c.is_ascii_whitespace() || c == ',')
@@ -1184,8 +1185,11 @@ fn cpu_affinity(input: &str) -> io::Result<Box<[u64; 16]>> {
         let end = end
             .parse::<usize>()
             .map_err(|_| invalid("invalid CPU affinity"))?;
-        if start > end || end >= 1024 {
-            return Err(invalid("CPU affinity must use CPUs 0 through 1023"));
+        if start > end || end >= max_cpus {
+            return Err(invalid(format!(
+                "CPU affinity must use CPUs 0 through {}",
+                max_cpus.saturating_sub(1)
+            )));
         }
         for cpu in start..=end {
             mask[cpu / 64] |= 1u64 << (cpu % 64);

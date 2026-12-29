@@ -198,6 +198,41 @@ fn status_json_reports_manager_summary_and_per_unit_properties() {
 }
 
 #[test]
+fn service_cpu_affinity_is_applied_before_exec() {
+    let available = rustix::thread::sched_getaffinity(None).unwrap();
+    let cpu = (0..rustix::thread::CpuSet::MAX_CPU)
+        .find(|cpu| available.is_set(*cpu))
+        .expect("the test process has at least one allowed CPU");
+    let session = Session::new().unwrap();
+    write(
+        &session.root,
+        "affinity.service",
+        &format!("[Service]\nExecStart=/usr/bin/sleep 30\nCPUAffinity={cpu}\n"),
+    );
+    let reloaded = session.ctl(&["daemon-reload"]);
+    assert!(reloaded.status.success(), "{reloaded:?}");
+
+    let started = session.ctl(&["start", "affinity.service"]);
+    assert!(started.status.success(), "{started:?}");
+    let properties = String::from_utf8(session.ctl(&["show", "affinity.service"]).stdout).unwrap();
+    let pid = properties
+        .lines()
+        .find_map(|line| line.strip_prefix("MainPID="))
+        .expect("service has a main PID")
+        .parse::<u32>()
+        .unwrap();
+    let status = fs::read_to_string(format!("/proc/{pid}/status")).unwrap();
+    let allowed = status
+        .lines()
+        .find_map(|line| line.strip_prefix("Cpus_allowed_list:\t"))
+        .expect("proc status includes the effective CPU mask");
+    assert_eq!(allowed, cpu.to_string());
+
+    let stopped = session.ctl(&["stop", "affinity.service"]);
+    assert!(stopped.status.success(), "{stopped:?}");
+}
+
+#[test]
 fn dependency_listing_includes_its_marker_within_the_byte_limit() {
     const CHAIN_UNITS: usize = 1_024;
     const OUTPUT_LIMIT: usize = 55 * 1024;
@@ -1241,7 +1276,7 @@ fn exec_reload_runs_with_main_pid_and_reload_or_restart_prefers_the_hook() {
 
 #[test]
 fn exec_reload_reports_failure_and_enforces_the_service_deadline() {
-    let session = Session::new().unwrap();
+    let mut session = Session::new().unwrap();
     // Preserve the original 500 ms deadline so package checks exercise the
     // reported condition. The assertion below prints rynctl's captured output
     // if contention causes this helper to hit its deadline instead of exiting.
@@ -1282,7 +1317,11 @@ fn exec_reload_reports_failure_and_enforces_the_service_deadline() {
     );
     assert!(started.elapsed() < Duration::from_secs(2));
     let result = session.ctl(&["is-active", "timed-reload"]);
-    assert!(result.status.success(), "{result:?}");
+    assert!(
+        result.status.success(),
+        "{result:?}; manager exit status: {:?}",
+        session.child.try_wait().unwrap()
+    );
     let result = session.ctl(&["stop", "timed-reload"]);
     assert!(result.status.success(), "{result:?}");
 }

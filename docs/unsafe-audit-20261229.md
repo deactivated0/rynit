@@ -27,6 +27,29 @@ Other unsafe call chains remain subject to ongoing review.
 These changes reduced the inventory from 193 to 180 unsafe blocks. No runtime
 speed or boot-time improvement is claimed.
 
+## CPU-affinity follow-up (2026-12-29)
+
+- Replaced the service-launch and topology code's raw `libc` CPU-set
+  initialization, mutation, affinity syscalls, and membership checks with
+  Rustix's safe `CpuSet` and scheduler-affinity APIs.
+- Kept the existing 1,024-bit unit-file mask format. Parsing is bounded by
+  both that format and the platform CPU-set capacity; a stale cached mask with
+  unsupported bits now returns `InvalidInput` before the child launch closure.
+- Added an integration test that starts a service pinned to one CPU and checks
+  its effective `Cpus_allowed_list` in `/proc`.
+
+The current source inventory is 174 `unsafe {}` blocks and 9 unsafe function
+or extern declarations across `crates/`, down from 180 blocks at the previous
+checkpoint. This is a source-count reduction, not proof of soundness or a
+performance improvement.
+
+The full workspace suite passed 427 tests, all-target workspace Clippy passed
+with warnings denied, and formatting passed. One earlier 32-thread manager
+suite run returned `rynctl: invalid IPC response` after the timed `ExecReload`
+case. The isolated test, a subsequent 60-test manager run, and the full
+workspace run all passed. The intermittent IPC response has not been traced to
+its root cause and remains an open reliability issue.
+
 ## Validation
 
 - `cargo fmt --all -- --check` passed.

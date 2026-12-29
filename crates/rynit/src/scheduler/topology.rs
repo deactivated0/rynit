@@ -1,21 +1,16 @@
 //! Discover the cores reachable by this process at manager startup.
 
+use rustix::thread::{self, CpuSet};
 use std::fs;
 use std::io::{self, Read};
 
 const CPU_ROOT: &str = "/sys/devices/system/cpu";
-const MAX_CPUS: usize = libc::CPU_SETSIZE as usize;
+const MAX_CPUS: usize = CpuSet::MAX_CPU;
 type Mask = [bool; MAX_CPUS];
 
 pub(super) fn cores() -> io::Result<usize> {
-    // SAFETY: cpu_set_t is a bitset whose all-zero representation is empty.
-    let mut set: libc::cpu_set_t = unsafe { std::mem::zeroed() };
-    // SAFETY: pid 0 selects this thread and set is writable for exactly size bytes.
-    if unsafe { libc::sched_getaffinity(0, std::mem::size_of_val(&set), &mut set) } != 0 {
-        return Err(io::Error::last_os_error());
-    }
-    // SAFETY: from_fn passes indices below MAX_CPUS and set is initialized.
-    let eligible: Mask = std::array::from_fn(|cpu| unsafe { libc::CPU_ISSET(cpu, &set) });
+    let set = thread::sched_getaffinity(None).map_err(io::Error::from)?;
+    let eligible: Mask = std::array::from_fn(|cpu| set.is_set(cpu));
     count_cores(&eligible, |cpu, value| {
         let mut path = format!("{CPU_ROOT}/cpu{cpu}/topology/");
         let prefix_len = path.len();
