@@ -405,8 +405,11 @@ impl Manager {
         let mut states: Vec<super::Service> = (0..next.units.len())
             .map(|_| super::Service::default())
             .collect();
-        self.deadlines.reset(next.units.len());
-        self.reload_deadlines.reset(next.units.len());
+        let next_unit_count = next.units.len();
+        self.deadlines.prepare_capacity(next_unit_count)?;
+        self.reload_deadlines.prepare_capacity(next_unit_count)?;
+        self.deadlines.reset_prepared(next_unit_count);
+        self.reload_deadlines.reset_prepared(next_unit_count);
         for (old, mut state) in std::mem::take(&mut self.states).into_iter().enumerate() {
             if let Some(new) = positions[old] {
                 state.set_flag(super::SERVICE_QUEUED, false);

@@ -1,6 +1,9 @@
+use std::io;
+
 const ABSENT: u16 = u16::MAX;
 
 /// A min-heap with one slot per unit and no per-deadline tree-node allocation.
+/// Reserving for the complete graph keeps deadline insertion allocation-free.
 ///
 /// The compiled graph is capped below `u16::MAX` units, so heap positions fit
 /// in two bytes. Callers keep the authoritative deadline in the unit state;
@@ -11,11 +14,36 @@ pub(super) struct DeadlineQueue {
 }
 
 impl DeadlineQueue {
-    pub(super) fn new(unit_count: usize) -> Self {
-        Self {
+    pub(super) fn new(unit_count: usize) -> io::Result<Self> {
+        let mut queue = Self {
             heap: Vec::new(),
-            positions: vec![ABSENT; unit_count],
-        }
+            positions: Vec::new(),
+        };
+        queue.prepare_capacity(unit_count)?;
+        queue.reset_prepared(unit_count);
+        Ok(queue)
+    }
+
+    /// Reserve all slots needed for one deadline per graph unit without
+    /// changing the active queue. Call this for every related queue before
+    /// committing a graph reload.
+    pub(super) fn prepare_capacity(&mut self, unit_count: usize) -> io::Result<()> {
+        self.heap
+            .try_reserve(unit_count.saturating_sub(self.heap.len()))
+            .map_err(io::Error::other)?;
+        self.positions
+            .try_reserve(unit_count.saturating_sub(self.positions.len()))
+            .map_err(io::Error::other)?;
+        Ok(())
+    }
+
+    /// Clear and resize after `prepare_capacity` has succeeded.
+    pub(super) fn reset_prepared(&mut self, unit_count: usize) {
+        debug_assert!(self.heap.capacity() >= unit_count);
+        debug_assert!(self.positions.capacity() >= unit_count);
+        self.heap.clear();
+        self.positions.fill(ABSENT);
+        self.positions.resize(unit_count, ABSENT);
     }
 
     pub(super) fn is_empty(&self) -> bool {
@@ -33,11 +61,6 @@ impl DeadlineQueue {
     pub(super) fn clear(&mut self) {
         self.heap.clear();
         self.positions.fill(ABSENT);
-    }
-
-    pub(super) fn reset(&mut self, unit_count: usize) {
-        self.clear();
-        self.positions.resize(unit_count, ABSENT);
     }
 
     pub(super) fn insert(&mut self, at: u64, id: usize) -> bool {
@@ -169,9 +192,43 @@ mod tests {
     }
 
     #[test]
+    fn preallocates_one_heap_slot_per_unit() {
+        let mut queue = DeadlineQueue::new(130).unwrap();
+        let capacity = queue.heap.capacity();
+        assert!(capacity >= 130);
+        for id in 0..130 {
+            assert!(queue.insert(1_000 + id as u64, id));
+        }
+        assert_eq!(queue.heap.capacity(), capacity);
+    }
+
+    #[test]
+    fn impossible_capacity_is_reported_without_changing_queues() {
+        assert!(DeadlineQueue::new(usize::MAX).is_err());
+
+        let mut deadlines = DeadlineQueue::new(1).unwrap();
+        let mut reload_deadlines = DeadlineQueue::new(1).unwrap();
+        assert!(deadlines.insert(10, 0));
+        assert!(reload_deadlines.insert(20, 0));
+
+        deadlines.prepare_capacity(2).unwrap();
+        assert!(reload_deadlines.prepare_capacity(usize::MAX).is_err());
+        assert_eq!(deadlines.peek(), Some((10, 0)));
+        assert_eq!(reload_deadlines.peek(), Some((20, 0)));
+
+        reload_deadlines.prepare_capacity(2).unwrap();
+        deadlines.reset_prepared(2);
+        reload_deadlines.reset_prepared(2);
+        assert!(deadlines.insert(30, 0));
+        assert!(reload_deadlines.insert(40, 0));
+        assert_eq!(deadlines.peek(), Some((30, 0)));
+        assert_eq!(reload_deadlines.peek(), Some((40, 0)));
+    }
+
+    #[test]
     fn orders_ties_and_replaces_each_units_deadline() {
         let base = 1_000;
-        let mut queue = DeadlineQueue::new(130);
+        let mut queue = DeadlineQueue::new(130).unwrap();
         assert!(queue.insert(at(base, 8), 64));
         assert!(queue.insert(at(base, 4), 129));
         assert!(queue.insert(at(base, 4), 0));
@@ -186,7 +243,7 @@ mod tests {
     #[test]
     fn rejects_out_of_range_unit_ids_without_mutating_queue() {
         let base = 1_000;
-        let mut queue = DeadlineQueue::new(1);
+        let mut queue = DeadlineQueue::new(1).unwrap();
         assert!(!queue.insert(at(base, 1), 1));
         assert_eq!(queue.peek(), None);
         assert_eq!(queue.remove(1), None);
@@ -195,7 +252,7 @@ mod tests {
     #[test]
     fn indexed_heap_matches_ordered_set_under_replacements_and_removals() {
         let base = 1_000;
-        let mut queue = DeadlineQueue::new(128);
+        let mut queue = DeadlineQueue::new(128).unwrap();
         let mut expected = BTreeSet::<(u64, usize)>::new();
         let mut seed = 0x5eed_cafe_u64;
         for step in 0..20_000 {
