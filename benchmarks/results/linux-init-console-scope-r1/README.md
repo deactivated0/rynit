@@ -1,38 +1,38 @@
 # Linux init console scope status
 
-Status updated on 2026-12-28. This report records which guest setups reached their test markers; it is not a speed comparison. For plain-language definitions of terms used below, see the [benchmark reading guide](../../reading-guide.md).
+Status updated on 2026-12-29. This report records which test VMs reached their expected screen or service marker. That checks whether the setup worked; it does not compare speed. See the [plain-language benchmark guide](../../reading-guide.md) for help reading the numbers and terms below.
 
 ## Performance status
 
-No speed samples were collected. This account cannot access `/dev/kvm`, so QEMU TCG was used only to check that guests booted and reached their test markers. TCG times are not used as speed results. The plan is 30 KVM boots for each system; the current count is 0 of 30. With zero valid runs, an average or percentile cannot be calculated. The missing values are not zero milliseconds. The login-marker parser passed a TCG functional check, but it has no KVM timing samples. The same counts and empty timing fields are in [performance-summary.json](performance-summary.json).
+No valid speed runs have been collected. This account cannot access `/dev/kvm`, so QEMU's software mode (TCG) was used only to check that guests booted and reached their test markers. TCG time is not used to compare speed. The plan is 30 hardware-accelerated KVM boots for each system; the current count is 0 of 30. With no timed runs, there is no average or percentile to show. Missing values do not mean zero milliseconds. The login-marker parser passed a TCG check, but it has no speed samples. The counts and empty timing fields are also in [performance-summary.json](performance-summary.json).
 
 QEMU 11.1.3 is available in the Games2-local bundle at `vm/state/vendor/usr/bin/qemu-system-x86_64`; it was not on the shell's default `PATH`. The execution environment reported Linux From Scratch x86_64, kernel `7.4.0-lfs-x86_64`, and an AMD Ryzen 5 3600. No host permissions or configuration were changed.
 
 ## Current boot and shutdown timings
 
-Every cell says **No data** because this comparison has zero valid KVM speed runs. The software-emulated TCG checks only show whether a system works; they do not show how fast it is. Times are planned in milliseconds (ms), where 1,000 ms is one second. A lower time means the checkpoint happened sooner. [Liberated systemd](https://github.com/Sba-Stuff/liberated-systemd) is listed as requested but has no pinned release or guest fixture in this matrix. It is a systemd fork. Finit remains included from the original benchmark scope.
+Every cell says **Not measured** because this comparison has no valid KVM speed runs. Software-emulated TCG checks whether a system works; it does not show how fast it is. Times will be in milliseconds (ms), where 1,000 ms is one second. A smaller time means that event happened sooner. [Liberated systemd](https://github.com/Sba-Stuff/liberated-systemd) is listed as requested, but no version or test VM has been prepared. It is a systemd fork. Finit remains included from the original benchmark scope.
 
-| Init system | Kernel starts → startup manager begins (ms) | Startup manager begins → login prompt appears (ms) | VM starts → login prompt appears (ms) | Login prompt appears → shell is ready (ms) | Service command starts → finishes (ms) | Shutdown requested → VM powers off (ms) |
+| Init system | Kernel starts → startup program starts (ms) | Startup program starts → login prompt appears (ms) | VM starts → login prompt appears (ms) | Login prompt appears → shell is ready (ms) | Service command starts → finishes (ms) | Shutdown requested → VM powers off (ms) |
 |---|---|---|---|---|---|---|
-| Rynit | No data | No data | No data | No data | No data | No data |
-| Dinit | No data | No data | No data | No data | No data | No data |
-| systemd (upstream) | No data | No data | No data | No data | No data | No data |
-| Liberated systemd | No data | No data | No data | No data | No data | No data |
-| OpenRC | No data | No data | No data | No data | No data | No data |
-| runit | No data | No data | No data | No data | No data | No data |
-| s6/s6-rc | No data | No data | No data | No data | No data | No data |
-| SysVinit | No data | No data | No data | No data | No data | No data |
-| BusyBox init | No data | No data | No data | No data | No data | No data |
-| GNU Shepherd | No data | No data | No data | No data | No data | No data |
-| Finit | No data | No data | No data | No data | No data | No data |
+| Rynit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| Dinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| systemd (upstream) | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| Liberated systemd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| OpenRC | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| runit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| s6/s6-rc | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| SysVinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| BusyBox init | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| GNU Shepherd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| Finit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 
-Each column describes when its timer starts and stops. The final three checks would time a ready shell, a service-management command, and completed poweroff. This run did not authenticate a user, time a command, or wait for shutdown. The console marker adds a small amount of measurement overhead. No speed samples exist for any column.
+Each heading says when its timer starts and stops. The last three checks would measure when a user can run a shell command, how long a service command takes, and how long shutdown takes. This run did not log in a user, time a command, or wait for shutdown. The console marker adds a small amount of measurement overhead. No speed samples exist for any column.
 
 ## Historical boot-speed context
 
-The medians below come from separate 30-pair KVM experiments against Rynit `0.1.0-61`. Times are in milliseconds; smaller means faster. “Services ready” ends at the test's required-service marker; “login prompt” ends when the serial console displays `login:`. The Rynit and comparison-system times are in separate columns. These older checkpoints do not match the current table above and do not measure Rynit `1.0.0`.
+These older results come from separate hardware-accelerated tests. Each comparison ran 30 times with Rynit `0.1.0-61`. Times are in milliseconds; 1,000 ms is one second, and smaller means sooner. “Services ready” means the required test services reported that they were running. “Login prompt” means the console displayed `login:`. The results use older checkpoints and an older Rynit version, so they do not describe Rynit `1.0.0`.
 
-| Other init system | Services ready: Rynit (ms) | Services ready: other system (ms) | Login prompt: Rynit (ms) | Login prompt: other system (ms) |
+| System compared with Rynit | Rynit: services ready (ms) | Other system: services ready (ms) | Rynit: login prompt (ms) | Other system: login prompt (ms) |
 |---|---:|---:|---:|---:|
 | systemd `262.2-1` (Arch root) | 9.649 | 222.992 | 2,480.451 | 2,688.393 |
 | OpenRC `0.64.4-1` | 753.432 | 1,601.481 | 5,131.065 | 6,172.398 |
@@ -44,9 +44,9 @@ These five historical pairs are context only and are not combined into one ranki
 
 ## Other measured footprint numbers
 
-These are medians from separate historical Rynit `0.1.0-61` tests. PSS estimates a process's share of RAM by dividing shared pages among the processes that use them. Values are in MiB and rounded to two decimal places. “All supervisor processes” includes related helper processes where the original report measured them. Rynit and comparison-system values are separated into their own columns.
+These are middle-of-the-test RAM readings from older Rynit `0.1.0-61` tests. PSS estimates each program's share of RAM by splitting shared pages between the programs that use them. Values are in MiB, rounded to two decimal places. “All supervisor programs” includes related helper programs where measured. The two systems' numbers are in separate columns.
 
-| Other init system | Rynit manager RAM (MiB) | Other manager RAM (MiB) | Rynit total supervisor RAM (MiB) | Other total supervisor RAM (MiB) | Rynit supervisor processes | Other supervisor processes |
+| System compared with Rynit | Rynit startup program RAM (MiB) | Other startup program RAM (MiB) | Rynit all supervisor programs RAM (MiB) | Other all supervisor programs RAM (MiB) | Rynit supervisor program count | Other supervisor program count |
 |---|---:|---:|---:|---:|---:|---:|
 | Dinit | 1.78 | 2.83 | Not reported | Not reported | Not reported | Not reported |
 | OpenRC | 1.78 | 0.29 | 1.78 | 2.31 | 1 | 7 |
@@ -58,11 +58,11 @@ The current ten-system scope did not collect binary sizes. A separate Rynit-only
 
 ## Historical matched KVM timings
 
-The current scope above has no timing samples. To give numeric context without treating TCG as a speed test, this section summarizes five older, matched KVM comparisons against Rynit `0.1.0-61`. Each experiment completed 30 paired boots and used its own common service workload. These results are not measurements of current Rynit `1.0.0`, and different rows are separate runs; do not combine them into a cross-system ranking. The historical reports and their setup notes are linked below. Archived per-boot JSON samples, configurations, and summaries are available in [historical-raw](historical-raw/README.md); the serial trace files are not included.
+The current comparison above has no speed samples. For context, this section summarizes five older KVM comparisons against Rynit `0.1.0-61`. Each test ran both systems 30 times with the same workload. These results do not measure Rynit `1.0.0`. Each row is a separate experiment, so do not read the table as one overall ranking. Full test setup and archived per-boot data are linked in the [historical report files](historical-raw/README.md); the serial trace files are not included.
 
-“Services ready” measures from init-manager startup to the marker that says the required test services are ready. “Login prompt” measures from QEMU launch until the serial console shows `login:`. Neither is a full kernel-to-login time. Values are milliseconds. The paired difference is Rynit minus the other init; a negative value means Rynit took less time in that series. The range in parentheses is an uncertainty interval. If it crosses zero, the data do not clearly show which one was faster.
+“Services ready” is the time from the startup program beginning to the marker that says required test services are running. “Login prompt” is the time from starting QEMU until the console shows `login:`. Neither is the full time from kernel start to login. In the difference columns, a negative number means Rynit took less time. The range in parentheses shows uncertainty; if that range includes zero, the test does not clearly show which system was faster.
 
-| Other init and version | Matched boots | Services ready: Rynit median (ms) | Services ready: other median (ms) | Rynit minus other; 95% range (ms) | Login: Rynit median (ms) | Login: other median (ms) | Rynit minus other; 95% range (ms) | Full report |
+| Other system and version | Boots per system | Services ready: Rynit middle time (ms) | Services ready: other middle time (ms) | Rynit time minus other time (ms; 95% uncertainty range) | Login prompt: Rynit middle time (ms) | Login prompt: other middle time (ms) | Rynit time minus other time (ms; 95% uncertainty range) | Full report |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
 | Dinit `0.23.0-1` | 30 | 24.157 | 76.828 | −46.983 (−67.182 to −32.190) | 2,979.413 | 3,214.657 | −213.004 (−435.733 to +18.100) | [details](../matched-dinit-r61/README.md) |
 | OpenRC `0.64.4-1` (`libeinfo 0.64.4-1`) | 30 | 753.432 | 1,601.481 | −727.291 (−1,002.961 to −327.566) | 5,131.065 | 6,172.398 | −896.453 (−1,594.333 to −401.113) | [details](../matched-openrc-r61/README.md) |
@@ -70,12 +70,12 @@ The current scope above has no timing samples. To give numeric context without t
 | s6 `2.15.1.1-1`, s6-rc `0.8.0.2-2`, execline `2.10.0.0-1`, skalibs `2.16.0.0-1`, s6-linux-init `1.2.0.2-2` | 30 | 22.560 | 48.719 | −27.338 (−31.620 to −20.767) | 2,620.668 | 2,693.200 | −39.035 (−111.514 to +19.146) | [details](../matched-s6-r61/README.md) |
 | systemd `262.2-1` | 30 | 9.649 | 222.992 | −213.198 (−216.529 to −206.725) | 2,480.451 | 2,688.393 | −212.234 (−237.162 to −183.829) | [details](../matched-systemd-r61/README.md) |
 
-The next table adds detail for each system and milestone. Each cell lists the **average; fastest–slowest times; variability (standard deviation); and time by which 95% of boots finished**, all in milliseconds. This 95% point is called P95. P99 is omitted because the original reports did not publish it. This detail is optional; the median table above is the simpler summary.
+This optional table adds detail for each system and checkpoint. Each timing cell shows the **average; fastest-to-slowest times; how much times varied; and the time by which 95% of boots had finished**. All values are in milliseconds. The 95% finish time is also called P95. P99 is not shown because the original reports did not include it. The middle-time table above is the simpler summary.
 
 <details>
 <summary>Show detailed timing spread</summary>
 
-| Other init | Checkpoint | Rynit: average; fastest–slowest; variation; 95% finish time (ms) | Other system: average; fastest–slowest; variation; 95% finish time (ms) |
+| Other system | What was timed | Rynit: average; fastest-to-slowest; variation; 95% finished by (ms) | Other system: average; fastest-to-slowest; variation; 95% finished by (ms) |
 |---|---|---|---|
 | Dinit | Required services ready | 46.745; 15.831–229.751; 50.295; 167.806 | 100.217; 22.879–357.823; 72.431; 300.861 |
 | Dinit | Login prompt | 3,061.106; 2,630.501–3,732.660; 288.532; 3,651.644 | 3,243.887; 2,788.359–3,894.283; 330.455; 3,841.172 |
@@ -98,11 +98,11 @@ The machine-readable copy of these published summaries is [historical-paired-con
 
 ## Functional-only console matrix
 
-The six initial fixtures each booted once in randomized order under TCG. A separate BusyBox follow-up used the same 4 virtual CPUs, 4 GiB RAM, Q35 virtual machine, CPU model `max`, VirtIO snapshot disk, serial console, and 45-second functional timeout. TCG timestamps are not retained as speed evidence.
+The first six test VMs each booted once in random order under software emulation (TCG). A separate BusyBox check used the same 4 virtual CPUs, 4 GiB of RAM, Q35 virtual machine, `max` CPU model, VirtIO snapshot disk, serial console, and 45-second test limit. These checks confirm that a setup worked; they are not speed tests.
 
 These software-emulated boots checked whether each setup worked; they did not produce speed results. Every system has 0 valid KVM timing runs out of 30 requested. With zero valid runs, there is no average, median, or percentile to show. “No speed data” does not mean zero milliseconds.
 
-| Init system | Version tested | Guest OS and kernel | Result of the basic boot check | Timed boots collected (30 planned) |
+| Init system | Version tested | Linux and kernel used | Did the test reach its goal? | Speed-test boots finished (30 needed) |
 |---|---|---|---|---:|
 | Rynit | `0.1.0-37` | Artix, `7.3.8-artix1-1` | Workload marker and login prompt appeared | 0 / 30 |
 | Dinit | `0.23.0-1` | Artix, `7.3.7-artix1-1` | Workload marker and login prompt appeared | 0 / 30 |
@@ -121,7 +121,7 @@ Liberated systemd is an additional requested table row, but is outside this ten-
 
 The six initial package versions come from their guest deployment records. The checked-in [configuration](configuration.json) pins those images, kernels, and initramfs files by SHA-256. The separate [BusyBox configuration](busybox-configuration.json) records its pinned package, image backing chain, kernel, VM settings, and adapter differences; [busybox-functional.json](busybox-functional.json) contains the marker results. Finit's pinned image, kernel and initramfs digests, workload configuration, and per-run marker results are in [finit-configuration.json](finit-configuration.json) and [finit-functional.json](finit-functional.json); [finit-functional.SHA256SUMS](finit-functional.SHA256SUMS) records the source, image, and trace digests. The six initial raw serial traces remain on Games2 under `benchmarks/runs/console-functional-20261227T151856Z-bba338fc/`; [raw.SHA256SUMS](raw.SHA256SUMS) lists their digests. BusyBox failed and passing traces are recorded in [busybox-functional.SHA256SUMS](busybox-functional.SHA256SUMS), and package/preparation traces in [busybox-preparation.SHA256SUMS](busybox-preparation.SHA256SUMS). SysVinit source-build and compiler diagnostics are recorded in [sysvinit-preparation.SHA256SUMS](sysvinit-preparation.SHA256SUMS). GNU Shepherd source-build and compiler diagnostics are recorded in [shepherd-preparation.SHA256SUMS](shepherd-preparation.SHA256SUMS). Raw serial traces are omitted from Git under the benchmark repository's existing artifact policy.
 
-The six initial fixtures use separate roots and multiple kernel versions. The systemd fixture uses Arch Linux because systemd is not an Artix init choice. The BusyBox fixture is an Arch overlay cloned from that systemd root and uses the same kernel artifact. Its inittab adapter supplies dependency and readiness behavior with shell scripts and FIFOs because BusyBox init has no native dependency graph or notification protocol. These functional boots do not form an equivalent timing set and must not be ranked against one another. The Rynit fixture contains `0.1.0-37`, not the current 1.0.0 package.
+The initial tests used separate Linux images and more than one kernel version. The systemd test used Arch Linux because systemd is not an Artix init choice. BusyBox used an Arch copy of the systemd test image and the same kernel file. Small scripts and FIFOs supplied the service ordering and ready signals that BusyBox init does not provide itself. These checks are not equivalent speed tests and must not be ranked against one another. The Rynit test used version `0.1.0-37`, not the current `1.0.0` package.
 
 The six initial fixtures have no separate serial PID 1-ready marker; they report manager entry and workload readiness together, followed by serial login. BusyBox emits a distinct PID 1 marker, then a service-ready marker, then the login prompt. The BusyBox functional run discards all timestamps. A future KVM runner still needs separately retained PID 1, essential-service, and login times for every system.
 
