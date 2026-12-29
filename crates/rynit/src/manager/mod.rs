@@ -32,6 +32,20 @@ use std::time::{Duration, Instant};
 
 const _: () = assert!(MAX_HOOK_COMMANDS <= u8::MAX as usize);
 
+fn try_vec_with_capacity<T>(capacity: usize) -> io::Result<Vec<T>> {
+    let mut values = Vec::new();
+    values
+        .try_reserve_exact(capacity)
+        .map_err(io::Error::other)?;
+    Ok(values)
+}
+
+fn try_filled_vec<T: Clone>(len: usize, value: T) -> io::Result<Vec<T>> {
+    let mut values = try_vec_with_capacity(len)?;
+    values.resize(len, value);
+    Ok(values)
+}
+
 const START_TIME_PRESENT: u8 = 1 << 0;
 const READY_TIME_PRESENT: u8 = 1 << 1;
 const RUNTIME_PRESENT: u8 = 1 << 2;
@@ -696,14 +710,14 @@ struct Manager {
     logs: Logs,
 }
 
-fn mask_index(graph: &Graph, masked: &BTreeSet<String>) -> Vec<u64> {
-    let mut index = Vec::new();
+fn mask_index(graph: &Graph, masked: &BTreeSet<String>) -> io::Result<Vec<u64>> {
+    let mut index = try_vec_with_capacity(graph.units.len().div_ceil(u64::BITS as usize))?;
     for name in masked {
         if let Some(id) = graph.lookup(name) {
             set_mask_bit(&mut index, id, true);
         }
     }
-    index
+    Ok(index)
 }
 
 fn set_mask_bit(index: &mut Vec<u64>, id: usize, masked: bool) {
@@ -859,10 +873,14 @@ pub fn run_with_recovery(
         storage_jobs,
     };
     let adaptive = options.policy == scheduler::Policy::Adaptive;
-    let boot_samples = (handoff.is_none() && (options.learn || adaptive)).then(|| BootSamples {
-        selected: scheduler::boot_units(&graph, target),
-        durations: vec![0; graph.units.len()],
-    });
+    let boot_samples = if handoff.is_none() && (options.learn || adaptive) {
+        Some(BootSamples {
+            selected: scheduler::boot_units(&graph, target),
+            durations: try_filled_vec(graph.units.len(), 0)?,
+        })
+    } else {
+        None
+    };
     let boot_priorities = boot_samples
         .as_ref()
         .filter(|_| adaptive)
@@ -956,7 +974,29 @@ pub fn run_with_recovery(
         storage_capacity +=
             usize::from(storage_limited && (unit.storage_startup || unit.kind.is_storage_job()));
     }
-    let masked_units = mask_index(&graph, &boot_config.masked);
+    let masked_units = mask_index(&graph, &boot_config.masked)?;
+    let mut dependencies = try_vec_with_capacity(count)?;
+    dependencies.extend(graph.requires.iter().map(|requires| DependencyCounts {
+        state: DependencyState::Unavailable,
+        blocking: 0,
+        unavailable: requires.len() as u16,
+    }));
+    let mut states = try_vec_with_capacity(count)?;
+    states.resize_with(count, Service::default);
+    let activation_seen = try_filled_vec(count, false)?;
+    let mut ready = BinaryHeap::new();
+    ready.try_reserve(count).map_err(io::Error::other)?;
+    let mut storage_ready = BinaryHeap::new();
+    storage_ready
+        .try_reserve(storage_capacity)
+        .map_err(io::Error::other)?;
+    let mut pids = HashMap::new();
+    pids.try_reserve(process_capacity)
+        .map_err(io::Error::other)?;
+    let mut sources = HashMap::new();
+    sources
+        .try_reserve(source_capacity)
+        .map_err(io::Error::other)?;
     let started_now = Instant::now();
     let started_elapsed_ns = started_now
         .saturating_duration_since(options.started)
@@ -966,19 +1006,11 @@ pub fn run_with_recovery(
         .saturating_sub(started_elapsed_ns)
         .min(u64::MAX - 1);
     let mut mgr = Manager {
-        dependencies: graph
-            .requires
-            .iter()
-            .map(|requires| DependencyCounts {
-                state: DependencyState::Unavailable,
-                blocking: 0,
-                unavailable: requires.len() as u16,
-            })
-            .collect(),
+        dependencies,
         graph,
         masked_units,
-        states: (0..count).map(|_| Service::default()).collect(),
-        activation_seen: vec![false; count],
+        states,
+        activation_seen,
         activation_selected: Vec::new(),
         loss_stack: Vec::new(),
         target,
@@ -999,8 +1031,8 @@ pub fn run_with_recovery(
         effective_jobs: jobs,
         minimum_jobs: jobs,
         pressure,
-        ready: BinaryHeap::with_capacity(count),
-        storage_ready: BinaryHeap::with_capacity(storage_capacity),
+        ready,
+        storage_ready,
         starting: 0,
         storage_jobs,
         starting_storage: 0,
@@ -1014,7 +1046,7 @@ pub fn run_with_recovery(
         cgroup_root,
         deadlines: DeadlineQueue::new(count)?,
         reload_deadlines: DeadlineQueue::new(count)?,
-        pids: HashMap::with_capacity(process_capacity),
+        pids,
         mounts: BTreeMap::new(),
         pending_unmounts: BTreeSet::new(),
         unmounts_running: 0,
@@ -1026,7 +1058,7 @@ pub fn run_with_recovery(
         listener,
         _control_path: path,
         _lock: lock,
-        sources: HashMap::with_capacity(source_capacity),
+        sources,
         clients: BTreeSet::new(),
         log_waiters: BTreeSet::new(),
         notified_log_seq: 0,
@@ -3166,7 +3198,7 @@ impl Manager {
     }
 
     fn event_loop(&mut self) -> io::Result<()> {
-        let mut events = Vec::with_capacity(64);
+        let mut events = try_vec_with_capacity(64)?;
         let mut timeouts_ready = false;
         let immediate = rustix::time::Timespec {
             tv_sec: 0,
@@ -3409,6 +3441,12 @@ mod tests {
     use std::process::Command;
 
     #[test]
+    fn manager_capacity_helpers_report_impossible_reservations() {
+        assert!(try_vec_with_capacity::<u8>(usize::MAX).is_err());
+        assert_eq!(try_filled_vec(8, false).unwrap(), vec![false; 8]);
+    }
+
+    #[test]
     #[cfg(target_arch = "x86_64")]
     fn event_sources_keep_compact_log_severity() {
         assert_eq!(std::mem::size_of::<LogReader>(), 48);
@@ -3571,8 +3609,9 @@ mod tests {
         .map(str::to_owned)
         .collect();
 
-        let index = mask_index(&graph, &masked);
+        let index = mask_index(&graph, &masked).unwrap();
         assert_eq!(index.len(), 3);
+        assert!(index.capacity() >= graph.units.len().div_ceil(u64::BITS as usize));
         for name in [
             "unit-000.service",
             "unit-063.service",

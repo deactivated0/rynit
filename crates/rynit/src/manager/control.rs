@@ -406,6 +406,7 @@ impl Manager {
             .map(|_| super::Service::default())
             .collect();
         let next_unit_count = next.units.len();
+        let masked_units = super::mask_index(&next, &self.boot_config.masked)?;
         self.deadlines.prepare_capacity(next_unit_count)?;
         self.reload_deadlines.prepare_capacity(next_unit_count)?;
         self.deadlines.reset_prepared(next_unit_count);
@@ -471,7 +472,7 @@ impl Manager {
             self.boot_priorities = None;
         }
         self.graph = next;
-        self.masked_units = super::mask_index(&self.graph, &self.boot_config.masked);
+        self.masked_units = masked_units;
         self.states = states;
         self.activation_seen.resize(self.states.len(), false);
         self.activation_seen.fill(false);
