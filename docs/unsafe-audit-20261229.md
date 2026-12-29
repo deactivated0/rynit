@@ -134,3 +134,23 @@ passed 5/5. Strict workspace Clippy also passed with all targets and features
 enabled and warnings denied. Formatting passed. These checks cover the
 changed behavior but do not close the broader semantic unsafe call-chain
 audit.
+
+## Safe mount-namespace working-directory change (2026-12-29)
+
+The mount-namespace child now changes its working directory through Rustix
+`process::chdir` using the `CStr` prepared before fork. This replaces one raw
+`libc::chdir` call and reduces the source inventory from 158 to 157 unsafe
+blocks. The call remains in the service child after namespace setup; this does
+not change which process receives the working-directory change or claim a
+performance improvement.
+
+Formatting, the serial all-target workspace suite (430 tests), and strict
+all-target/all-feature Clippy passed. A fresh Artix TCG package build passed
+all 375 package tests, shell completion checks, and CLI profile checks. The
+installed package passed the Artix namespace scenario for private mounts,
+`PrivateTmp=`, `ReadOnlyPaths=`, `WorkingDirectory=`, invalid launch paths, and
+mount propagation in both directions. The guest shut down without forcing,
+with the root read-only and no managed mounts; QEMU exited 0 and the linked
+image passed `qemu-img check`. The report contains the raw artifact locations
+and SHA-256 values. TCG timing and the scenario's 30 latency pairs are
+functional diagnostics only. No GPU or game test was run.

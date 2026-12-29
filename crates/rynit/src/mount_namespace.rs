@@ -8,6 +8,7 @@ use rustix::mount::{
     self, FsMountFlags, FsOpenFlags, MountAttrFlags, MountPropagationFlags, MoveMountFlags,
     OpenTreeFlags,
 };
+use rustix::process;
 use std::ffi::{CStr, CString};
 use std::io;
 use std::os::unix::ffi::OsStrExt;
@@ -88,12 +89,7 @@ impl Setup {
     }
 
     pub(crate) fn enter_working_dir(&self) -> io::Result<()> {
-        // SAFETY: this immutable C string was built before fork and is valid
-        // through the call. Only the child's working directory is changed.
-        if unsafe { libc::chdir(self.working_dir.as_ptr()) } < 0 {
-            return Err(io::Error::last_os_error());
-        }
-        Ok(())
+        process::chdir(self.working_dir.as_c_str()).map_err(Into::into)
     }
 }
 
