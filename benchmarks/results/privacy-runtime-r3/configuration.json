@@ -1,0 +1,37 @@
+{
+  "source_commit": "3c8d49fcb121f24da5d30e772b9e1aeb891dab0c",
+  "toolchain": {
+    "rustc": "1.101.0 (4fe83d837 2026-12-22)",
+    "cargo": "1.101.0 (6b5fa4792 2026-12-16)",
+    "zig": "0.17.1",
+    "qemu": "11.1.3"
+  },
+  "guest": {
+    "distribution": "Artix Linux x86_64",
+    "acceleration": "TCG",
+    "vcpus": 4,
+    "memory_mib": 4096,
+    "network_backend": "removed",
+    "network_device": "removed",
+    "base_image": "artix-rynctl-redact-r2.qcow2",
+    "base_image_sha256": "7e26294a8059e343dfbf34b1648f5c7f6d2ebca1dc0377e0d116b7c03ee7d35a",
+    "backing_image": "artix-execreload-fix-validation-20261228.qcow2",
+    "backing_image_sha256": "810a6ae0f03586b90de3806bb1df62ac18cb4ac14344d75bd634d4342cd0a217"
+  },
+  "test": {
+    "runner": "benchmarks/privacy_output.py",
+    "runner_sha256": "d782889b5383337ae3956c82085c7884a143cb0c5c0274c5f7c8483b7f3240d5",
+    "guest_script": "vm/guest-privacy-output.sh",
+    "guest_script_sha256": "cbe7740c0cf01479c010ee1195d1a4c2b60cd35134a9c38f98771a21936567af"
+  },
+  "binary_sha256": {
+    "rynit": "8f793864e6e2c085250cba4e0b27663cfbf9466e27f62e83234737473fbfdfaf",
+    "rynctl": "9e2f7f4175f0094845523b6a4038a737784a62d5987f171ef89a658c8cfbe9ab",
+    "rynlog": "b2f0b986476a435296e6bb446587ab99b5ea3d684168a234d1acb453baa5e15a",
+    "rynlogd": "1a1c5d0adce53358a2985f8599506a2fae3c6aa5a6676631460200ef79e0a04e",
+    "rynalyze": "14c6f997f1b68857c7d701bd1e10b974af5627fc1269a87b432fc52683dad3f5",
+    "systemctl": "5a86cc6c8ff50ed76b46cdac16ef0173779f5f20c6aa287e16507288f9aeca1c",
+    "rynit-gaming": "b464d28a20c0c0ae56372a09638236bddd4e86d2c69891eaa67b09ef59459bc2",
+    "rynit-migrate": "43f2b2cfe94837accf62428bcbb87c24e51f4deba9ee38a1a163650b4077a149"
+  }
+}

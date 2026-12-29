@@ -1,0 +1,46 @@
+{
+  "source_commit": "3c8d49fcb121f24da5d30e772b9e1aeb891dab0c",
+  "classification": "functional TCG privacy validation; not a performance sample",
+  "passed": true,
+  "target": "privacy-output.target",
+  "checks": {
+    "tracepoint_positive_control": true,
+    "ipv4_socket_calls_after_reset": 0,
+    "ipv6_socket_calls_after_reset": 0,
+    "inline_environment_redacted": true,
+    "capture_output_disabled_without_pid1_pipes": true,
+    "default_capture_created_two_pid1_pipes": true,
+    "captured_output_archived": true,
+    "discarded_output_not_archived": true,
+    "selected_helpers_completed": true,
+    "reexec_preserved_service_pids_and_stream": true,
+    "readable_nonwritable_state_parent_accepted": true,
+    "archive_directory_owner_only": true,
+    "orderly_shutdown": true
+  },
+  "tcg_diagnostics_ms": {
+    "manager_init": 1018,
+    "target_ready": 1023
+  },
+  "shutdown": {
+    "forced": false,
+    "root_read_only": true,
+    "managed_mounts_remaining": 0,
+    "qemu_status": 0,
+    "qcow2_check": "passed"
+  },
+  "guest": {
+    "distribution": "Artix Linux x86_64",
+    "qemu": "11.1.3",
+    "acceleration": "TCG",
+    "vcpus": 4,
+    "memory_mib": 4096,
+    "network_device": "none"
+  },
+  "artifacts": {
+    "location": "Games2: vm/state/privacy-output-zpeu2hu6/",
+    "setup_serial_sha256": "cae41e181aa117d7526ae0b1851f0176dd5dc95a51ef28995779c1e1d0d56d2f",
+    "test_serial_sha256": "d3548905181ffe8b396e9e8277b0e0363dbdd743c39c2ed475e91e4ac336891b",
+    "test_json_sha256": "6899795596779894d9b168084f734bcf974c9b9f34c16b6d576bdb9884416364"
+  }
+}
