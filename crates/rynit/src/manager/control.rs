@@ -4,8 +4,9 @@ use super::{
     SocketPath, Source,
 };
 use crate::{config, ipc, logs::Filter, scheduler};
-use rustix::event::epoll::EventFlags as E;
+use rustix::event::epoll::{self, EventData, EventFlags as E};
 use rustix::fd::{AsRawFd, OwnedFd};
+use rustix::io::Errno;
 use rustix::net::{self, SocketAddrUnix, SocketFlags};
 use std::collections::BTreeSet;
 use std::fmt::Write;
@@ -16,6 +17,64 @@ use std::time::{Duration, Instant};
 
 const DEPENDENCY_OUTPUT_LIMIT: usize = 55 * 1024;
 const DEPENDENCY_LIMIT_MARKER: &str = "… listing limited\n";
+const LISTENER_RETRY_NS: u64 = 250_000_000;
+
+pub(super) struct ListenerBackoff {
+    retry_ns: u64,
+}
+
+impl Default for ListenerBackoff {
+    fn default() -> Self {
+        Self { retry_ns: u64::MAX }
+    }
+}
+
+impl ListenerBackoff {
+    fn pause(&mut self, epoll: &OwnedFd, listener: &OwnedFd, now_ns: u64) -> io::Result<()> {
+        let retry_ns = if self.retry_ns == u64::MAX {
+            now_ns.saturating_add(LISTENER_RETRY_NS).min(u64::MAX - 1)
+        } else {
+            self.retry_ns
+        };
+        epoll::modify(
+            epoll,
+            listener,
+            EventData::new_u64(super::LISTENER),
+            E::empty(),
+        )?;
+        self.retry_ns = retry_ns;
+        Ok(())
+    }
+
+    pub(super) fn resume_if_due(
+        &mut self,
+        epoll: &OwnedFd,
+        listener: &OwnedFd,
+        now_ns: u64,
+    ) -> io::Result<bool> {
+        if self.retry_ns == u64::MAX || now_ns < self.retry_ns {
+            return Ok(false);
+        }
+        epoll::modify(epoll, listener, EventData::new_u64(super::LISTENER), E::IN)?;
+        self.retry_ns = u64::MAX;
+        Ok(true)
+    }
+
+    pub(super) fn deadline(&self) -> Option<u64> {
+        (self.retry_ns != u64::MAX).then_some(self.retry_ns)
+    }
+
+    fn paused(&self) -> bool {
+        self.retry_ns != u64::MAX
+    }
+}
+
+fn accept_needs_backoff(error: Errno) -> bool {
+    matches!(
+        error,
+        Errno::MFILE | Errno::NFILE | Errno::NOMEM | Errno::NOBUFS
+    )
+}
 
 pub(super) fn bind(user: bool, uid: u32) -> io::Result<(OwnedFd, File, SocketPath)> {
     let dir = ipc::runtime_dir(user)?;
@@ -85,13 +144,34 @@ impl Manager {
         )
     }
 
-    pub(super) fn accept_clients(&mut self) {
+    pub(super) fn accept_clients(&mut self) -> io::Result<()> {
+        if self.listener_backoff.paused() {
+            // A failed daemon-reexec can restore the old manager while the
+            // candidate's epoll modification remains visible on the shared
+            // epoll instance. Reassert the old pause before returning.
+            self.listener_backoff.pause(
+                &self.epoll,
+                &self.listener,
+                self.monotonic_ns_at(Instant::now()),
+            )?;
+            return Ok(());
+        }
         for _ in 0..8 {
             let fd = match net::accept_with(
                 &self.listener,
                 SocketFlags::NONBLOCK | SocketFlags::CLOEXEC,
             ) {
                 Ok(fd) => fd,
+                Err(Errno::AGAIN) => break,
+                Err(Errno::INTR | Errno::CONNABORTED) => continue,
+                Err(error) if accept_needs_backoff(error) => {
+                    self.listener_backoff.pause(
+                        &self.epoll,
+                        &self.listener,
+                        self.monotonic_ns_at(Instant::now()),
+                    )?;
+                    break;
+                }
                 Err(_) => break,
             };
             if !net::sockopt::socket_peercred(&fd).is_ok_and(|peer| peer.uid.as_raw() == self.uid) {
@@ -118,6 +198,7 @@ impl Manager {
                 self.clients.insert((deadline_monotonic_ns, token));
             }
         }
+        Ok(())
     }
 
     // Only queries that always reply immediately can bypass client
@@ -1502,4 +1583,67 @@ fn parse_logs(arg: &str) -> io::Result<(&str, u64, u128)> {
         return Err(invalid());
     }
     Ok((name, after, since))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{LISTENER_RETRY_NS, ListenerBackoff, accept_needs_backoff};
+    use rustix::buffer::spare_capacity;
+    use rustix::event::epoll::{self, EventData, EventFlags};
+    use rustix::io::Errno;
+    use rustix::pipe::pipe;
+    use rustix::time::Timespec;
+
+    #[test]
+    fn accept_resource_exhaustion_uses_backoff() {
+        for error in [Errno::MFILE, Errno::NFILE, Errno::NOMEM, Errno::NOBUFS] {
+            assert!(accept_needs_backoff(error), "{error}");
+        }
+        for error in [Errno::AGAIN, Errno::INTR, Errno::CONNABORTED] {
+            assert!(!accept_needs_backoff(error), "{error}");
+        }
+    }
+
+    #[test]
+    fn listener_backoff_suppresses_readiness_until_retry_deadline() {
+        const TOKEN: u64 = super::super::LISTENER;
+        let (reader, writer) = pipe().unwrap();
+        let epoll = epoll::create(epoll::CreateFlags::CLOEXEC).unwrap();
+        epoll::add(&epoll, &reader, EventData::new_u64(TOKEN), EventFlags::IN).unwrap();
+        let mut backoff = ListenerBackoff::default();
+        let now_ns = 10;
+        let retry_ns = now_ns + LISTENER_RETRY_NS;
+        backoff.pause(&epoll, &reader, now_ns).unwrap();
+        assert_eq!(backoff.deadline(), Some(retry_ns));
+        epoll::modify(&epoll, &reader, EventData::new_u64(TOKEN), EventFlags::IN).unwrap();
+        backoff.pause(&epoll, &reader, now_ns + 1).unwrap();
+        assert_eq!(backoff.deadline(), Some(retry_ns));
+
+        rustix::io::write(&writer, b"ready").unwrap();
+        let immediate = Timespec {
+            tv_sec: 0,
+            tv_nsec: 0,
+        };
+        let mut events: Vec<epoll::Event> = Vec::with_capacity(1);
+        assert_eq!(
+            epoll::wait(&epoll, spare_capacity(&mut events), Some(&immediate)).unwrap(),
+            0
+        );
+        assert!(
+            !backoff
+                .resume_if_due(&epoll, &reader, retry_ns - 1)
+                .unwrap()
+        );
+        assert_eq!(
+            epoll::wait(&epoll, spare_capacity(&mut events), Some(&immediate)).unwrap(),
+            0
+        );
+        assert!(backoff.resume_if_due(&epoll, &reader, retry_ns).unwrap());
+        assert_eq!(backoff.deadline(), None);
+        assert_eq!(
+            epoll::wait(&epoll, spare_capacity(&mut events), Some(&immediate)).unwrap(),
+            1
+        );
+        assert_eq!(events[0].data.u64(), TOKEN);
+    }
 }

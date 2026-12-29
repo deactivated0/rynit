@@ -2,6 +2,7 @@ use rustix::net::{self, RecvFlags, SendFlags, SocketAddrUnix, SocketFlags};
 use std::fs;
 use std::io;
 use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -37,6 +38,15 @@ impl Session {
         env: &[(&str, &str)],
         setup: impl FnOnce(&Path) -> io::Result<()>,
     ) -> io::Result<Self> {
+        Self::with_setup_and_nofile_limit(args, env, None, setup)
+    }
+
+    fn with_setup_and_nofile_limit(
+        args: &[&str],
+        env: &[(&str, &str)],
+        nofile_limit: Option<u64>,
+        setup: impl FnOnce(&Path) -> io::Result<()>,
+    ) -> io::Result<Self> {
         static NEXT_SESSION: AtomicU64 = AtomicU64::new(0);
         let id = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -60,6 +70,22 @@ impl Session {
         );
         setup(&root)?;
         let mut command = Command::new(env!("CARGO_BIN_EXE_rynit"));
+        if let Some(limit) = nofile_limit {
+            // SAFETY: the pre-exec closure only sets a fixed resource limit
+            // with a stack value before the new manager starts.
+            unsafe {
+                command.pre_exec(move || {
+                    let limit = libc::rlimit {
+                        rlim_cur: limit,
+                        rlim_max: limit,
+                    };
+                    if libc::setrlimit(libc::RLIMIT_NOFILE, &limit) != 0 {
+                        return Err(io::Error::last_os_error());
+                    }
+                    Ok(())
+                });
+            }
+        }
         if let Ok(mode) = std::env::var("RYNIT_TEST_LAUNCH") {
             command.args(["--launch", &mode]);
         }
@@ -125,6 +151,22 @@ fn restart_count(session: &Session, unit: &str) -> u32 {
         .lines()
         .find_map(|line| line.strip_prefix("NRestarts=")?.parse().ok())
         .expect("show output contains NRestarts")
+}
+
+fn process_fd_count(pid: u32) -> usize {
+    fs::read_dir(format!("/proc/{pid}/fd")).unwrap().count()
+}
+
+fn process_cpu_ticks(pid: u32) -> u64 {
+    let stat = fs::read_to_string(format!("/proc/{pid}/stat")).unwrap();
+    let fields = stat.rsplit_once(')').unwrap().1;
+    let mut fields = fields.split_whitespace();
+    for _ in 0..11 {
+        fields.next().unwrap();
+    }
+    let user: u64 = fields.next().unwrap().parse().unwrap();
+    let system: u64 = fields.next().unwrap().parse().unwrap();
+    user + system
 }
 
 #[test]
@@ -1843,6 +1885,76 @@ fn malformed_and_oversized_requests_leave_service_manager_responsive() {
             .status
             .success()
     );
+}
+
+#[test]
+fn control_listener_backs_off_instead_of_spinning_on_fd_exhaustion() {
+    const FD_LIMIT: u64 = 32;
+    const LONG_SERVICES: usize = 6;
+    let session = Session::with_setup_and_nofile_limit(&[], &[], Some(FD_LIMIT), |root| {
+        for index in 0..LONG_SERVICES {
+            let name = format!("fd-pressure-{index}.service");
+            write(
+                root,
+                &name,
+                "[Service]\nType=simple\nExecStart=/usr/bin/sleep 30\n",
+            );
+        }
+        Ok(())
+    })
+    .unwrap();
+    for index in 0..LONG_SERVICES {
+        let name = format!("fd-pressure-{index}.service");
+        let started = session.ctl(&["start", "--no-block", &name]);
+        assert!(started.status.success(), "{name}: {started:?}");
+        let active = session.ctl(&["is-active", &name]);
+        assert!(active.status.success(), "{name}: {active:?}");
+    }
+
+    let pid = session.child.id();
+    let address = SocketAddrUnix::new(session.root.join("rynit/control")).unwrap();
+    let mut clients = Vec::new();
+    let accept_deadline = Instant::now() + Duration::from_secs(3);
+    while process_fd_count(pid) < FD_LIMIT as usize && clients.len() < 31 {
+        assert!(
+            Instant::now() < accept_deadline,
+            "could not fill manager fd table"
+        );
+        let previous = process_fd_count(pid);
+        let fd = rynit::ipc::socket(SocketFlags::empty()).unwrap();
+        net::connect(&fd, &address).unwrap();
+        clients.push(fd);
+        let accepted_deadline = Instant::now() + Duration::from_millis(100);
+        while process_fd_count(pid) <= previous && Instant::now() < accepted_deadline {
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    }
+    assert!(
+        process_fd_count(pid) >= FD_LIMIT as usize,
+        "manager fd table did not reach its test limit"
+    );
+
+    // Keep one more connection queued so the listener reports EMFILE while
+    // all accepted client sockets remain open.
+    let queued = rynit::ipc::socket(SocketFlags::empty()).unwrap();
+    net::connect(&queued, &address).unwrap();
+    clients.push(queued);
+    std::thread::sleep(Duration::from_millis(50));
+
+    let ticks_per_second = unsafe { libc::sysconf(libc::_SC_CLK_TCK) };
+    assert!(ticks_per_second > 0);
+    let before = process_cpu_ticks(pid);
+    std::thread::sleep(Duration::from_millis(600));
+    let consumed = process_cpu_ticks(pid).saturating_sub(before);
+    let busy_spin_limit = ticks_per_second as u64 / 3 + 1;
+    assert!(
+        consumed <= busy_spin_limit,
+        "control accept loop consumed {consumed} CPU ticks during fd exhaustion"
+    );
+
+    drop(clients);
+    let responsive = session.ctl(&["is-active", "default.target"]);
+    assert!(responsive.status.success(), "{responsive:?}");
 }
 
 #[test]

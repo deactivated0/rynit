@@ -707,6 +707,7 @@ struct Manager {
     // Absolute monotonic deadline currently installed in timerfd; MAX means disarmed.
     armed_monotonic_ns: u64,
     listener: OwnedFd,
+    listener_backoff: control::ListenerBackoff,
     _lock: File,
     _control_path: SocketPath,
     sources: HashMap<u64, Source>,
@@ -975,6 +976,16 @@ pub fn run_with_recovery(
             Vec::new(),
         )
     };
+    // A re-executed manager may inherit a listener that was temporarily
+    // disarmed after descriptor exhaustion. Start the new event loop with
+    // control admission armed; it will back off again if the table is still
+    // full.
+    epoll::modify(
+        &epoll,
+        &listener,
+        epoll::EventData::new_u64(LISTENER),
+        E::IN,
+    )?;
     let count = graph.units.len();
     // Size hot runtime indexes from their possible producers so the initial
     // service burst does not repeatedly allocate and rehash. Storage queue
@@ -1075,6 +1086,7 @@ pub fn run_with_recovery(
         timer,
         armed_monotonic_ns: u64::MAX,
         listener,
+        listener_backoff: control::ListenerBackoff::default(),
         _control_path: path,
         _lock: lock,
         sources,
@@ -3224,6 +3236,10 @@ impl Manager {
             tv_nsec: 0,
         };
         loop {
+            let now_ns = self.monotonic_ns_at(Instant::now());
+            let _ = self
+                .listener_backoff
+                .resume_if_due(&self.epoll, &self.listener, now_ns)?;
             #[cfg(debug_assertions)]
             if let Err(error) = self.audit_descriptor_manifest() {
                 return Err(io::Error::other(format!(
@@ -3249,6 +3265,7 @@ impl Manager {
                 self.reload_deadlines.peek().map(|(at_ns, _)| at_ns),
                 self.clients.first().map(|&(at, _)| at),
                 self.shutdown.map(|(_, at_ns)| at_ns),
+                self.listener_backoff.deadline(),
             ]
             .into_iter()
             .flatten()
@@ -3281,7 +3298,7 @@ impl Manager {
                         self.armed_monotonic_ns = u64::MAX;
                         timeouts_ready = true;
                     }
-                    LISTENER => self.accept_clients(),
+                    LISTENER => self.accept_clients()?,
                     _ => {
                         let started = self.started;
                         let started_monotonic_ns = self.started_monotonic_ns;
