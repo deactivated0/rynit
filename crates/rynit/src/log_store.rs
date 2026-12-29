@@ -179,6 +179,7 @@ fn segments(dir: &Path) -> io::Result<Vec<Segment>> {
                 path.display()
             )));
         }
+        segments.try_reserve(1).map_err(io::Error::other)?;
         segments.push(Segment {
             id,
             active,
@@ -192,6 +193,14 @@ fn segments(dir: &Path) -> io::Result<Vec<Segment>> {
         return Err(io::Error::other("duplicate archive segment number"));
     }
     Ok(segments)
+}
+
+fn total_bytes(files: &[Segment]) -> io::Result<u64> {
+    files.iter().try_fold(0u64, |total, file| {
+        total
+            .checked_add(file.bytes)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "log archive size overflow"))
+    })
 }
 
 fn rooted(dir: &Path) -> io::Result<bool> {
@@ -305,8 +314,12 @@ pub fn snapshot(dir: &Path) -> io::Result<Vec<Reader>> {
         return Ok(Vec::new());
     }
     let _lock = lock(dir, "archive.lock", FlockOperation::LockShared)?;
+    let files = segments(dir)?;
     let mut readers = Vec::new();
-    for segment in segments(dir)? {
+    readers
+        .try_reserve_exact(files.len())
+        .map_err(io::Error::other)?;
+    for segment in files {
         match Reader::open(&segment) {
             Ok(reader) => readers.push(reader),
             Err(err) => eprintln!("rynlog: skipping {}: {err}", segment.path.display()),
@@ -320,7 +333,7 @@ pub fn disk_usage(dir: &Path) -> io::Result<u64> {
         return Ok(0);
     }
     let _lock = lock(dir, "archive.lock", FlockOperation::LockShared)?;
-    Ok(segments(dir)?.iter().map(|file| file.bytes).sum())
+    total_bytes(&segments(dir)?)
 }
 
 pub fn vacuum(dir: &Path, limit: u64) -> io::Result<(u64, u64)> {
@@ -343,7 +356,7 @@ pub fn vacuum_age(dir: &Path, max_age: Duration) -> io::Result<(u64, u64)> {
     }
     let _lock = lock(dir, "archive.lock", FlockOperation::LockExclusive)?;
     let files = segments(dir)?;
-    let before: u64 = files.iter().map(|file| file.bytes).sum();
+    let before = total_bytes(&files)?;
     let now = SystemTime::now();
     let mut remaining = before;
     for file in files.iter().filter(|file| !file.active) {
@@ -382,7 +395,7 @@ pub fn next_expiration(dir: &Path, max_age: Duration) -> io::Result<Option<Syste
 fn prune(dir: &Path, limit: u64) -> io::Result<(u64, u64)> {
     let files = segments(dir)?;
     let mut count = files.len();
-    let mut total: u64 = files.iter().map(|file| file.bytes).sum();
+    let mut total = total_bytes(&files)?;
     let before = total;
     for file in files.iter().filter(|file| !file.active) {
         if total <= limit && count <= MAX_FILES {
@@ -737,6 +750,25 @@ mod tests {
             .err()
             .expect("writer must refuse a readable archive directory");
         assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
+    }
+
+    #[test]
+    fn aggregate_log_archive_size_rejects_u64_overflow() {
+        let segment = |bytes| Segment {
+            id: 1,
+            active: false,
+            path: PathBuf::new(),
+            bytes,
+            modified: SystemTime::UNIX_EPOCH,
+        };
+
+        assert_eq!(total_bytes(&[segment(10), segment(20)]).unwrap(), 30);
+        assert_eq!(
+            total_bytes(&[segment(u64::MAX), segment(1)])
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::InvalidData
+        );
     }
 
     #[test]

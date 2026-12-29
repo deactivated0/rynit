@@ -256,3 +256,19 @@ allocation and syscall-adjacent CPU cleanup change; no shutdown-latency gain
 has been measured. The exact change has not yet been validated in an Artix VM
 because Games2 has 1.8 GiB free against the deploy runner's 4.5 GiB reserve.
 No GPU or gaming benchmark was run.
+
+## Persistent archive accounting and allocation handling
+
+Persistent archive size accounting now uses checked addition. `disk_usage`,
+retention vacuum, and size pruning return `InvalidData` if segment lengths
+cannot be represented as a `u64`; they do not wrap or panic while computing
+the total. Segment discovery uses fallible vector growth under its existing
+512-entry directory cap, and log snapshots reserve their reader index from
+the validated segment count before opening any readers.
+
+A regression checks ordinary totals and the `u64::MAX + 1` overflow case.
+The full locked serial workspace suite passed 416 tests (Rynit 365,
+compatibility 5, gaming policy 24, migration 22), including all 57 manager
+integration tests. Strict Clippy, formatting, and the optimized PID 1 build
+passed. This is accounting and allocation-failure hardening; no log-throughput
+or memory improvement has been measured. No Artix VM or GPU test ran.
