@@ -102,13 +102,16 @@ performed for this checkpoint.
 
 ## Artix TCG manager regression follow-up (2026-12-29)
 
-The current-source Artix package check was attempted twice under QEMU TCG.
-Both builds completed, but manager tests exposed two slow-emulation issues:
-the dependency-list command exceeded its former 10-second client deadline,
-and the stable-restart test checked a fixed delay before the emulated service
-had recovered. The IPC timeout for dependency listings is now 60 seconds, and
-the restart test waits for active state plus two restarts with an eight-second
-upper bound. Both exact tests passed individually inside the Artix guest under
-TCG, and the VM harness suite passed 145 tests. The complete package check has
-not yet been repeated after these changes. TCG is used here for functionality,
-not performance evidence. No GPU or game test was run.
+Two earlier Artix package-check attempts under QEMU TCG exposed slow-emulation
+fragility: the dependency-list command exceeded its former 10-second client
+deadline, and the stable-restart test checked a fixed delay before the service
+had recovered. The dependency-list timeout is now 60 seconds, and the restart
+test waits for active state plus two restarts with an eight-second upper bound.
+The VM harness suite passed 145 tests. A subsequent Artix `makepkg check()`
+passed all 375 package tests, including all 60 manager tests, shell-completion
+checks, and CLI profile checks. Package creation and installation passed too.
+The enclosing deployment then reached its 1,800-second TCG limit while
+compiling auxiliary guest fixtures and did not emit `RYNIT_DEPLOY_COMPLETE`.
+That leaves the deployment incomplete, while the package test suite itself
+passed. TCG is used for functionality, not performance evidence. No GPU or
+game test was run.

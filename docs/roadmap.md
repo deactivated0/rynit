@@ -772,16 +772,19 @@ shell completions, and profile-output checks passed. Five repeated 32-thread
 manager suites and 16-/32-process targeted runs did not reproduce one earlier
 invalid IPC reply after a timed `ExecReload`; its cause remains unresolved.
 
-Two complete Artix package-check attempts under QEMU TCG exposed timing
+Two earlier Artix package-check attempts under QEMU TCG exposed timing
 fragility in two manager tests: one dependency-list client hit its 10-second
 IPC deadline, and the stable-restart test checked a fixed instant while
 emulation was slow. The dependency-list deadline is now 60 seconds, and the
 restart regression waits up to eight seconds for the service to become active
-after two restarts. Both exact tests then passed individually inside the Artix
-guest under TCG. The VM harness suite passed 145 tests. The full Artix package
-check has not yet been rerun after these fixes, so it is not recorded as
-passing. TCG timings are not performance measurements. No GPU or gaming
-performance test was run.
+after two restarts. The VM harness suite passed 145 tests. A subsequent full
+Artix `makepkg check()` passed all 375 package tests, including all 60 manager
+tests, plus the shell-completion and CLI profile checks. Package creation and
+installation also passed. The enclosing deployment command then reached its
+1,800-second TCG limit while compiling auxiliary guest fixture executables, so
+it did not emit `RYNIT_DEPLOY_COMPLETE`; this is an incomplete deployment, not
+a failing Rynit test suite. TCG timings are not performance measurements. No
+GPU or gaming performance test was run.
 
 ## Shared supplementary-group policy (2026-12-26)
 
