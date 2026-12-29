@@ -140,6 +140,24 @@ mod tests {
     }
 
     #[test]
+    fn options_after_the_command_preserve_systemctl_argument_order() {
+        assert_eq!(
+            translate(["enable".into(), "--now".into(), "nginx".into()]).unwrap(),
+            ["--now", "enable", "--", "nginx"]
+        );
+        assert_eq!(
+            translate([
+                "status".into(),
+                "nginx".into(),
+                "--user".into(),
+                "--json".into()
+            ])
+            .unwrap(),
+            ["--user", "--json", "status", "--", "nginx"]
+        );
+    }
+
+    #[test]
     fn compatibility_preserves_all_36_supported_commands() {
         let expected = [
             "status",
