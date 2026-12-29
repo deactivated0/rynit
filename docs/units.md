@@ -42,6 +42,16 @@ Files are the source of truth even when the optional
 own version and can be discarded and rebuilt without changing unit-file
 version 1.
 
+One manager graph accepts at most 4,096 unit definitions. Each `Requires=`,
+`Wants=`, `After=`, and `Before=` list accepts at most 128 whitespace-separated
+unit-name entries across all assignments to that key; repeated names count
+against the limit. Repeated assignments append entries. An empty assignment
+adds no entries and does not clear earlier values. `Requires=` and `Wants=`
+activate named units; `Requires=` also waits for dependency readiness and
+propagates a later dependency loss, while a failed `Wants=` dependency does
+not block the dependent. `After=` and `Before=` only order units that are
+already part of the activation graph and do not activate them.
+
 ## Loading and service semantics
 
 System units load from `/usr/lib/rynit/system/`, `/etc/rynit/migrated/`,
