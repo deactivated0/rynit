@@ -17,6 +17,12 @@ it must be 0 for the system manager or the manager owner's UID for a user
 manager. The client checks the server UID against the same expected UID.
 Clients must not trust a socket path alone as authentication.
 
+The manager tracks at most 32 live request slots, including requests waiting
+for a service job and `logs-wait` connections. A newly accepted client that
+arrives at capacity receives code 1 with `manager IPC is busy\n`. At most eight
+of the 32 slots can be waiting for a new log record; an additional long-poll
+request receives code 1 with `too many log followers\n`.
+
 ## Packet framing
 
 Open a connection for one request and send exactly one UTF-8 packet:
