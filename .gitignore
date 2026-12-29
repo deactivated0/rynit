@@ -73,4 +73,7 @@ __pycache__/
 !/fuzz/corpus/unit/mount-graph
 !/fuzz/corpus/unit/activation-graph
 !/fuzz/corpus/unit/forking-graph
+/fuzz/corpus/reexec_lifecycle/*
+/fuzz/corpus/reexec_manifest/*
+/fuzz/corpus/reexec_scheduler/*
 /packaging/artix/artifacts/
