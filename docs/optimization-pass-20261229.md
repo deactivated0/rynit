@@ -289,6 +289,23 @@ all-manager runs. The full locked serial workspace all-target suite passed
 Clippy, formatting, and `git diff --check` passed. No VM/KVM benchmark was
 run, and no boot-time improvement is claimed.
 
+## Shared timer calendar definitions
+
+Timer runtime state no longer clones `TimerSpec.calendar` into a private
+`Vec<Calendar>` at construction or restore. It keeps only whether it is
+calendar-based; timer events read the rule slice from the manager's immutable
+graph. Reload rejects changes to active unit definitions, and a new manager
+integration test verifies that changing an active timer's calendar fails
+reload until the timer is stopped. This removes one heap allocation and a
+calendar-rule copy each time a nonempty calendar timer starts or is restored.
+
+All 13 activation unit tests and the full locked serial workspace all-target
+suite passed (420 tests, including 58 manager integration tests). Strict
+all-target Clippy and formatting passed, and the optimized `rynit` workspace
+build completed. Zig/lld still emits its existing warning that linker
+optimization setting `1` is deprecated and ignored. No VM or KVM boot timing
+was measured, so no end-to-end speedup is claimed.
+
 ## Allocation-free canonical re-exec sorting
 
 The re-exec snapshot builder now uses Rust's in-place unstable slice sorts for

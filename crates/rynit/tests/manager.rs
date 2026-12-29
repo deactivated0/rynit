@@ -2642,6 +2642,45 @@ fn timers_fire_repeat_and_cancel_without_eager_service_activation() {
 }
 
 #[test]
+fn daemon_reload_rejects_changed_active_calendar_timer_rules() {
+    let session = Session::new().unwrap();
+    write(
+        &session.root,
+        "calendar.service",
+        "[Service]\nType=oneshot\nExecStart=/usr/bin/true\n",
+    );
+    write(
+        &session.root,
+        "calendar.timer",
+        "[Timer]\nOnCalendar=hourly\n",
+    );
+    assert!(session.ctl(&["daemon-reload"]).status.success());
+    assert!(session.ctl(&["start", "calendar.timer"]).status.success());
+
+    write(
+        &session.root,
+        "calendar.timer",
+        "[Timer]\nOnCalendar=daily\n",
+    );
+    let changed = session.ctl(&["daemon-reload"]);
+    assert!(!changed.status.success(), "{changed:?}");
+    assert!(
+        String::from_utf8_lossy(&changed.stderr)
+            .contains("stop calendar.timer before changing its definition")
+    );
+    assert!(
+        session
+            .ctl(&["is-active", "calendar.timer"])
+            .status
+            .success()
+    );
+
+    assert!(session.ctl(&["stop", "calendar.timer"]).status.success());
+    let reloaded = session.ctl(&["daemon-reload"]);
+    assert!(reloaded.status.success(), "{reloaded:?}");
+}
+
+#[test]
 fn persistent_calendar_timer_catches_up_once_and_records_its_occurrence() {
     let session = Session::new().unwrap();
     let output = counter_service(&session, "missed.service", "missed-count");

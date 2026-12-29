@@ -241,7 +241,7 @@ pub(super) struct Timer {
     clock: ClockId,
     due: [Option<u64>; 3],
     interval: Option<u64>,
-    calendar: Vec<Calendar>,
+    calendar_based: bool,
     persistent: Option<(PathBuf, u32, Option<u64>)>,
     pending_stamp: Option<u64>,
 }
@@ -333,7 +333,7 @@ impl Timer {
             clock,
             due,
             interval,
-            calendar: spec.calendar.clone(),
+            calendar_based: !spec.calendar.is_empty(),
             persistent,
             pending_stamp,
         };
@@ -410,7 +410,7 @@ impl Timer {
             clock,
             due: record.due_ns.map(|due| (due != u64::MAX).then_some(due)),
             interval: (record.interval_ns != u64::MAX).then_some(record.interval_ns),
-            calendar: spec.calendar.clone(),
+            calendar_based: !spec.calendar.is_empty(),
             persistent,
             pending_stamp: (record.pending_stamp_ns != u64::MAX).then_some(record.pending_stamp_ns),
         })
@@ -425,7 +425,7 @@ impl Timer {
             .map(|ns| ns.max(1))
             .unwrap_or(0);
         let mut flags = TimerfdTimerFlags::ABSTIME;
-        if !self.calendar.is_empty() {
+        if self.calendar_based {
             flags |= TimerfdTimerFlags::CANCEL_ON_SET;
         }
         time::timerfd_settime(
@@ -442,14 +442,19 @@ impl Timer {
         Ok(())
     }
 
-    fn expire(&mut self) -> io::Result<bool> {
+    fn expire(&mut self, calendar: &[Calendar]) -> io::Result<bool> {
+        if self.calendar_based != !calendar.is_empty() {
+            return Err(io::Error::other(
+                "timer calendar definition changed while active",
+            ));
+        }
         let mut counter = [0; 8];
         match rustix::io::read(&self.fd, &mut counter[..]) {
             Ok(8) => {}
             Err(Errno::AGAIN | Errno::INTR) => return Ok(false),
-            Err(Errno::CANCELED) if !self.calendar.is_empty() => {
+            Err(Errno::CANCELED) if self.calendar_based => {
                 let now = clock_ns(self.clock);
-                let latest = previous_calendar(&self.calendar, now);
+                let latest = previous_calendar(calendar, now);
                 self.due[0] = {
                     if let Some((_, _, Some(last))) = &self.persistent
                         && latest.is_some_and(|latest| latest > *last)
@@ -457,7 +462,7 @@ impl Timer {
                         self.pending_stamp = latest;
                         Some(now.max(1))
                     } else {
-                        next_calendar(&self.calendar, now)
+                        next_calendar(calendar, now)
                     }
                 };
                 self.arm()?;
@@ -475,10 +480,10 @@ impl Timer {
             }
         }
         if fired {
-            if !self.calendar.is_empty() {
-                self.due[0] = next_calendar(&self.calendar, now);
+            if self.calendar_based {
+                self.due[0] = next_calendar(calendar, now);
                 if self.persistent.is_some() {
-                    self.pending_stamp = previous_calendar(&self.calendar, now);
+                    self.pending_stamp = previous_calendar(calendar, now);
                 }
             } else {
                 self.due[2] = self.interval.map(|delay| now.saturating_add(delay));
@@ -1417,7 +1422,14 @@ impl Manager {
                 return Ok(());
             };
             if let Watch::Timer(timer) = watch.as_mut() {
-                if timer.expire()? {
+                let Some(Trigger::Timer(spec)) = self.graph.units[id]
+                    .activation
+                    .as_ref()
+                    .map(|activation| &activation.trigger)
+                else {
+                    return Err(io::Error::other("timer definition unavailable"));
+                };
+                if timer.expire(&spec.calendar)? {
                     Some(timer.pending_stamp.take())
                 } else {
                     None
@@ -1958,7 +1970,7 @@ mod tests {
 
         let deadline = Instant::now() + Duration::from_secs(1);
         loop {
-            if restored.expire().unwrap() {
+            if restored.expire(&spec.calendar).unwrap() {
                 break;
             }
             assert!(
