@@ -682,12 +682,22 @@ impl Manager {
             | "set-default"
             | "isolate" => {
                 if command == "reset-failed" && arg.is_empty() {
-                    let failed = self
+                    let failed_count = self
                         .states
                         .iter()
-                        .enumerate()
-                        .filter_map(|(id, state)| (state.phase == Phase::Failed).then_some(id))
-                        .collect::<Vec<_>>();
+                        .filter(|state| state.phase == Phase::Failed)
+                        .count();
+                    let mut failed = match super::try_vec_with_capacity(failed_count) {
+                        Ok(failed) => failed,
+                        Err(error) => {
+                            return Reply::Now(1, format!("reset-failed: {error}\n"));
+                        }
+                    };
+                    for (id, state) in self.states.iter().enumerate() {
+                        if state.phase == Phase::Failed {
+                            failed.push(id);
+                        }
+                    }
                     for id in failed {
                         self.stop_single(id, true);
                         self.states[id].retries = 0;
@@ -1000,7 +1010,7 @@ impl Manager {
             }
         }
         if matches!(operation, "enable" | "set-default") {
-            let list = next.enabled.iter().cloned().collect::<Vec<_>>();
+            let list = super::try_clone_strings(next.enabled.iter())?;
             let target = if operation == "set-default" || self.system {
                 next.default_target.as_deref().unwrap_or("default.target")
             } else {

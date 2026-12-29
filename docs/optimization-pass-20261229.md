@@ -273,6 +273,22 @@ integration tests. Strict Clippy, formatting, and the optimized PID 1 build
 passed. This is accounting and allocation-failure hardening; no log-throughput
 or memory improvement has been measured. No Artix VM or GPU test ran.
 
+## Fallible manager command and boot-name snapshots
+
+The no-argument `reset-failed` command now counts failed units, reserves that
+exact ID list with the manager's fallible vector helper, and only then starts
+mutating service state. If reservation fails, it returns an error before
+changing any failed unit. Boot startup and `enable`/`set-default` now copy the
+bounded enabled-unit set through an exact fallible vector reservation and
+fallible per-name string reservations instead of infallible `collect()` and
+`String::clone()` allocations.
+
+The existing restart-storm integration test passed with both targeted and
+all-manager runs. The full locked serial workspace all-target suite passed
+419 tests, including all 57 manager integration tests. Strict all-target
+Clippy, formatting, and `git diff --check` passed. No VM/KVM benchmark was
+run, and no boot-time improvement is claimed.
+
 ## Allocation-free canonical re-exec sorting
 
 The re-exec snapshot builder now uses Rust's in-place unstable slice sorts for

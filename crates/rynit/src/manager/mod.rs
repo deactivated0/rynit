@@ -47,6 +47,21 @@ fn try_filled_vec<T: Clone>(len: usize, value: T) -> io::Result<Vec<T>> {
     Ok(values)
 }
 
+fn try_clone_strings<'a>(
+    values: impl ExactSizeIterator<Item = &'a String>,
+) -> io::Result<Vec<String>> {
+    let mut cloned = try_vec_with_capacity(values.len())?;
+    for value in values {
+        let mut string = String::new();
+        string
+            .try_reserve_exact(value.len())
+            .map_err(io::Error::other)?;
+        string.push_str(value);
+        cloned.push(string);
+    }
+    Ok(cloned)
+}
+
 const START_TIME_PRESENT: u8 = 1 << 0;
 const READY_TIME_PRESENT: u8 = 1 << 1;
 const RUNTIME_PRESENT: u8 = 1 << 2;
@@ -808,7 +823,7 @@ pub fn run_with_recovery(
     } else {
         let boot = BootConfig::load(system, uid)?;
         let wants = if boot_wants_from_config {
-            boot.enabled.iter().cloned().collect()
+            try_clone_strings(boot.enabled.iter())?
         } else {
             Vec::new()
         };
@@ -3448,6 +3463,11 @@ mod tests {
     fn manager_capacity_helpers_report_impossible_reservations() {
         assert!(try_vec_with_capacity::<u8>(usize::MAX).is_err());
         assert_eq!(try_filled_vec(8, false).unwrap(), vec![false; 8]);
+        let names = [
+            String::from("first.service"),
+            String::from("second.service"),
+        ];
+        assert_eq!(try_clone_strings(names.iter()).unwrap(), names);
     }
 
     #[test]
