@@ -16,7 +16,7 @@ use rustix::fd::{AsFd, AsRawFd, BorrowedFd, OwnedFd};
 use rustix::io::{FdFlags, fcntl_getfd, fcntl_setfd};
 #[cfg(feature = "vm-reexec-test")]
 use rustix::process::{self, Signal, WaitId, WaitIdOptions as W};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::io;
 use std::num::NonZeroU64;
 use std::os::fd::{FromRawFd, RawFd};
@@ -80,7 +80,7 @@ impl HandoffInput {
             ));
         }
 
-        let mut entries = Vec::with_capacity(snapshot.manifest.entries.len());
+        let mut entries = super::try_vec_with_capacity(snapshot.manifest.entries.len())?;
         for entry in &snapshot.manifest.entries {
             let raw = i32::try_from(entry.fd)
                 .map_err(|_| io::Error::other("handoff descriptor number is invalid"))?;
@@ -272,7 +272,10 @@ fn push(
     unit: Option<usize>,
     source: Option<u64>,
     fd: RawFd,
-) {
+) -> io::Result<()> {
+    if descriptors.len() == descriptors.capacity() {
+        descriptors.try_reserve(1).map_err(io::Error::other)?;
+    }
     descriptors.push(Descriptor {
         role,
         process,
@@ -280,6 +283,48 @@ fn push(
         source,
         fd,
     });
+    Ok(())
+}
+
+fn try_clone_vec<T: Copy>(values: &[T]) -> io::Result<Vec<T>> {
+    let mut clone = super::try_vec_with_capacity(values.len())?;
+    clone.extend_from_slice(values);
+    Ok(clone)
+}
+
+fn try_clone_string(value: &str) -> io::Result<String> {
+    let mut clone = String::new();
+    clone
+        .try_reserve_exact(value.len())
+        .map_err(io::Error::other)?;
+    clone.push_str(value);
+    Ok(clone)
+}
+
+fn try_clone_logs_snapshot(
+    snapshot: &crate::logs::LogsSnapshot,
+) -> io::Result<crate::logs::LogsSnapshot> {
+    let mut records = super::try_vec_with_capacity(snapshot.records.len())?;
+    for record in &snapshot.records {
+        let unit = match &record.unit {
+            crate::logs::SnapshotUnit::Live(unit) => crate::logs::SnapshotUnit::Live(*unit),
+            crate::logs::SnapshotUnit::Removed(name) => {
+                crate::logs::SnapshotUnit::Removed(try_clone_string(name)?)
+            }
+        };
+        records.push(crate::logs::SnapshotRecord {
+            at_ms: record.at_ms,
+            wall_ms: record.wall_ms,
+            seq: record.seq,
+            unit,
+            level: record.level,
+            text: try_clone_string(&record.text)?,
+        });
+    }
+    Ok(crate::logs::LogsSnapshot {
+        cursor: snapshot.cursor,
+        records,
+    })
 }
 
 impl Manager {
@@ -288,26 +333,22 @@ impl Manager {
     /// stable-state/foreground-simple exec path; it cannot restore every live
     /// state.
     pub(super) fn capture_handoff(&self) -> io::Result<HandoffSnapshot> {
-        let entries = self
-            .descriptor_inventory()?
-            .into_iter()
-            .map(|descriptor| {
-                Ok(DescriptorEntry {
-                    fd: u32::try_from(descriptor.fd)
-                        .map_err(|_| io::Error::other("invalid manager descriptor number"))?,
-                    role: DescriptorRole::from_name(descriptor.role)?,
-                    process: ProcessRole::from_name(descriptor.process)?,
-                    unit: descriptor
-                        .unit
-                        .map(u32::try_from)
-                        .transpose()
-                        .map_err(|_| {
-                            io::Error::other("manager unit index exceeds manifest range")
-                        })?,
-                    source: descriptor.source,
-                })
-            })
-            .collect::<io::Result<Vec<_>>>()?;
+        let inventory = self.descriptor_inventory()?;
+        let mut entries = super::try_vec_with_capacity(inventory.len())?;
+        for descriptor in inventory {
+            entries.push(DescriptorEntry {
+                fd: u32::try_from(descriptor.fd)
+                    .map_err(|_| io::Error::other("invalid manager descriptor number"))?,
+                role: DescriptorRole::from_name(descriptor.role)?,
+                process: ProcessRole::from_name(descriptor.process)?,
+                unit: descriptor
+                    .unit
+                    .map(u32::try_from)
+                    .transpose()
+                    .map_err(|_| io::Error::other("manager unit index exceeds manifest range"))?,
+                source: descriptor.source,
+            });
+        }
         let manifest = DescriptorManifest {
             graph_digest: crate::config::cache::fingerprint(&self.graph)?,
             target: u32::try_from(self.target)
@@ -350,8 +391,10 @@ impl Manager {
             unit_count: manifest.unit_count,
             ring: self.logs.snapshot()?,
         };
-        let restored_logs =
-            crate::logs::Logs::from_snapshot(log_ring.ring.clone(), log_ring.unit_count as usize)?;
+        let restored_logs = crate::logs::Logs::from_snapshot(
+            try_clone_logs_snapshot(&log_ring.ring)?,
+            log_ring.unit_count as usize,
+        )?;
         if restored_logs.snapshot()? != log_ring.ring {
             return Err(io::Error::other(
                 "log ring reconstruction changed the bounded manager snapshot",
@@ -409,13 +452,52 @@ impl Manager {
         token: u64,
         client_fd: RawFd,
     ) -> io::Result<HandoffSnapshot> {
-        let mut expected_pids = std::collections::HashMap::new();
+        let mut activation_counts = [0usize; 4];
+        let mut log_count = 0;
+        let mut notification_count = 0;
+        for source in self.sources.values() {
+            match source {
+                Source::Log(_) => log_count += 1,
+                Source::Notify(..) => notification_count += 1,
+                Source::Activation(watch, _) => {
+                    activation_counts[match watch.as_ref() {
+                        Watch::Timer(_) => 0,
+                        Watch::Path(_) => 1,
+                        Watch::Socket(_) => 2,
+                        Watch::Automount(_) => 3,
+                    }] += 1;
+                }
+                _ => {}
+            }
+        }
+        let mut expected_pids = HashMap::new();
+        expected_pids
+            .try_reserve(self.pids.len())
+            .map_err(io::Error::other)?;
         let mut expected_logs = HashSet::new();
+        expected_logs
+            .try_reserve(log_count)
+            .map_err(io::Error::other)?;
         let mut expected_notifications = HashSet::new();
+        expected_notifications
+            .try_reserve(notification_count)
+            .map_err(io::Error::other)?;
         let mut expected_timers = HashSet::new();
+        expected_timers
+            .try_reserve(activation_counts[0])
+            .map_err(io::Error::other)?;
         let mut expected_paths = HashSet::new();
+        expected_paths
+            .try_reserve(activation_counts[1])
+            .map_err(io::Error::other)?;
         let mut expected_sockets = HashSet::new();
+        expected_sockets
+            .try_reserve(activation_counts[2])
+            .map_err(io::Error::other)?;
         let mut expected_automounts = HashSet::new();
+        expected_automounts
+            .try_reserve(activation_counts[3])
+            .map_err(io::Error::other)?;
         for (&source, runtime) in &self.sources {
             let Source::Activation(watch, id) = runtime else {
                 continue;
@@ -833,8 +915,7 @@ impl Manager {
 
         if self.boot_wants_from_config {
             let configured = super::boot_config::BootConfig::load(true, self.uid)?;
-            let enabled = configured.enabled.iter().cloned().collect::<Vec<_>>();
-            if enabled != self.boot_wants {
+            if configured.enabled.iter().ne(self.boot_wants.iter()) {
                 return Err(io::Error::other(
                     "enabled-unit state changed since this manager built its graph",
                 ));
@@ -892,11 +973,13 @@ impl Manager {
             return Err(io::Error::other("running configuration failed round trip"));
         }
         let config = crate::reexec::sealed_memfd(&bytes)?;
-        let mut source_fds = self
-            .descriptor_inventory()?
-            .into_iter()
-            .map(|descriptor| descriptor.fd)
-            .collect::<Vec<_>>();
+        let inventory = self.descriptor_inventory()?;
+        let source_capacity = inventory
+            .len()
+            .checked_add(3)
+            .ok_or_else(|| io::Error::other("re-exec descriptor count overflows"))?;
+        let mut source_fds = super::try_vec_with_capacity(source_capacity)?;
+        source_fds.extend(inventory.into_iter().map(|descriptor| descriptor.fd));
         source_fds.extend([client_fd, handoff_raw, config.as_raw_fd()]);
         source_fds.sort_unstable();
         source_fds.dedup();
@@ -905,15 +988,23 @@ impl Manager {
         let test_fault_fd = reexec_handoff_fault_requested()
             .map(|fault| snapshot.to_sealed_memfd_with_vm_fault(fault))
             .transpose()?;
-        let mut inheritable = source_fds
-            .iter()
-            .map(|&fd| {
-                // SAFETY: the manager owns every descriptor in its inventory,
-                // and the handoff and request descriptors remain live until
-                // this single-threaded exec attempt returns.
-                unsafe { BorrowedFd::borrow_raw(fd) }
-            })
-            .collect::<Vec<_>>();
+        #[cfg(feature = "vm-reexec-test")]
+        let test_fault_count = usize::from(test_fault_fd.is_some());
+        #[cfg(not(feature = "vm-reexec-test"))]
+        let test_fault_count = 0;
+        let inherited_capacity = source_fds
+            .len()
+            .checked_add(rollback.descriptors.len())
+            .and_then(|count| count.checked_add(1))
+            .and_then(|count| count.checked_add(test_fault_count))
+            .ok_or_else(|| io::Error::other("re-exec inheritance list size overflows"))?;
+        let mut inheritable = super::try_vec_with_capacity(inherited_capacity)?;
+        for &fd in &source_fds {
+            // SAFETY: the manager owns every descriptor in its inventory,
+            // and the handoff and request descriptors remain live until
+            // this single-threaded exec attempt returns.
+            inheritable.push(unsafe { BorrowedFd::borrow_raw(fd) });
+        }
         inheritable.extend(rollback.descriptors.iter().map(AsFd::as_fd));
         inheritable.push(rollback.manifest.as_fd());
         #[cfg(feature = "vm-reexec-test")]
@@ -1051,6 +1142,17 @@ impl Manager {
             ));
         }
         self.validate_accepted_connection_queues(&snapshot)?;
+        let mut automount_sources = HashSet::new();
+        automount_sources
+            .try_reserve(snapshot.automounts.watches.len())
+            .map_err(io::Error::other)?;
+        for watch in &snapshot.automounts.watches {
+            if !automount_sources.insert(watch.source) {
+                return Err(io::Error::other(
+                    "handoff contains duplicate automount source tokens",
+                ));
+            }
+        }
 
         let now = Instant::now();
         let now_ns = monotonic_ns();
@@ -1182,7 +1284,12 @@ impl Manager {
             state.set_observed_runtime_us(
                 (record.observed_runtime_us != u64::MAX).then_some(record.observed_runtime_us),
             );
-            state.failure = record.failure.clone().map(String::into_boxed_str);
+            state.failure = record
+                .failure
+                .as_deref()
+                .map(try_clone_string)
+                .transpose()?
+                .map(String::into_boxed_str);
         }
         self.rebuild_dependency_counts();
 
@@ -1193,7 +1300,7 @@ impl Manager {
             .transpose()
             .map_err(|_| io::Error::other("storage job limit exceeds platform range"))?;
         self.schedule_context = crate::scheduler::Context {
-            target: self.graph.units[target].name.clone(),
+            target: try_clone_string(&self.graph.units[target].name)?,
             cpus: scheduler.cpus as usize,
             jobs: scheduler.configured_jobs as usize,
             storage_jobs,
@@ -1216,26 +1323,29 @@ impl Manager {
         self.starting = 0;
         self.storage_jobs = storage_jobs;
         self.starting_storage = 0;
-        self.boot_priorities =
-            scheduler
-                .priorities
-                .as_ref()
-                .map(|ranks| crate::scheduler::Priorities {
-                    ranks: ranks.clone(),
-                    trained: scheduler.priority_trained as usize,
-                });
-        self.boot_samples = (!scheduler.samples.is_empty()).then(|| BootSamples {
-            selected: scheduler
-                .samples
-                .iter()
-                .map(|sample| sample.selected)
-                .collect(),
-            durations: scheduler
-                .samples
-                .iter()
-                .map(|sample| sample.duration_us)
-                .collect(),
-        });
+        self.boot_priorities = scheduler
+            .priorities
+            .as_deref()
+            .map(try_clone_vec)
+            .transpose()?
+            .map(|ranks| crate::scheduler::Priorities {
+                ranks,
+                trained: scheduler.priority_trained as usize,
+            });
+        self.boot_samples = if scheduler.samples.is_empty() {
+            None
+        } else {
+            let mut selected = super::try_vec_with_capacity(scheduler.samples.len())?;
+            let mut durations = super::try_vec_with_capacity(scheduler.samples.len())?;
+            for sample in &scheduler.samples {
+                selected.push(sample.selected);
+                durations.push(sample.duration_us);
+            }
+            Some(BootSamples {
+                selected,
+                durations,
+            })
+        };
         self.ready.clear();
         self.storage_ready.clear();
         self.deadlines.clear();
@@ -1286,12 +1396,6 @@ impl Manager {
         self.restore_accepted_connection_queues(&snapshot, &mut runtime)?;
         self.restore_automount_watches(&snapshot, &mut runtime, now, now_ns)?;
         self.restore_pressure(&snapshot, &mut runtime, now, now_ns)?;
-        let automount_sources = snapshot
-            .automounts
-            .watches
-            .iter()
-            .map(|watch| watch.source)
-            .collect::<HashSet<_>>();
         self.validate_mount_records(
             snapshot
                 .storage
@@ -1332,13 +1436,14 @@ impl Manager {
         let capture_ns = snapshot.lifecycle.capture_monotonic_ns;
         // Keep restored log and notify IDs in one contiguous inline array per
         // unit instead of allocating a token Vec for each active service.
-        let mut process_tokens = vec![ProcessTokens::default(); self.states.len()];
+        let mut process_tokens =
+            super::try_filled_vec(self.states.len(), ProcessTokens::default())?;
         // Two low bits count log readers; bit 2 records the single notify fd.
         // Counts are established at insertion, avoiding hash lookups over the
         // inline token arrays once the process records are assembled.
         const LOG_TOKEN_COUNT_MASK: u8 = 0b11;
         const NOTIFY_TOKEN_PRESENT: u8 = 0b100;
-        let mut process_source_counts = vec![0u8; self.states.len()];
+        let mut process_source_counts = super::try_filled_vec(self.states.len(), 0u8)?;
         for record in &snapshot.log_readers.readers {
             let unit = record.unit as usize;
             let fd = take_runtime_descriptor(
@@ -1357,7 +1462,7 @@ impl Manager {
                     1 => LogLevel::Error,
                     _ => return Err(io::Error::other("invalid service log severity")),
                 },
-                record.partial_line.clone(),
+                try_clone_vec(&record.partial_line)?,
                 record.dropped,
                 record.tokens,
                 record.refill_monotonic_ns,
@@ -1678,7 +1783,7 @@ impl Manager {
                 Some(record.unit),
                 Some(record.source),
             )?;
-            let mut subject_fds = Vec::with_capacity(record.monitors.len());
+            let mut subject_fds = super::try_vec_with_capacity(record.monitors.len())?;
             for monitor in &record.monitors {
                 let parent = monitor
                     .subject_parent_fd
@@ -2010,11 +2115,18 @@ impl Manager {
 
     fn validate_mount_records(
         &self,
-        records: impl IntoIterator<Item = (usize, u128)>,
+        records: impl ExactSizeIterator<Item = (usize, u128)>,
         automount_sources: &HashSet<u64>,
     ) -> io::Result<()> {
+        let record_count = records.len();
         let mut stored_units = HashSet::new();
+        stored_units
+            .try_reserve(record_count)
+            .map_err(io::Error::other)?;
         let mut mount_identities = HashSet::new();
+        mount_identities
+            .try_reserve(record_count)
+            .map_err(io::Error::other)?;
         for (id, expected_identity) in records {
             if !stored_units.insert(id) {
                 return Err(io::Error::other(
@@ -2215,27 +2327,33 @@ impl Manager {
         target: u32,
         unit_count: u32,
     ) -> io::Result<StorageSnapshot> {
-        let mut mounts = self
-            .mounts
-            .iter()
-            .map(|(&unit, &identity)| {
-                Ok(MountRecord {
-                    unit: u32::try_from(unit)
-                        .map_err(|_| io::Error::other("mount unit exceeds snapshot range"))?,
-                    identity,
-                })
-            })
-            .collect::<io::Result<Vec<_>>>()?;
+        let mut mounts = super::try_vec_with_capacity(self.mounts.len())?;
+        for (&unit, &identity) in &self.mounts {
+            mounts.push(MountRecord {
+                unit: u32::try_from(unit)
+                    .map_err(|_| io::Error::other("mount unit exceeds snapshot range"))?,
+                identity,
+            });
+        }
         mounts.sort_unstable_by_key(|mount| mount.unit);
-        let pending_unmounts = self
-            .pending_unmounts
-            .iter()
-            .map(|&unit| {
+        let mut pending_unmounts = super::try_vec_with_capacity(self.pending_unmounts.len())?;
+        for &unit in &self.pending_unmounts {
+            pending_unmounts.push(
                 u32::try_from(unit)
-                    .map_err(|_| io::Error::other("unmount unit exceeds snapshot range"))
+                    .map_err(|_| io::Error::other("unmount unit exceeds snapshot range"))?,
+            );
+        }
+        let worker_count = self
+            .states
+            .iter()
+            .filter(|state| {
+                state
+                    .process
+                    .as_ref()
+                    .is_some_and(|process| process.mount_job.is_some())
             })
-            .collect::<io::Result<Vec<_>>>()?;
-        let mut workers = Vec::new();
+            .count();
+        let mut workers = super::try_vec_with_capacity(worker_count)?;
         for (unit, state) in self.states.iter().enumerate() {
             let Some(process) = &state.process else {
                 continue;
@@ -2278,7 +2396,14 @@ impl Manager {
         unit_count: u32,
         now_monotonic_ns: u64,
     ) -> io::Result<PathWatchSnapshot> {
-        let mut watches = Vec::new();
+        let watch_count = self
+            .sources
+            .values()
+            .filter(|state| {
+                matches!(state, Source::Activation(watch, _) if matches!(watch.as_ref(), Watch::Path(_)))
+            })
+            .count();
+        let mut watches = super::try_vec_with_capacity(watch_count)?;
         for (&source, state) in &self.sources {
             let Source::Activation(watch, unit) = state else {
                 continue;
@@ -2303,7 +2428,14 @@ impl Manager {
         target: u32,
         unit_count: u32,
     ) -> io::Result<SocketActivationSnapshot> {
-        let mut watches = Vec::new();
+        let watch_count = self
+            .sources
+            .values()
+            .filter(|state| {
+                matches!(state, Source::Activation(watch, _) if matches!(watch.as_ref(), Watch::Socket(_)))
+            })
+            .count();
+        let mut watches = super::try_vec_with_capacity(watch_count)?;
         for (&source, state) in &self.sources {
             let Source::Activation(watch, unit) = state else {
                 continue;
@@ -2321,22 +2453,34 @@ impl Manager {
             }
         }
         watches.sort_by_key(|watch| watch.source);
-        let mut queues = Vec::new();
+        let queue_count = self
+            .states
+            .iter()
+            .filter(|state| state.has_accepted_connections())
+            .count();
+        let mut queues = super::try_vec_with_capacity(queue_count)?;
         for (unit, state) in self.states.iter().enumerate() {
             if !state.has_accepted_connections() {
                 continue;
+            }
+            let connection_count = state.accepted_connection_count();
+            let mut fds = super::try_vec_with_capacity(connection_count)?;
+            for connection in state.accepted_connections() {
+                fds.push(
+                    u32::try_from(connection.as_raw_fd())
+                        .map_err(|_| io::Error::other("invalid accepted-connection fd"))?,
+                );
+            }
+            if fds.len() != connection_count {
+                return Err(io::Error::other(
+                    "accepted-connection count changed during snapshot",
+                ));
             }
             queues.push(AcceptedConnectionQueueRecord {
                 unit: u32::try_from(unit).map_err(|_| {
                     io::Error::other("connection queue unit exceeds snapshot range")
                 })?,
-                fds: state
-                    .accepted_connections()
-                    .map(|connection| {
-                        u32::try_from(connection.as_raw_fd())
-                            .map_err(|_| io::Error::other("invalid accepted-connection fd"))
-                    })
-                    .collect::<io::Result<Vec<_>>>()?,
+                fds,
             });
         }
         Ok(SocketActivationSnapshot {
@@ -2355,7 +2499,14 @@ impl Manager {
         unit_count: u32,
     ) -> io::Result<AutomountSnapshot> {
         let now_ns = monotonic_ns();
-        let mut watches = Vec::new();
+        let watch_count = self
+            .sources
+            .values()
+            .filter(|state| {
+                matches!(state, Source::Activation(watch, _) if matches!(watch.as_ref(), Watch::Automount(_)))
+            })
+            .count();
+        let mut watches = super::try_vec_with_capacity(watch_count)?;
         for (&source, state) in &self.sources {
             let Source::Activation(watch, unit) = state else {
                 continue;
@@ -2381,7 +2532,14 @@ impl Manager {
         target: u32,
         unit_count: u32,
     ) -> io::Result<TimerActivationSnapshot> {
-        let mut watches = Vec::new();
+        let watch_count = self
+            .sources
+            .values()
+            .filter(|state| {
+                matches!(state, Source::Activation(watch, _) if matches!(watch.as_ref(), Watch::Timer(_)))
+            })
+            .count();
+        let mut watches = super::try_vec_with_capacity(watch_count)?;
         for (&source, state) in &self.sources {
             let Source::Activation(watch, unit) = state else {
                 continue;
@@ -2402,14 +2560,20 @@ impl Manager {
     }
 
     fn request_snapshot(&self) -> io::Result<RequestSnapshot> {
-        let mut clients = Vec::with_capacity(self.clients.len());
-        let mut log_waiters = Vec::with_capacity(self.log_waiters.len());
-        let mut indexed_clients = std::collections::BTreeSet::new();
-        let mut indexed_log_waiters = std::collections::BTreeSet::new();
+        let mut client_count = 0;
+        let mut log_waiter_count = 0;
+        for source in self.sources.values() {
+            match source {
+                Source::Client(_) => client_count += 1,
+                Source::LogWaiter(..) => log_waiter_count += 1,
+                _ => {}
+            }
+        }
+        let mut clients = super::try_vec_with_capacity(client_count)?;
+        let mut log_waiters = super::try_vec_with_capacity(log_waiter_count)?;
         for (&token, source) in &self.sources {
             match source {
                 Source::Client(client) => {
-                    indexed_clients.insert((client.deadline_monotonic_ns, token));
                     let (unit, goal) = client.goal.map_or((None, None), |(unit, goal)| {
                         let goal = match goal {
                             super::Goal::Start => 0,
@@ -2431,7 +2595,6 @@ impl Manager {
                     });
                 }
                 Source::LogWaiter(_, cursor) => {
-                    indexed_log_waiters.insert(token);
                     log_waiters.push(LogWaiterRecord {
                         token,
                         cursor_epoch: cursor.epoch,
@@ -2441,7 +2604,16 @@ impl Manager {
                 _ => {}
             }
         }
-        if indexed_clients != self.clients || indexed_log_waiters != self.log_waiters {
+        let clients_match = clients.len() == self.clients.len()
+            && clients.iter().all(|client| {
+                self.clients
+                    .contains(&(client.deadline_monotonic_ns, client.token))
+            });
+        let log_waiters_match = log_waiters.len() == self.log_waiters.len()
+            && log_waiters
+                .iter()
+                .all(|waiter| self.log_waiters.contains(&waiter.token));
+        if !clients_match || !log_waiters_match {
             return Err(io::Error::other(
                 "manager request indexes do not match their live source records",
             ));
@@ -2462,7 +2634,12 @@ impl Manager {
 
     fn log_reader_snapshot(&self) -> io::Result<LogReaderSnapshot> {
         let now_ns = monotonic_ns();
-        let mut readers = Vec::new();
+        let reader_count = self
+            .sources
+            .values()
+            .filter(|source| matches!(source, Source::Log(_)))
+            .count();
+        let mut readers = super::try_vec_with_capacity(reader_count)?;
         for (&token, source) in &self.sources {
             let Source::Log(reader) = source else {
                 continue;
@@ -2473,7 +2650,7 @@ impl Manager {
                 unit: u32::try_from(reader.unit)
                     .map_err(|_| io::Error::other("log-reader unit exceeds snapshot range"))?,
                 level,
-                partial_line: reader.line.clone(),
+                partial_line: try_clone_vec(&reader.line)?,
                 dropped: reader.dropped,
                 tokens: reader.tokens,
                 refill_monotonic_ns: reader.refill_monotonic_ns.min(now_ns),
@@ -2493,27 +2670,28 @@ impl Manager {
 
     fn scheduler_snapshot(&self) -> io::Result<SchedulerSnapshot> {
         let now_ns = monotonic_ns();
-        let mut ready = self
+        let ready_count = self
             .ready
-            .iter()
-            .map(|(priority, unit)| {
-                Ok(SchedulerQueueRecord {
-                    unit: u32::try_from(unit.0)
-                        .map_err(|_| io::Error::other("ready unit exceeds snapshot range"))?,
-                    priority: *priority,
-                    storage: false,
-                })
-            })
-            .chain(self.storage_ready.iter().map(|(priority, unit)| {
-                Ok(SchedulerQueueRecord {
-                    unit: u32::try_from(unit.0).map_err(|_| {
-                        io::Error::other("storage-ready unit exceeds snapshot range")
-                    })?,
-                    priority: *priority,
-                    storage: true,
-                })
-            }))
-            .collect::<io::Result<Vec<_>>>()?;
+            .len()
+            .checked_add(self.storage_ready.len())
+            .ok_or_else(|| io::Error::other("scheduler ready queue size overflows"))?;
+        let mut ready = super::try_vec_with_capacity(ready_count)?;
+        for &(priority, unit) in &self.ready {
+            ready.push(SchedulerQueueRecord {
+                unit: u32::try_from(unit.0)
+                    .map_err(|_| io::Error::other("ready unit exceeds snapshot range"))?,
+                priority,
+                storage: false,
+            });
+        }
+        for &(priority, unit) in &self.storage_ready {
+            ready.push(SchedulerQueueRecord {
+                unit: u32::try_from(unit.0)
+                    .map_err(|_| io::Error::other("storage-ready unit exceeds snapshot range"))?,
+                priority,
+                storage: true,
+            });
+        }
         ready.sort_by(|a, b| {
             a.storage
                 .cmp(&b.storage)
@@ -2521,56 +2699,58 @@ impl Manager {
                 .then_with(|| a.unit.cmp(&b.unit))
         });
 
-        let mut deadlines = self
+        let deadline_count = self
             .deadlines
             .iter()
-            .map(|(deadline_ns, unit)| {
-                Ok(SchedulerDeadlineRecord {
-                    unit: u32::try_from(unit)
-                        .map_err(|_| io::Error::other("deadline unit exceeds snapshot range"))?,
-                    reload: false,
-                    monotonic_ns: deadline_ns,
-                })
-            })
-            .chain(self.reload_deadlines.iter().map(|(deadline_ns, unit)| {
-                Ok(SchedulerDeadlineRecord {
-                    unit: u32::try_from(unit)
-                        .map_err(|_| io::Error::other("reload unit exceeds snapshot range"))?,
-                    reload: true,
-                    monotonic_ns: deadline_ns,
-                })
-            }))
-            .collect::<io::Result<Vec<_>>>()?;
+            .count()
+            .checked_add(self.reload_deadlines.iter().count())
+            .ok_or_else(|| io::Error::other("scheduler deadline queue size overflows"))?;
+        let mut deadlines = super::try_vec_with_capacity(deadline_count)?;
+        for (deadline_ns, unit) in self.deadlines.iter() {
+            deadlines.push(SchedulerDeadlineRecord {
+                unit: u32::try_from(unit)
+                    .map_err(|_| io::Error::other("deadline unit exceeds snapshot range"))?,
+                reload: false,
+                monotonic_ns: deadline_ns,
+            });
+        }
+        for (deadline_ns, unit) in self.reload_deadlines.iter() {
+            deadlines.push(SchedulerDeadlineRecord {
+                unit: u32::try_from(unit)
+                    .map_err(|_| io::Error::other("reload unit exceeds snapshot range"))?,
+                reload: true,
+                monotonic_ns: deadline_ns,
+            });
+        }
         deadlines.sort_by(|a, b| a.reload.cmp(&b.reload).then_with(|| a.unit.cmp(&b.unit)));
 
-        let samples = self
-            .boot_samples
-            .as_ref()
-            .map(|samples| {
-                samples
-                    .selected
-                    .iter()
-                    .zip(&samples.durations)
-                    .enumerate()
-                    .map(|(unit, (&selected, &duration_us))| {
-                        Ok(BootSampleRecord {
-                            unit: u32::try_from(unit).map_err(|_| {
-                                io::Error::other("boot sample unit exceeds snapshot range")
-                            })?,
-                            selected,
-                            duration_us,
-                        })
-                    })
-                    .collect::<io::Result<Vec<_>>>()
-            })
-            .transpose()?
-            .unwrap_or_default();
+        let samples = if let Some(samples) = &self.boot_samples {
+            if samples.selected.len() != samples.durations.len() {
+                return Err(io::Error::other(
+                    "boot sample arrays have different lengths",
+                ));
+            }
+            let mut records = super::try_vec_with_capacity(samples.selected.len())?;
+            for (unit, (&selected, &duration_us)) in
+                samples.selected.iter().zip(&samples.durations).enumerate()
+            {
+                records.push(BootSampleRecord {
+                    unit: u32::try_from(unit)
+                        .map_err(|_| io::Error::other("boot sample unit exceeds snapshot range"))?,
+                    selected,
+                    duration_us,
+                });
+            }
+            records
+        } else {
+            Vec::new()
+        };
 
         let (priority_trained, priorities) = if let Some(priorities) = &self.boot_priorities {
             (
                 u32::try_from(priorities.trained)
                     .map_err(|_| io::Error::other("trained count exceeds snapshot range"))?,
-                Some(priorities.ranks.clone()),
+                Some(try_clone_vec(&priorities.ranks)?),
             )
         } else {
             (0, None)
@@ -2631,26 +2811,13 @@ impl Manager {
     fn lifecycle_snapshot(&self) -> io::Result<LifecycleSnapshot> {
         let now_ns = monotonic_ns();
         let manager_started_ns = self.started_monotonic_ns;
-        let mut units = Vec::with_capacity(self.states.len());
+        let mut units = super::try_vec_with_capacity(self.states.len())?;
         for (index, state) in self.states.iter().enumerate() {
             let hook_role = state
                 .hook_process
                 .as_deref()
                 .and_then(|process| self.pids.get(&process.pid).map(|(_, role)| *role));
-            let process_pids = [
-                state.process.as_ref(),
-                state
-                    .hook_process
-                    .as_deref()
-                    .filter(|_| hook_role == Some(super::ChildRole::StartPre)),
-                state.start_post_process.as_deref(),
-                state
-                    .hook_process
-                    .as_deref()
-                    .filter(|_| hook_role == Some(super::ChildRole::StopPost)),
-                state.reload_process.as_deref(),
-            ]
-            .map(|process| {
+            let process_pid = |process: Option<&Process>| {
                 process
                     .map(|process| {
                         u32::try_from(process.pid.as_raw_pid())
@@ -2658,11 +2825,24 @@ impl Manager {
                     })
                     .transpose()
                     .map(|pid| pid.unwrap_or(0))
-            })
-            .into_iter()
-            .collect::<io::Result<Vec<_>>>()?
-            .try_into()
-            .map_err(|_| io::Error::other("invalid process role inventory"))?;
+            };
+            let process_pids = [
+                process_pid(state.process.as_ref())?,
+                process_pid(
+                    state
+                        .hook_process
+                        .as_deref()
+                        .filter(|_| hook_role == Some(super::ChildRole::StartPre)),
+                )?,
+                process_pid(state.start_post_process.as_deref())?,
+                process_pid(
+                    state
+                        .hook_process
+                        .as_deref()
+                        .filter(|_| hook_role == Some(super::ChildRole::StopPost)),
+                )?,
+                process_pid(state.reload_process.as_deref())?,
+            ];
             let flags = state.flags & super::SERVICE_HANDOFF_FLAGS;
             units.push(UnitLifecycleRecord {
                 unit: u32::try_from(index)
@@ -2707,7 +2887,7 @@ impl Manager {
                 accepted_connections: u32::try_from(state.accepted_connection_count())
                     .map_err(|_| io::Error::other("accepted connection count overflow"))?,
                 process_pids,
-                failure: state.failure.as_deref().map(str::to_owned),
+                failure: state.failure.as_deref().map(try_clone_string).transpose()?,
             });
         }
         Ok(LifecycleSnapshot {
@@ -2730,7 +2910,11 @@ impl Manager {
     /// only for an explicit re-exec. Duplicate ownership is rejected because a
     /// manifest assigns every descriptor exactly one semantic role.
     pub(super) fn descriptor_inventory(&self) -> io::Result<Vec<Descriptor>> {
-        let mut descriptors = Vec::with_capacity(16 + self.sources.len() + self.states.len());
+        let capacity = 16usize
+            .checked_add(self.sources.len())
+            .and_then(|count| count.checked_add(self.states.len()))
+            .ok_or_else(|| io::Error::other("descriptor inventory size overflows"))?;
+        let mut descriptors = super::try_vec_with_capacity(capacity)?;
         push(
             &mut descriptors,
             "epoll",
@@ -2738,7 +2922,7 @@ impl Manager {
             None,
             None,
             self.epoll.as_raw_fd(),
-        );
+        )?;
         push(
             &mut descriptors,
             "signal",
@@ -2746,7 +2930,7 @@ impl Manager {
             None,
             None,
             self.signal.as_raw_fd(),
-        );
+        )?;
         push(
             &mut descriptors,
             "manager-timer",
@@ -2754,7 +2938,7 @@ impl Manager {
             None,
             None,
             self.timer.as_raw_fd(),
-        );
+        )?;
         push(
             &mut descriptors,
             "control-listener",
@@ -2762,7 +2946,7 @@ impl Manager {
             None,
             None,
             self.listener.as_raw_fd(),
-        );
+        )?;
         push(
             &mut descriptors,
             "control-lock",
@@ -2770,13 +2954,13 @@ impl Manager {
             None,
             None,
             self._lock.as_raw_fd(),
-        );
+        )?;
         if let Some(pressure) = &self.pressure {
             if let Some(fd) = pressure.cpu_fd() {
-                push(&mut descriptors, "pressure-cpu", None, None, None, fd);
+                push(&mut descriptors, "pressure-cpu", None, None, None, fd)?;
             }
             if let Some(fd) = pressure.memory_fd() {
-                push(&mut descriptors, "pressure-memory", None, None, None, fd);
+                push(&mut descriptors, "pressure-memory", None, None, None, fd)?;
             }
         }
 
@@ -2789,7 +2973,7 @@ impl Manager {
                     Some(unit),
                     None,
                     connection.as_raw_fd(),
-                );
+                )?;
             }
             let hook_role = state
                 .hook_process
@@ -2815,7 +2999,7 @@ impl Manager {
                 ("reload", state.reload_process.as_deref()),
             ] {
                 if let Some(process) = process {
-                    inventory_process(process, process_role, unit, &mut descriptors);
+                    inventory_process(process, process_role, unit, &mut descriptors)?;
                 }
             }
             if let Some(group) = &state.start_pre_group {
@@ -2826,7 +3010,7 @@ impl Manager {
                     Some(unit),
                     None,
                     group.events.as_raw_fd(),
-                );
+                )?;
             }
             if let Some(cleanup) = &state.start_pre_cleanup {
                 push(
@@ -2836,7 +3020,7 @@ impl Manager {
                     Some(unit),
                     None,
                     cleanup.group.events.as_raw_fd(),
-                );
+                )?;
             }
             if let Some(cleanup) = &state.cleanup {
                 push(
@@ -2846,7 +3030,7 @@ impl Manager {
                     Some(unit),
                     None,
                     cleanup.group.events.as_raw_fd(),
-                );
+                )?;
             }
         }
 
@@ -2859,7 +3043,7 @@ impl Manager {
                     Some(reader.unit),
                     Some(source),
                     reader.fd.as_raw_fd(),
-                ),
+                )?,
                 Source::Exec(status) => push(
                     &mut descriptors,
                     "exec-status",
@@ -2867,7 +3051,7 @@ impl Manager {
                     Some(status.unit),
                     Some(source),
                     status.fd.as_raw_fd(),
-                ),
+                )?,
                 Source::Notify(fd, unit) => push(
                     &mut descriptors,
                     "notify-socket",
@@ -2875,7 +3059,7 @@ impl Manager {
                     Some(*unit),
                     Some(source),
                     fd.as_raw_fd(),
-                ),
+                )?,
                 Source::Client(client) => push(
                     &mut descriptors,
                     "control-client",
@@ -2883,7 +3067,7 @@ impl Manager {
                     None,
                     Some(source),
                     client.fd.as_raw_fd(),
-                ),
+                )?,
                 Source::LogWaiter(fd, _) => push(
                     &mut descriptors,
                     "log-waiter",
@@ -2891,7 +3075,7 @@ impl Manager {
                     None,
                     Some(source),
                     fd.as_raw_fd(),
-                ),
+                )?,
                 Source::Cgroup(file, unit) => push(
                     &mut descriptors,
                     "cgroup-event-source",
@@ -2899,7 +3083,7 @@ impl Manager {
                     Some(*unit),
                     Some(source),
                     file.as_raw_fd(),
-                ),
+                )?,
                 Source::Activation(watch, unit) => {
                     for (index, fd) in watch.raw_fds().into_iter().enumerate() {
                         if let Some(fd) = fd {
@@ -2910,7 +3094,7 @@ impl Manager {
                                 Some(*unit),
                                 Some(source),
                                 fd,
-                            );
+                            )?;
                         }
                     }
                     for (directory, fd) in watch.path_subject_fds() {
@@ -2925,13 +3109,15 @@ impl Manager {
                             Some(*unit),
                             Some(source),
                             fd,
-                        );
+                        )?;
                     }
                 }
             }
         }
 
-        let mut seen = HashSet::with_capacity(descriptors.len());
+        let mut seen = HashSet::new();
+        seen.try_reserve(descriptors.len())
+            .map_err(io::Error::other)?;
         for descriptor in &descriptors {
             if !seen.insert(descriptor.fd) {
                 return Err(io::Error::other(format!(
@@ -3078,7 +3264,7 @@ fn inventory_process(
     process_role: &'static str,
     unit: usize,
     descriptors: &mut Vec<Descriptor>,
-) {
+) -> io::Result<()> {
     if let Some(pidfd) = &process.pidfd {
         push(
             descriptors,
@@ -3087,7 +3273,7 @@ fn inventory_process(
             Some(unit),
             None,
             pidfd.as_raw_fd(),
-        );
+        )?;
     }
     if let Some(group) = &process.group {
         push(
@@ -3097,7 +3283,7 @@ fn inventory_process(
             Some(unit),
             None,
             group.events.as_raw_fd(),
-        );
+        )?;
     }
     if let Some(handoff) = &process.handoff {
         push(
@@ -3107,7 +3293,7 @@ fn inventory_process(
             Some(unit),
             None,
             handoff.runtime_fd(),
-        );
+        )?;
     }
     match &process.mount_job {
         Some(MountJob::Attach(reply)) => push(
@@ -3117,7 +3303,7 @@ fn inventory_process(
             Some(unit),
             None,
             reply.as_raw_fd(),
-        ),
+        )?,
         Some(MountJob::CryptAttach(reply)) => push(
             descriptors,
             "crypt-reply",
@@ -3125,7 +3311,7 @@ fn inventory_process(
             Some(unit),
             None,
             reply.as_raw_fd(),
-        ),
+        )?,
         Some(MountJob::Automount { reply, events }) => {
             push(
                 descriptors,
@@ -3134,7 +3320,7 @@ fn inventory_process(
                 Some(unit),
                 None,
                 reply.as_raw_fd(),
-            );
+            )?;
             push(
                 descriptors,
                 "automount-events",
@@ -3142,10 +3328,11 @@ fn inventory_process(
                 Some(unit),
                 None,
                 events.as_raw_fd(),
-            );
+            )?;
         }
         Some(MountJob::Detach | MountJob::Expire) | None => {}
     }
+    Ok(())
 }
 
 #[cfg(test)]

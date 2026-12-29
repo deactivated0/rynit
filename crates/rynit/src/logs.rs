@@ -129,32 +129,33 @@ impl Logs {
     }
 
     pub fn snapshot(&self) -> std::io::Result<LogsSnapshot> {
-        let records = self
-            .ring
-            .iter()
-            .map(|record| {
-                let unit = match &record.unit {
+        let mut records = Vec::new();
+        records
+            .try_reserve_exact(self.ring.len())
+            .map_err(std::io::Error::other)?;
+        for record in &self.ring {
+            let unit =
+                match &record.unit {
                     UnitName::Live(id) => SnapshotUnit::Live(u32::try_from(*id).map_err(|_| {
                         std::io::Error::other("live log unit exceeds snapshot range")
                     })?),
-                    UnitName::Removed(name) => SnapshotUnit::Removed(name.to_string()),
+                    UnitName::Removed(name) => SnapshotUnit::Removed(try_clone_string(name)?),
                 };
-                let level = match record.level {
-                    "info" => 0,
-                    "err" => 1,
-                    "warning" => 2,
-                    _ => return Err(std::io::Error::other("unknown log severity")),
-                };
-                Ok(SnapshotRecord {
-                    at_ms: record.at_ms,
-                    wall_ms: record.wall_ms,
-                    seq: record.seq,
-                    unit,
-                    level,
-                    text: record.text.clone(),
-                })
-            })
-            .collect::<std::io::Result<Vec<_>>>()?;
+            let level = match record.level {
+                "info" => 0,
+                "err" => 1,
+                "warning" => 2,
+                _ => return Err(std::io::Error::other("unknown log severity")),
+            };
+            records.push(SnapshotRecord {
+                at_ms: record.at_ms,
+                wall_ms: record.wall_ms,
+                seq: record.seq,
+                unit,
+                level,
+                text: try_clone_string(&record.text)?,
+            });
+        }
         let snapshot = LogsSnapshot {
             cursor: self.cursor,
             records,
@@ -165,42 +166,39 @@ impl Logs {
 
     pub fn from_snapshot(snapshot: LogsSnapshot, unit_count: usize) -> std::io::Result<Self> {
         snapshot.validate(unit_count)?;
-        let ring = snapshot
-            .records
-            .into_iter()
-            .map(|record| {
-                let unit = match record.unit {
-                    SnapshotUnit::Live(id) => {
-                        UnitName::Live(usize::try_from(id).map_err(|_| {
-                            std::io::Error::new(
-                                std::io::ErrorKind::InvalidData,
-                                "live log snapshot unit is out of bounds",
-                            )
-                        })?)
-                    }
-                    SnapshotUnit::Removed(name) => UnitName::Removed(name.into_boxed_str()),
-                };
-                let level = match record.level {
-                    0 => "info",
-                    1 => "err",
-                    2 => "warning",
-                    _ => {
-                        return Err(std::io::Error::new(
-                            std::io::ErrorKind::InvalidData,
-                            "log snapshot severity is out of bounds",
-                        ));
-                    }
-                };
-                Ok(Record {
-                    at_ms: record.at_ms,
-                    wall_ms: record.wall_ms,
-                    seq: record.seq,
-                    unit,
-                    level,
-                    text: record.text,
-                })
-            })
-            .collect::<std::io::Result<VecDeque<_>>>()?;
+        let mut ring = VecDeque::new();
+        ring.try_reserve(snapshot.records.len())
+            .map_err(std::io::Error::other)?;
+        for record in snapshot.records {
+            let unit = match record.unit {
+                SnapshotUnit::Live(id) => UnitName::Live(usize::try_from(id).map_err(|_| {
+                    std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        "live log snapshot unit is out of bounds",
+                    )
+                })?),
+                SnapshotUnit::Removed(name) => UnitName::Removed(name.into_boxed_str()),
+            };
+            let level = match record.level {
+                0 => "info",
+                1 => "err",
+                2 => "warning",
+                _ => {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        "log snapshot severity is out of bounds",
+                    ));
+                }
+            };
+            ring.push_back(Record {
+                at_ms: record.at_ms,
+                wall_ms: record.wall_ms,
+                seq: record.seq,
+                unit,
+                level,
+                text: record.text,
+            });
+        }
         Ok(Self {
             ring,
             cursor: snapshot.cursor,
@@ -295,6 +293,15 @@ impl Logs {
         }
         out
     }
+}
+
+fn try_clone_string(value: &str) -> std::io::Result<String> {
+    let mut clone = String::new();
+    clone
+        .try_reserve_exact(value.len())
+        .map_err(std::io::Error::other)?;
+    clone.push_str(value);
+    Ok(clone)
 }
 
 pub(crate) fn wall_clock_ms() -> u128 {

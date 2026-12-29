@@ -160,3 +160,27 @@ The full workspace all-target suite passed 410 tests serially, including all
 and formatting passed. No boot,
 latency, allocation-count, or RSS improvement has been measured; KVM remains
 unavailable to this account.
+
+## Fallible re-exec snapshot construction
+
+Manager re-exec now reserves known snapshot sizes through fallible allocation
+APIs for lifecycle records, scheduler queues and samples, storage records,
+activation watches, accepted-connection queues, request records, log readers,
+and descriptor manifests. Descriptor inventory growth checks each additional
+reservation. The support check pre-reserves its temporary PID, log, notify,
+timer, path, socket, and automount indexes. Re-exec descriptor inheritance
+lists also calculate and reserve their full known capacity before filling.
+
+The bounded log-ring snapshot copies record text and removed-unit names through
+fallible string reservations. Snapshot-to-ring reconstruction reserves the
+known record count before inserting. Re-exec's temporary enabled-unit vector
+was removed; it now compares the ordered iterators directly. These changes are
+on the explicit re-exec and diagnostic snapshot paths, not the idle event loop.
+
+The full serial workspace all-target suite passed 410 tests (Rynit 359,
+compatibility 5, gaming policy 24, migration 22). Strict Rynit Clippy and
+formatting passed. This reduces avoidable infallible allocations in the
+covered snapshot paths; other standard-library allocations remain elsewhere
+in encoding, restore, and manager operations. No boot timing, memory, or
+allocation-count improvement has been measured, and the current KVM benchmark
+table remains unmeasured. No GPU or gaming benchmark was run.
