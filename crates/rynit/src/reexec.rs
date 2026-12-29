@@ -7,6 +7,7 @@
 
 use rustix::io::{FdFlags, fcntl_getfd, fcntl_setfd};
 use std::collections::{HashMap, HashSet};
+use std::hash::Hash;
 use std::io::{self, Write};
 use std::os::fd::{AsRawFd, BorrowedFd, FromRawFd, OwnedFd};
 
@@ -162,7 +163,8 @@ pub fn create_rollback_bundle(source_fds: &[i32]) -> io::Result<RollbackBundle> 
     if source_fds.is_empty() || source_fds.len() > MAX_ENTRIES {
         return Err(invalid("rollback descriptor count is out of bounds"));
     }
-    let mut sources = source_fds.to_vec();
+    let mut sources = try_vec_with_capacity(source_fds.len())?;
+    sources.extend_from_slice(source_fds);
     sources.sort_unstable();
     if sources.iter().any(|fd| *fd < 3) || sources.windows(2).any(|pair| pair[0] == pair[1]) {
         return Err(invalid(
@@ -201,9 +203,13 @@ pub fn create_rollback_bundle(source_fds: &[i32]) -> io::Result<RollbackBundle> 
         .checked_add(1)
         .ok_or_else(|| invalid("rollback descriptor number overflow"))?;
 
-    let mut descriptors = Vec::with_capacity(sources.len() + 1);
+    let descriptor_capacity = sources
+        .len()
+        .checked_add(1)
+        .ok_or_else(|| invalid("rollback descriptor count overflow"))?;
+    let mut descriptors = try_vec_with_capacity(descriptor_capacity)?;
     descriptors.push(executable_copy);
-    let mut mapping = Vec::with_capacity(sources.len());
+    let mut mapping = try_vec_with_capacity(sources.len())?;
     for source in sources {
         let duplicate = duplicate_cloexec(source, next)?;
         next = duplicate
@@ -214,7 +220,12 @@ pub fn create_rollback_bundle(source_fds: &[i32]) -> io::Result<RollbackBundle> 
         descriptors.push(duplicate);
     }
 
-    let mut payload = Vec::with_capacity(ROLLBACK_HEADER_LEN + mapping.len() * ROLLBACK_ENTRY_LEN);
+    let payload_len = mapping
+        .len()
+        .checked_mul(ROLLBACK_ENTRY_LEN)
+        .and_then(|length| ROLLBACK_HEADER_LEN.checked_add(length))
+        .ok_or_else(|| invalid("rollback manifest length overflow"))?;
+    let mut payload = try_vec_with_capacity(payload_len)?;
     payload.extend_from_slice(ROLLBACK_MAGIC);
     payload.extend_from_slice(&ROLLBACK_VERSION.to_le_bytes());
     payload.extend_from_slice(&0u16.to_le_bytes());
@@ -277,8 +288,12 @@ pub unsafe fn read_rollback_info(manifest_fd: i32) -> io::Result<RollbackInfo> {
     if count == 0 || count > MAX_ENTRIES || payload.len() != expected || executable_fd < 3 {
         return Err(invalid("rollback manifest descriptor count is invalid"));
     }
-    let mut descriptors = Vec::with_capacity(count);
-    let mut seen = HashSet::with_capacity(count * 2 + 2);
+    let descriptor_slots = count
+        .checked_mul(2)
+        .and_then(|slots| slots.checked_add(2))
+        .ok_or_else(|| invalid("rollback descriptor count overflow"))?;
+    let mut descriptors = try_vec_with_capacity(count)?;
+    let mut seen = try_hash_set_with_capacity(descriptor_slots)?;
     seen.insert(manifest_fd);
     if !seen.insert(executable_fd) {
         return Err(invalid("rollback manifest contains duplicate descriptors"));
@@ -298,8 +313,13 @@ pub unsafe fn read_rollback_info(manifest_fd: i32) -> io::Result<RollbackInfo> {
         previous_source = source;
         descriptors.push((source, backup));
     }
+    let owned_count = descriptors
+        .len()
+        .checked_add(2)
+        .ok_or_else(|| invalid("rollback owned descriptor count overflow"))?;
+    let owned = try_vec_with_capacity(owned_count)?;
     let mut info = RollbackInfo {
-        owned: Vec::new(),
+        owned,
         executable_fd,
         descriptors,
     };
@@ -317,10 +337,16 @@ pub unsafe fn read_rollback_info(manifest_fd: i32) -> io::Result<RollbackInfo> {
     }
     // SAFETY: all slots were checked open and pairwise distinct above.
     // The caller transfers ownership only after the final fallible check.
-    info.owned = std::iter::once(manifest_fd)
-        .chain(info.backup_fds())
-        .map(|fd| unsafe { OwnedFd::from_raw_fd(fd) })
-        .collect();
+    info.owned
+        .push(unsafe { OwnedFd::from_raw_fd(manifest_fd) });
+    // SAFETY: the executable and backup slots were verified open and pairwise
+    // distinct above; the caller transfers ownership on successful return.
+    info.owned
+        .push(unsafe { OwnedFd::from_raw_fd(info.executable_fd) });
+    for &(_, backup) in &info.descriptors {
+        // SAFETY: each backup slot was verified open and pairwise distinct.
+        info.owned.push(unsafe { OwnedFd::from_raw_fd(backup) });
+    }
     Ok(info)
 }
 
@@ -429,7 +455,8 @@ pub fn read_sealed_memfd(fd: BorrowedFd<'_>) -> io::Result<Vec<u8>> {
         return Err(invalid("handoff payload is not fully sealed"));
     }
     let length = stat.st_size as usize;
-    let mut payload = vec![0; length];
+    let mut payload = try_vec_with_capacity(length)?;
+    payload.resize(length, 0);
     let mut offset = 0;
     while offset < length {
         // SAFETY: the destination slice is writable and in bounds; pread does
@@ -495,8 +522,8 @@ impl<'fd> FdInheritanceGuard<'fd> {
         if descriptors.len() > MAX_INHERITED_HANDOFF_DESCRIPTORS {
             return Err(invalid("too many descriptors for an exec handoff"));
         }
-        let mut seen = HashSet::with_capacity(descriptors.len());
-        let mut saved = Vec::with_capacity(descriptors.len());
+        let mut seen = try_hash_set_with_capacity(descriptors.len())?;
+        let mut saved = try_vec_with_capacity(descriptors.len())?;
         for &fd in descriptors {
             if !seen.insert(fd.as_raw_fd()) {
                 return Err(invalid("duplicate descriptor in exec handoff"));
@@ -1188,10 +1215,26 @@ impl RequestSnapshot {
     }
 
     fn validate_sources(&self, manifest: &DescriptorManifest) -> io::Result<()> {
-        let clients: HashSet<u64> = self.clients.iter().map(|client| client.token).collect();
-        let waiters: HashSet<u64> = self.log_waiters.iter().map(|waiter| waiter.token).collect();
-        let mut manifest_clients = HashSet::new();
-        let mut manifest_waiters = HashSet::new();
+        let mut clients = try_hash_set_with_capacity(self.clients.len())?;
+        for client in &self.clients {
+            clients.insert(client.token);
+        }
+        let mut waiters = try_hash_set_with_capacity(self.log_waiters.len())?;
+        for waiter in &self.log_waiters {
+            waiters.insert(waiter.token);
+        }
+        let client_count = manifest
+            .entries
+            .iter()
+            .filter(|entry| entry.role == DescriptorRole::ControlClient)
+            .count();
+        let waiter_count = manifest
+            .entries
+            .iter()
+            .filter(|entry| entry.role == DescriptorRole::LogWaiter)
+            .count();
+        let mut manifest_clients = try_hash_set_with_capacity(client_count)?;
+        let mut manifest_waiters = try_hash_set_with_capacity(waiter_count)?;
         for entry in &manifest.entries {
             match entry.role {
                 DescriptorRole::ControlClient => {
@@ -1232,7 +1275,7 @@ impl RequestSnapshot {
                     .ok_or_else(|| invalid("request snapshot length overflow"))?,
             )
             .ok_or_else(|| invalid("request snapshot length overflow"))?;
-        let mut out = Vec::with_capacity(total);
+        let mut out = try_vec_with_capacity(total)?;
         out.extend_from_slice(REQUEST_MAGIC);
         out.extend_from_slice(&REQUEST_VERSION.to_le_bytes());
         out.extend_from_slice(&0u16.to_le_bytes());
@@ -1298,8 +1341,8 @@ impl RequestSnapshot {
         if expected != bytes.len() {
             return Err(invalid("request snapshot counts do not match length"));
         }
-        let mut clients = Vec::with_capacity(client_count);
-        let mut waiters = Vec::with_capacity(waiter_count);
+        let mut clients = try_vec_with_capacity(client_count)?;
+        let mut waiters = try_vec_with_capacity(waiter_count)?;
         let mut offset = REQUEST_HEADER_LEN;
         for _ in 0..client_count {
             let record = &bytes[offset..offset + REQUEST_RECORD_LEN];
@@ -1401,8 +1444,18 @@ impl AutomountSnapshot {
                 "automount snapshot and descriptor manifest identify different manager state",
             ));
         }
-        let mut controls = HashMap::new();
-        let mut watches = HashMap::new();
+        let control_count = manifest
+            .entries
+            .iter()
+            .filter(|entry| entry.role == DescriptorRole::ActivationControl)
+            .count();
+        let watch_count = manifest
+            .entries
+            .iter()
+            .filter(|entry| entry.role == DescriptorRole::ActivationWatch)
+            .count();
+        let mut controls = try_hash_map_with_capacity(control_count)?;
+        let mut watches = try_hash_map_with_capacity(watch_count)?;
         for entry in &manifest.entries {
             let Some(source) = entry.source else {
                 continue;
@@ -1472,7 +1525,7 @@ impl AutomountSnapshot {
         if total > MAX_AUTOMOUNT_BYTES || total > u32::MAX as usize {
             return Err(invalid("automount snapshot exceeds its bounds"));
         }
-        let mut out = Vec::with_capacity(total);
+        let mut out = try_vec_with_capacity(total)?;
         out.extend_from_slice(AUTOMOUNT_MAGIC);
         out.extend_from_slice(&AUTOMOUNT_VERSION.to_le_bytes());
         out.extend_from_slice(&0u16.to_le_bytes());
@@ -1523,7 +1576,7 @@ impl AutomountSnapshot {
                 "automount record count does not match its envelope",
             ));
         }
-        let mut watches = Vec::with_capacity(count);
+        let mut watches = try_vec_with_capacity(count)?;
         for index in 0..count {
             let start = AUTOMOUNT_HEADER_LEN + index * AUTOMOUNT_RECORD_LEN;
             let record = &bytes[start..start + AUTOMOUNT_RECORD_LEN];
@@ -1568,7 +1621,7 @@ impl TimerActivationSnapshot {
             return Err(invalid("timer activation snapshot bounds are invalid"));
         }
         let mut previous_source = 0;
-        let mut units = HashSet::with_capacity(self.watches.len());
+        let mut units = try_hash_set_with_capacity(self.watches.len())?;
         for watch in &self.watches {
             if watch.source == 0
                 || watch.source <= previous_source
@@ -1619,7 +1672,12 @@ impl TimerActivationSnapshot {
                 "timer activation snapshot and descriptor manifest identify different manager state",
             ));
         }
-        let mut descriptors = HashMap::new();
+        let descriptor_count = manifest
+            .entries
+            .iter()
+            .filter(|entry| entry.role == DescriptorRole::TimerWatch)
+            .count();
+        let mut descriptors = try_hash_map_with_capacity(descriptor_count)?;
         for entry in &manifest.entries {
             if entry.role != DescriptorRole::TimerWatch {
                 continue;
@@ -1700,7 +1758,7 @@ impl TimerActivationSnapshot {
     pub fn encode(&self) -> io::Result<Vec<u8>> {
         self.validate()?;
         let total = TIMER_ACTIVATION_HEADER_LEN + self.watches.len() * TIMER_ACTIVATION_RECORD_LEN;
-        let mut out = Vec::with_capacity(total);
+        let mut out = try_vec_with_capacity(total)?;
         out.extend_from_slice(TIMER_ACTIVATION_MAGIC);
         out.extend_from_slice(&TIMER_ACTIVATION_VERSION.to_le_bytes());
         out.extend_from_slice(&0u16.to_le_bytes());
@@ -1756,7 +1814,7 @@ impl TimerActivationSnapshot {
                 "timer activation count does not match its envelope",
             ));
         }
-        let mut watches = Vec::with_capacity(count);
+        let mut watches = try_vec_with_capacity(count)?;
         for index in 0..count {
             let start = TIMER_ACTIVATION_HEADER_LEN + index * TIMER_ACTIVATION_RECORD_LEN;
             let record = &bytes[start..start + TIMER_ACTIVATION_RECORD_LEN];
@@ -1893,7 +1951,16 @@ impl StorageSnapshot {
             ));
         }
 
-        let mut expected = HashMap::new();
+        let expected_capacity = self.workers.iter().try_fold(0usize, |count, worker| {
+            count
+                .checked_add(match worker.kind {
+                    1 | 2 => 1,
+                    3 => 2,
+                    _ => 0,
+                })
+                .ok_or_else(|| invalid("storage worker count overflow"))
+        })?;
+        let mut expected = try_hash_map_with_capacity(expected_capacity)?;
         for worker in &self.workers {
             let process = worker.process as u8;
             match worker.kind {
@@ -1980,7 +2047,7 @@ impl StorageSnapshot {
             + self.mounts.len() * MOUNT_RECORD_LEN
             + self.pending_unmounts.len() * 4
             + self.workers.len() * MOUNT_WORKER_RECORD_LEN;
-        let mut out = Vec::with_capacity(total);
+        let mut out = try_vec_with_capacity(total)?;
         out.extend_from_slice(STORAGE_MAGIC);
         out.extend_from_slice(&STORAGE_VERSION.to_le_bytes());
         out.extend_from_slice(&0u16.to_le_bytes());
@@ -2064,7 +2131,7 @@ impl StorageSnapshot {
             return Err(invalid("storage snapshot counts do not match its length"));
         }
 
-        let mut mounts = Vec::with_capacity(mount_count);
+        let mut mounts = try_vec_with_capacity(mount_count)?;
         for index in 0..mount_count {
             let start = STORAGE_HEADER_LEN + index * MOUNT_RECORD_LEN;
             if read_u32(bytes, start + 4)? != 0 {
@@ -2075,11 +2142,11 @@ impl StorageSnapshot {
                 identity: read_u128(bytes, start + 8)?,
             });
         }
-        let mut pending_unmounts = Vec::with_capacity(pending_count);
+        let mut pending_unmounts = try_vec_with_capacity(pending_count)?;
         for index in 0..pending_count {
             pending_unmounts.push(read_u32(bytes, mounts_end + index * 4)?);
         }
-        let mut workers = Vec::with_capacity(worker_count);
+        let mut workers = try_vec_with_capacity(worker_count)?;
         for index in 0..worker_count {
             let start = pending_end + index * MOUNT_WORKER_RECORD_LEN;
             if read_u16(bytes, start + 6)? != 0 {
@@ -2145,12 +2212,16 @@ impl LogReaderSnapshot {
                 "log-reader snapshot and descriptor manifest identify different manager state",
             ));
         }
-        let readers: HashMap<u64, u32> = self
-            .readers
+        let mut readers = try_hash_map_with_capacity(self.readers.len())?;
+        for reader in &self.readers {
+            readers.insert(reader.token, reader.unit);
+        }
+        let descriptor_count = manifest
+            .entries
             .iter()
-            .map(|reader| (reader.token, reader.unit))
-            .collect();
-        let mut descriptors = HashMap::new();
+            .filter(|entry| entry.role == DescriptorRole::LogReader)
+            .count();
+        let mut descriptors = try_hash_map_with_capacity(descriptor_count)?;
         for entry in &manifest.entries {
             if entry.role == DescriptorRole::LogReader {
                 let token = entry
@@ -2199,7 +2270,7 @@ impl LogReaderSnapshot {
             .checked_add(payload_len)
             .filter(|&length| length <= MAX_LOG_READER_BYTES && length <= u32::MAX as usize)
             .ok_or_else(|| invalid("log-reader snapshot exceeds maximum length"))?;
-        let mut out = Vec::with_capacity(total);
+        let mut out = try_vec_with_capacity(total)?;
         out.extend_from_slice(LOG_READER_MAGIC);
         out.extend_from_slice(&LOG_READER_VERSION.to_le_bytes());
         out.extend_from_slice(&0u16.to_le_bytes());
@@ -2248,7 +2319,7 @@ impl LogReaderSnapshot {
         if count > MAX_ENTRIES {
             return Err(invalid("log-reader count is out of bounds"));
         }
-        let mut readers = Vec::with_capacity(count);
+        let mut readers = try_vec_with_capacity(count)?;
         let mut offset = LOG_READER_HEADER_LEN;
         for _ in 0..count {
             let end = offset
@@ -2267,10 +2338,11 @@ impl LogReaderSnapshot {
             let line_end = end
                 .checked_add(line_len)
                 .ok_or_else(|| invalid("log-reader line length overflow"))?;
-            let partial_line = bytes
-                .get(end..line_end)
-                .ok_or_else(|| invalid("truncated log-reader partial line"))?
-                .to_vec();
+            let partial_line = try_copy_slice(
+                bytes
+                    .get(end..line_end)
+                    .ok_or_else(|| invalid("truncated log-reader partial line"))?,
+            )?;
             readers.push(LogReaderRecord {
                 token: read_u64(record, 0)?,
                 unit: read_u32(record, 8)?,
@@ -2357,7 +2429,7 @@ impl LogRingSnapshot {
             .checked_add(payload_len)
             .filter(|&length| length <= MAX_LOG_RING_BYTES && length <= u32::MAX as usize)
             .ok_or_else(|| invalid("log-ring snapshot exceeds maximum length"))?;
-        let mut out = Vec::with_capacity(total);
+        let mut out = try_vec_with_capacity(total)?;
         out.extend_from_slice(LOG_RING_MAGIC);
         out.extend_from_slice(&LOG_RING_VERSION.to_le_bytes());
         out.extend_from_slice(&0u16.to_le_bytes());
@@ -2412,7 +2484,7 @@ impl LogRingSnapshot {
         if count > crate::logs::MAX_RECORDS {
             return Err(invalid("log-ring record count is out of bounds"));
         }
-        let mut records = Vec::with_capacity(count);
+        let mut records = try_vec_with_capacity(count)?;
         let mut offset = LOG_RING_HEADER_LEN;
         for _ in 0..count {
             let record_end = offset
@@ -2443,11 +2515,10 @@ impl LogRingSnapshot {
                 .get(name_end..text_end)
                 .ok_or_else(|| invalid("truncated log-ring text"))?;
             let unit = if unit == u32::MAX {
-                crate::logs::SnapshotUnit::Removed(
+                crate::logs::SnapshotUnit::Removed(try_clone_str(
                     std::str::from_utf8(unit_name)
-                        .map_err(|_| invalid("log-ring unit name is not UTF-8"))?
-                        .to_owned(),
-                )
+                        .map_err(|_| invalid("log-ring unit name is not UTF-8"))?,
+                )?)
             } else {
                 if name_len != 0 {
                     return Err(invalid("live log-ring unit has an unexpected name"));
@@ -2460,9 +2531,9 @@ impl LogRingSnapshot {
                 seq: read_u64(record, 0)?,
                 unit,
                 level: record[36],
-                text: std::str::from_utf8(text)
-                    .map_err(|_| invalid("log-ring text is not UTF-8"))?
-                    .to_owned(),
+                text: try_clone_str(
+                    std::str::from_utf8(text).map_err(|_| invalid("log-ring text is not UTF-8"))?,
+                )?,
             });
             offset = text_end;
         }
@@ -2488,6 +2559,10 @@ impl LogRingSnapshot {
 
 impl PathWatchSnapshot {
     fn validate(&self) -> io::Result<()> {
+        self.validate_len().map(|_| ())
+    }
+
+    fn validate_len(&self) -> io::Result<usize> {
         if self.unit_count == 0
             || self.unit_count as usize > MAX_LIFECYCLE_UNITS
             || self.target >= self.unit_count
@@ -2495,8 +2570,8 @@ impl PathWatchSnapshot {
         {
             return Err(invalid("path-watch manager identity is out of bounds"));
         }
-        let mut sources = HashSet::with_capacity(self.watches.len());
-        let mut units = HashSet::with_capacity(self.watches.len());
+        let mut sources = try_hash_set_with_capacity(self.watches.len())?;
+        let mut units = try_hash_set_with_capacity(self.watches.len())?;
         let mut monitors = 0usize;
         let mut routes = 0usize;
         let mut total = PATH_WATCH_HEADER_LEN;
@@ -2563,7 +2638,7 @@ impl PathWatchSnapshot {
         if total > MAX_PATH_WATCH_BYTES || total > u32::MAX as usize {
             return Err(invalid("path-watch snapshot exceeds maximum length"));
         }
-        Ok(())
+        Ok(total)
     }
 
     fn validate_manifest(&self, manifest: &DescriptorManifest) -> io::Result<()> {
@@ -2577,18 +2652,33 @@ impl PathWatchSnapshot {
                 "path-watch snapshot and descriptor manifest identify different manager state",
             ));
         }
-        let activation = manifest
+        let activation_count = manifest
             .entries
             .iter()
             .filter(|entry| entry.role == DescriptorRole::ActivationWatch)
-            .filter_map(|entry| entry.source.map(|source| (source, entry.unit)))
-            .collect::<HashMap<_, _>>();
-        let watch_sources = self
-            .watches
-            .iter()
-            .map(|watch| (watch.source, watch.unit))
-            .collect::<HashMap<_, _>>();
-        let mut subject_fds = HashSet::with_capacity(manifest.entries.len());
+            .count();
+        let mut activation = try_hash_map_with_capacity(activation_count)?;
+        for entry in &manifest.entries {
+            if entry.role == DescriptorRole::ActivationWatch
+                && let Some(source) = entry.source
+            {
+                activation.insert(source, entry.unit);
+            }
+        }
+        let mut watch_sources = try_hash_map_with_capacity(self.watches.len())?;
+        for watch in &self.watches {
+            watch_sources.insert(watch.source, watch.unit);
+        }
+        let subject_fd_count = self.watches.iter().try_fold(0usize, |count, watch| {
+            watch.monitors.iter().try_fold(count, |count, monitor| {
+                let monitor_fds = usize::from(monitor.subject_parent_fd.is_some())
+                    + usize::from(monitor.subject_directory_fd.is_some());
+                count
+                    .checked_add(monitor_fds)
+                    .ok_or_else(|| invalid("path subject descriptor count overflow"))
+            })
+        })?;
+        let mut subject_fds = try_hash_set_with_capacity(subject_fd_count)?;
         for watch in &self.watches {
             if activation.get(&watch.source) != Some(&Some(watch.unit)) {
                 return Err(invalid(
@@ -2640,8 +2730,8 @@ impl PathWatchSnapshot {
     }
 
     pub fn encode(&self) -> io::Result<Vec<u8>> {
-        self.validate()?;
-        let mut out = Vec::with_capacity(MAX_PATH_WATCH_BYTES.min(256));
+        let total = self.validate_len()?;
+        let mut out = try_vec_with_capacity(total)?;
         out.extend_from_slice(PATH_WATCH_MAGIC);
         out.extend_from_slice(&PATH_WATCH_VERSION.to_le_bytes());
         out.extend_from_slice(&0u16.to_le_bytes());
@@ -2690,10 +2780,7 @@ impl PathWatchSnapshot {
                 }
             }
         }
-        let total = out.len();
-        if total > MAX_PATH_WATCH_BYTES {
-            return Err(invalid("path-watch snapshot exceeds maximum length"));
-        }
+        debug_assert_eq!(out.len(), total);
         out[12..16].copy_from_slice(&(total as u32).to_le_bytes());
         Ok(out)
     }
@@ -2718,7 +2805,7 @@ impl PathWatchSnapshot {
         if watch_count > MAX_LIFECYCLE_UNITS {
             return Err(invalid("path-watch count is out of bounds"));
         }
-        let mut watches = Vec::with_capacity(watch_count);
+        let mut watches = try_vec_with_capacity(watch_count)?;
         let mut offset = PATH_WATCH_HEADER_LEN;
         let mut route_count = 0usize;
         for _ in 0..watch_count {
@@ -2732,7 +2819,7 @@ impl PathWatchSnapshot {
             if monitor_count == 0 || monitor_count > MAX_LIFECYCLE_UNITS {
                 return Err(invalid("path-watch monitor count is out of bounds"));
             }
-            let mut monitors = Vec::with_capacity(monitor_count);
+            let mut monitors = try_vec_with_capacity(monitor_count)?;
             offset = fixed_end;
             for _ in 0..monitor_count {
                 let monitor_end = offset
@@ -2767,7 +2854,7 @@ impl PathWatchSnapshot {
                     return Err(invalid("path route count is out of bounds"));
                 }
                 offset = monitor_end;
-                let mut routes = Vec::with_capacity(routes_in_monitor);
+                let mut routes = try_vec_with_capacity(routes_in_monitor)?;
                 for _ in 0..routes_in_monitor {
                     let route_end = offset
                         .checked_add(PATH_ROUTE_RECORD_LEN)
@@ -2803,10 +2890,20 @@ impl PathWatchSnapshot {
                     if child.contains(&0) || glob.contains(&0) {
                         return Err(invalid("path route label contains NUL"));
                     }
+                    let child = if flags & 2 != 0 {
+                        Some(try_copy_slice(child)?)
+                    } else {
+                        None
+                    };
+                    let glob = if flags & 4 != 0 {
+                        Some(try_copy_slice(glob)?)
+                    } else {
+                        None
+                    };
                     routes.push(PathRouteRecord {
                         watch_descriptor: read_u32(route, 0)? as i32,
-                        child: (flags & 2 != 0).then(|| child.to_vec()),
-                        glob: (flags & 4 != 0).then(|| glob.to_vec()),
+                        child,
+                        glob,
                         terminal: flags & 1 != 0,
                     });
                     offset = glob_end;
@@ -2853,7 +2950,7 @@ impl SocketActivationSnapshot {
         }
         let mut total = SOCKET_ACTIVATION_HEADER_LEN;
         let mut previous_source = 0;
-        let mut watch_units = HashSet::with_capacity(self.watches.len());
+        let mut watch_units = try_hash_set_with_capacity(self.watches.len())?;
         for watch in &self.watches {
             if watch.source == 0
                 || watch.source <= previous_source
@@ -2869,7 +2966,6 @@ impl SocketActivationSnapshot {
                 .ok_or_else(|| invalid("socket-activation length overflow"))?;
         }
         let mut previous_unit = None;
-        let mut queued_fds = HashSet::new();
         let mut accepted = 0usize;
         for queue in &self.queues {
             if queue.unit >= self.unit_count
@@ -2887,6 +2983,15 @@ impl SocketActivationSnapshot {
                 .checked_add(SOCKET_QUEUE_HEADER_LEN)
                 .and_then(|length| length.checked_add(queue.fds.len().checked_mul(4)?))
                 .ok_or_else(|| invalid("socket-activation length overflow"))?;
+        }
+        if accepted > MAX_LIFECYCLE_UNITS * MAX_ACCEPTED_CONNECTIONS_PER_UNIT
+            || total > MAX_SOCKET_ACTIVATION_BYTES
+            || total > u32::MAX as usize
+        {
+            return Err(invalid("socket-activation snapshot exceeds its bounds"));
+        }
+        let mut queued_fds = try_hash_set_with_capacity(accepted)?;
+        for queue in &self.queues {
             for &fd in &queue.fds {
                 if fd < 3 || !queued_fds.insert(fd) {
                     return Err(invalid(
@@ -2894,12 +2999,6 @@ impl SocketActivationSnapshot {
                     ));
                 }
             }
-        }
-        if accepted > MAX_LIFECYCLE_UNITS * MAX_ACCEPTED_CONNECTIONS_PER_UNIT
-            || total > MAX_SOCKET_ACTIVATION_BYTES
-            || total > u32::MAX as usize
-        {
-            return Err(invalid("socket-activation snapshot exceeds its bounds"));
         }
         Ok(())
     }
@@ -2915,12 +3014,19 @@ impl SocketActivationSnapshot {
                 "socket-activation snapshot and descriptor manifest identify different manager state",
             ));
         }
-        let activation = manifest
+        let activation_count = manifest
             .entries
             .iter()
             .filter(|entry| entry.role == DescriptorRole::ActivationWatch)
-            .filter_map(|entry| entry.source.map(|source| (source, entry.unit)))
-            .collect::<HashMap<_, _>>();
+            .count();
+        let mut activation = try_hash_map_with_capacity(activation_count)?;
+        for entry in &manifest.entries {
+            if entry.role == DescriptorRole::ActivationWatch
+                && let Some(source) = entry.source
+            {
+                activation.insert(source, entry.unit);
+            }
+        }
         for watch in &self.watches {
             if activation.get(&watch.source) != Some(&Some(watch.unit)) {
                 return Err(invalid(
@@ -2929,13 +3035,20 @@ impl SocketActivationSnapshot {
             }
         }
 
-        let mut manifest_queues: HashMap<u32, Vec<u32>> = HashMap::new();
+        let accepted_count = manifest
+            .entries
+            .iter()
+            .filter(|entry| entry.role == DescriptorRole::AcceptedConnection)
+            .count();
+        let mut manifest_queues = try_hash_map_with_capacity::<u32, Vec<u32>>(accepted_count)?;
         for entry in &manifest.entries {
             if entry.role == DescriptorRole::AcceptedConnection {
                 let unit = entry
                     .unit
                     .ok_or_else(|| invalid("accepted connection has no unit owner"))?;
-                manifest_queues.entry(unit).or_default().push(entry.fd);
+                let fds = manifest_queues.entry(unit).or_default();
+                fds.try_reserve(1).map_err(io::Error::other)?;
+                fds.push(entry.fd);
             }
         }
         if manifest_queues.len() != self.queues.len() {
@@ -2949,7 +3062,7 @@ impl SocketActivationSnapshot {
                     "accepted-connection queue has no manifest descriptors",
                 ));
             };
-            let mut actual = queue.fds.clone();
+            let mut actual = try_copy_slice(&queue.fds)?;
             expected.sort_unstable();
             actual.sort_unstable();
             if actual != expected {
@@ -2976,11 +3089,10 @@ impl SocketActivationSnapshot {
                 "socket-activation snapshot and lifecycle identify different manager state",
             ));
         }
-        let queue_counts = self
-            .queues
-            .iter()
-            .map(|queue| (queue.unit, queue.fds.len() as u32))
-            .collect::<HashMap<_, _>>();
+        let mut queue_counts = try_hash_map_with_capacity(self.queues.len())?;
+        for queue in &self.queues {
+            queue_counts.insert(queue.unit, queue.fds.len() as u32);
+        }
         for state in &lifecycle.units {
             if state.accepted_connections != queue_counts.get(&state.unit).copied().unwrap_or(0) {
                 return Err(invalid(
@@ -3010,7 +3122,7 @@ impl SocketActivationSnapshot {
         if total > MAX_SOCKET_ACTIVATION_BYTES || total > u32::MAX as usize {
             return Err(invalid("socket-activation snapshot exceeds its bounds"));
         }
-        let mut out = Vec::with_capacity(total);
+        let mut out = try_vec_with_capacity(total)?;
         out.extend_from_slice(SOCKET_ACTIVATION_MAGIC);
         out.extend_from_slice(&SOCKET_ACTIVATION_VERSION.to_le_bytes());
         out.extend_from_slice(&0u16.to_le_bytes());
@@ -3067,7 +3179,7 @@ impl SocketActivationSnapshot {
             return Err(invalid("socket-activation record counts are out of bounds"));
         }
         let mut offset = SOCKET_ACTIVATION_HEADER_LEN;
-        let mut watches = Vec::with_capacity(watch_count);
+        let mut watches = try_vec_with_capacity(watch_count)?;
         for _ in 0..watch_count {
             let end = offset
                 .checked_add(SOCKET_WATCH_RECORD_LEN)
@@ -3093,7 +3205,7 @@ impl SocketActivationSnapshot {
             });
             offset = end;
         }
-        let mut queues = Vec::with_capacity(queue_count);
+        let mut queues = try_vec_with_capacity(queue_count)?;
         let mut total_connections = 0usize;
         for _ in 0..queue_count {
             let header_end = offset
@@ -3123,7 +3235,7 @@ impl SocketActivationSnapshot {
             let _fds = bytes
                 .get(header_end..end)
                 .ok_or_else(|| invalid("truncated accepted-connection descriptors"))?;
-            let mut fds = Vec::with_capacity(count);
+            let mut fds = try_vec_with_capacity(count)?;
             for index in 0..count {
                 fds.push(read_u32(bytes, header_end + index * 4)?);
             }
@@ -3168,14 +3280,26 @@ impl HandoffSnapshot {
         self.timers.validate_lifecycle(&self.lifecycle)?;
         self.storage.validate_manifest(&self.manifest)?;
         self.storage.validate_lifecycle(&self.lifecycle)?;
-        let mut request_tokens: HashSet<u64> = self
+        let request_token_count = self
             .requests
             .clients
+            .len()
+            .checked_add(self.requests.log_waiters.len())
+            .ok_or_else(|| invalid("manager request token count overflow"))?;
+        let mut request_tokens = try_hash_set_with_capacity(request_token_count)?;
+        for record in &self.requests.clients {
+            request_tokens.insert(record.token);
+        }
+        for record in &self.requests.log_waiters {
+            request_tokens.insert(record.token);
+        }
+        let notification_count = self
+            .manifest
+            .entries
             .iter()
-            .map(|record| record.token)
-            .collect();
-        request_tokens.extend(self.requests.log_waiters.iter().map(|record| record.token));
-        let mut notification_units = HashSet::new();
+            .filter(|entry| entry.role == DescriptorRole::NotifySocket)
+            .count();
+        let mut notification_units = try_hash_set_with_capacity(notification_count)?;
         for entry in &self.manifest.entries {
             if entry.role != DescriptorRole::NotifySocket {
                 continue;
@@ -3205,30 +3329,22 @@ impl HandoffSnapshot {
                 "source token is shared by unrelated manager records",
             ));
         }
-        let path_sources = self
-            .path_watches
-            .watches
-            .iter()
-            .map(|watch| watch.source)
-            .collect::<HashSet<_>>();
-        let socket_sources = self
-            .socket_activations
-            .watches
-            .iter()
-            .map(|watch| watch.source)
-            .collect::<HashSet<_>>();
-        let automount_sources = self
-            .automounts
-            .watches
-            .iter()
-            .map(|watch| watch.source)
-            .collect::<HashSet<_>>();
-        let timer_sources = self
-            .timers
-            .watches
-            .iter()
-            .map(|watch| watch.source)
-            .collect::<HashSet<_>>();
+        let mut path_sources = try_hash_set_with_capacity(self.path_watches.watches.len())?;
+        for watch in &self.path_watches.watches {
+            path_sources.insert(watch.source);
+        }
+        let mut socket_sources = try_hash_set_with_capacity(self.socket_activations.watches.len())?;
+        for watch in &self.socket_activations.watches {
+            socket_sources.insert(watch.source);
+        }
+        let mut automount_sources = try_hash_set_with_capacity(self.automounts.watches.len())?;
+        for watch in &self.automounts.watches {
+            automount_sources.insert(watch.source);
+        }
+        let mut timer_sources = try_hash_set_with_capacity(self.timers.watches.len())?;
+        for watch in &self.timers.watches {
+            timer_sources.insert(watch.source);
+        }
         if self.path_watches.watches.iter().any(|watch| {
             socket_sources.contains(&watch.source)
                 || automount_sources.contains(&watch.source)
@@ -3300,19 +3416,16 @@ impl HandoffSnapshot {
             .clients
             .first()
             .map(|client| client.deadline_monotonic_ns);
-        let mut lifecycle_deadlines = self
-            .lifecycle
-            .units
-            .iter()
-            .filter(|unit| unit.deadline_monotonic_ns != u64::MAX)
-            .map(|unit| (unit.unit, unit.deadline_monotonic_ns))
-            .collect::<Vec<_>>();
-        let mut scheduler_deadlines = self
-            .scheduler
-            .deadlines
-            .iter()
-            .map(|deadline| (deadline.unit, deadline.reload, deadline.monotonic_ns))
-            .collect::<Vec<_>>();
+        let mut lifecycle_deadlines = try_vec_with_capacity(self.lifecycle.units.len())?;
+        for unit in &self.lifecycle.units {
+            if unit.deadline_monotonic_ns != u64::MAX {
+                lifecycle_deadlines.push((unit.unit, unit.deadline_monotonic_ns));
+            }
+        }
+        let mut scheduler_deadlines = try_vec_with_capacity(self.scheduler.deadlines.len())?;
+        for deadline in &self.scheduler.deadlines {
+            scheduler_deadlines.push((deadline.unit, deadline.reload, deadline.monotonic_ns));
+        }
         lifecycle_deadlines.sort_unstable();
         scheduler_deadlines.sort_unstable();
         const DEADLINE_SNAPSHOT_TOLERANCE_NS: u64 = 5_000_000;
@@ -3394,48 +3507,69 @@ impl HandoffSnapshot {
         if client.goal.is_some() || client.start_accepted {
             return Err(invalid("re-exec client has a pending unit job"));
         }
-        let client_entries = self
-            .manifest
-            .entries
-            .iter()
-            .filter(|entry| entry.role == DescriptorRole::ControlClient)
-            .collect::<Vec<_>>();
-        if client_entries.len() != 1
-            || client_entries[0].fd != client_fd
-            || client_entries[0].source != Some(client.token)
-        {
+        let mut client_entry = None;
+        for entry in &self.manifest.entries {
+            if entry.role == DescriptorRole::ControlClient && client_entry.replace(entry).is_some()
+            {
+                return Err(invalid(
+                    "re-exec client descriptor does not match its request",
+                ));
+            }
+        }
+        let Some(client_entry) = client_entry else {
+            return Err(invalid(
+                "re-exec client descriptor does not match its request",
+            ));
+        };
+        if client_entry.fd != client_fd || client_entry.source != Some(client.token) {
             return Err(invalid(
                 "re-exec client descriptor does not match its request",
             ));
         }
 
-        let mut pidfds = HashMap::<u32, usize>::new();
-        let mut cgroups = HashMap::<u32, usize>::new();
-        let mut notifications = HashMap::<u32, usize>::new();
-        let timer_units = self
-            .timers
-            .watches
+        let pidfd_count = self
+            .manifest
+            .entries
             .iter()
-            .map(|watch| watch.unit)
-            .collect::<HashSet<_>>();
-        let path_units = self
-            .path_watches
-            .watches
+            .filter(|entry| {
+                entry.role == DescriptorRole::Pidfd && entry.process == ProcessRole::Main
+            })
+            .count();
+        let cgroup_count = self
+            .manifest
+            .entries
             .iter()
-            .map(|watch| watch.unit)
-            .collect::<HashSet<_>>();
-        let socket_units = self
-            .socket_activations
-            .watches
+            .filter(|entry| {
+                entry.role == DescriptorRole::ProcessCgroup && entry.process == ProcessRole::Main
+            })
+            .count();
+        let notification_count = self
+            .manifest
+            .entries
             .iter()
-            .map(|watch| watch.unit)
-            .collect::<HashSet<_>>();
-        let automount_units = self
-            .automounts
-            .watches
-            .iter()
-            .map(|watch| watch.unit)
-            .collect::<HashSet<_>>();
+            .filter(|entry| {
+                entry.role == DescriptorRole::NotifySocket && entry.process == ProcessRole::None
+            })
+            .count();
+        let mut pidfds = try_hash_map_with_capacity::<u32, usize>(pidfd_count)?;
+        let mut cgroups = try_hash_map_with_capacity::<u32, usize>(cgroup_count)?;
+        let mut notifications = try_hash_map_with_capacity::<u32, usize>(notification_count)?;
+        let mut timer_units = try_hash_set_with_capacity(self.timers.watches.len())?;
+        for watch in &self.timers.watches {
+            timer_units.insert(watch.unit);
+        }
+        let mut path_units = try_hash_set_with_capacity(self.path_watches.watches.len())?;
+        for watch in &self.path_watches.watches {
+            path_units.insert(watch.unit);
+        }
+        let mut socket_units = try_hash_set_with_capacity(self.socket_activations.watches.len())?;
+        for watch in &self.socket_activations.watches {
+            socket_units.insert(watch.unit);
+        }
+        let mut automount_units = try_hash_set_with_capacity(self.automounts.watches.len())?;
+        for watch in &self.automounts.watches {
+            automount_units.insert(watch.unit);
+        }
         if self.path_watches.watches.iter().any(|watch| {
             watch.source >= self.requests.next_source_token
                 || self
@@ -3578,7 +3712,7 @@ impl HandoffSnapshot {
             }
         }
 
-        let mut active_process_units = HashSet::new();
+        let mut active_process_units = try_hash_set_with_capacity(self.lifecycle.units.len())?;
         for unit in &self.lifecycle.units {
             let active = unit.phase == 3;
             let allowed_flags = if active {
@@ -3737,7 +3871,7 @@ impl HandoffSnapshot {
             .and_then(|length| length.checked_add(storage.len()))
             .filter(|&length| length <= MAX_HANDOFF_BYTES && length <= u32::MAX as usize)
             .ok_or_else(|| invalid("complete handoff length is out of bounds"))?;
-        let mut out = Vec::with_capacity(total);
+        let mut out = try_vec_with_capacity(total)?;
         out.extend_from_slice(HANDOFF_MAGIC);
         out.extend_from_slice(&HANDOFF_VERSION.to_le_bytes());
         out.extend_from_slice(&0u16.to_le_bytes());
@@ -3986,7 +4120,7 @@ impl LifecycleSnapshot {
             return Err(invalid("lifecycle snapshot exceeds maximum length"));
         }
 
-        let mut out = Vec::with_capacity(total);
+        let mut out = try_vec_with_capacity(total)?;
         out.extend_from_slice(LIFECYCLE_MAGIC);
         out.extend_from_slice(&LIFECYCLE_VERSION.to_le_bytes());
         out.extend_from_slice(&0u16.to_le_bytes());
@@ -4081,7 +4215,7 @@ impl LifecycleSnapshot {
         };
         let mut graph_digest = [0; 32];
         graph_digest.copy_from_slice(&bytes[16..48]);
-        let mut units = Vec::with_capacity(count);
+        let mut units = try_vec_with_capacity(count)?;
         let mut offset = header_len;
         for _ in 0..count {
             let fixed_end = offset
@@ -4106,11 +4240,9 @@ impl LifecycleSnapshot {
             let failure = if failure_len == 0 {
                 None
             } else {
-                Some(
-                    std::str::from_utf8(failure_bytes)
-                        .map_err(|_| invalid("lifecycle failure message is not UTF-8"))?
-                        .to_owned(),
-                )
+                Some(try_clone_str(std::str::from_utf8(failure_bytes).map_err(
+                    |_| invalid("lifecycle failure message is not UTF-8"),
+                )?)?)
             };
             let mut hook_indices = [0; 3];
             for (index, slot) in hook_indices.iter_mut().enumerate() {
@@ -4176,7 +4308,8 @@ impl LifecycleSnapshot {
         {
             return Err(invalid("lifecycle manager identity is out of bounds"));
         }
-        let mut seen = vec![false; self.unit_count as usize];
+        let mut seen = try_vec_with_capacity(self.unit_count as usize)?;
+        seen.resize(self.unit_count as usize, false);
         for unit in &self.units {
             if unit.unit >= self.unit_count
                 || std::mem::replace(&mut seen[unit.unit as usize], true)
@@ -4217,7 +4350,7 @@ impl SchedulerSnapshot {
             return Err(invalid("scheduler snapshot exceeds maximum length"));
         }
 
-        let mut out = Vec::with_capacity(total);
+        let mut out = try_vec_with_capacity(total)?;
         out.extend_from_slice(SCHEDULER_MAGIC);
         out.extend_from_slice(&SCHEDULER_VERSION.to_le_bytes());
         out.extend_from_slice(&0u16.to_le_bytes());
@@ -4352,9 +4485,9 @@ impl SchedulerSnapshot {
 
         let mut graph_digest = [0; 32];
         graph_digest.copy_from_slice(&bytes[16..48]);
-        let mut ready = Vec::with_capacity(ready_count);
-        let mut deadlines = Vec::with_capacity(deadline_count);
-        let mut samples = Vec::with_capacity(sample_count);
+        let mut ready = try_vec_with_capacity(ready_count)?;
+        let mut deadlines = try_vec_with_capacity(deadline_count)?;
+        let mut samples = try_vec_with_capacity(sample_count)?;
         let mut offset = header_len;
         for _ in 0..ready_count {
             let record = &bytes[offset..offset + SCHEDULER_QUEUE_LEN];
@@ -4393,7 +4526,7 @@ impl SchedulerSnapshot {
             offset += SCHEDULER_SAMPLE_LEN;
         }
         let priorities = if flags & 2 != 0 {
-            let mut ranks = Vec::with_capacity(unit_count as usize);
+            let mut ranks = try_vec_with_capacity(unit_count as usize)?;
             for _ in 0..unit_count {
                 ranks.push(read_u64(bytes, offset)?);
                 offset += 8;
@@ -4577,7 +4710,7 @@ impl SchedulerSnapshot {
             _ => return Err(invalid("scheduler priority profile is inconsistent")),
         }
 
-        let mut queued = HashSet::with_capacity(self.ready.len());
+        let mut queued = try_hash_set_with_capacity(self.ready.len())?;
         for (index, record) in self.ready.iter().enumerate() {
             if record.unit >= self.unit_count || !queued.insert(record.unit) {
                 return Err(invalid(
@@ -4588,7 +4721,7 @@ impl SchedulerSnapshot {
                 return Err(invalid("scheduler queue is not canonically ordered"));
             }
         }
-        let mut seen_deadlines = HashSet::with_capacity(self.deadlines.len());
+        let mut seen_deadlines = try_hash_set_with_capacity(self.deadlines.len())?;
         for (index, record) in self.deadlines.iter().enumerate() {
             if record.unit >= self.unit_count
                 || !seen_deadlines.insert((record.reload, record.unit))
@@ -4664,7 +4797,7 @@ impl DescriptorManifest {
                     .ok_or_else(|| invalid("descriptor count overflow"))?,
             )
             .ok_or_else(|| invalid("manifest length overflow"))?;
-        let mut out = Vec::with_capacity(total);
+        let mut out = try_vec_with_capacity(total)?;
         out.extend_from_slice(MAGIC);
         out.extend_from_slice(&VERSION.to_le_bytes());
         out.extend_from_slice(&0u16.to_le_bytes());
@@ -4723,7 +4856,7 @@ impl DescriptorManifest {
         }
         let mut graph_digest = [0; 32];
         graph_digest.copy_from_slice(&bytes[16..48]);
-        let mut entries = Vec::with_capacity(count);
+        let mut entries = try_vec_with_capacity(count)?;
         let mut offset = HEADER_LEN;
         for _ in 0..count {
             let fd = read_u32(bytes, offset)?;
@@ -4771,13 +4904,31 @@ impl DescriptorManifest {
         if self.entries.len() > MAX_ENTRIES {
             return Err(invalid("descriptor count is out of bounds"));
         }
-        let mut fds = HashSet::with_capacity(self.entries.len());
+        let mut fds = try_hash_set_with_capacity(self.entries.len())?;
         let mut core_roles = [false; 5];
         let mut pressure_readers = 0;
         let mut pressure_cpu = false;
         let mut pressure_memory = false;
-        let mut source_roles = HashMap::<u64, u64>::new();
-        let mut activation_units = HashMap::<u64, u32>::new();
+        let source_count = self
+            .entries
+            .iter()
+            .filter(|entry| entry.source.is_some())
+            .count();
+        let activation_count = self
+            .entries
+            .iter()
+            .filter(|entry| {
+                matches!(
+                    entry.role,
+                    DescriptorRole::ActivationWatch
+                        | DescriptorRole::ActivationControl
+                        | DescriptorRole::PathSubjectParent
+                        | DescriptorRole::PathSubjectDirectory
+                )
+            })
+            .count();
+        let mut source_roles = try_hash_map_with_capacity::<u64, u64>(source_count)?;
+        let mut activation_units = try_hash_map_with_capacity::<u64, u32>(activation_count)?;
         for entry in &self.entries {
             if entry.fd < 3 {
                 return Err(invalid("descriptor number is not transferable"));
@@ -4920,6 +5071,41 @@ impl DescriptorManifest {
     }
 }
 
+fn try_vec_with_capacity<T>(capacity: usize) -> io::Result<Vec<T>> {
+    let mut values = Vec::new();
+    values
+        .try_reserve_exact(capacity)
+        .map_err(io::Error::other)?;
+    Ok(values)
+}
+
+fn try_copy_slice<T: Copy>(source: &[T]) -> io::Result<Vec<T>> {
+    let mut values = try_vec_with_capacity(source.len())?;
+    values.extend_from_slice(source);
+    Ok(values)
+}
+
+fn try_clone_str(source: &str) -> io::Result<String> {
+    let mut value = String::new();
+    value
+        .try_reserve_exact(source.len())
+        .map_err(io::Error::other)?;
+    value.push_str(source);
+    Ok(value)
+}
+
+fn try_hash_set_with_capacity<T: Eq + Hash>(capacity: usize) -> io::Result<HashSet<T>> {
+    let mut values = HashSet::new();
+    values.try_reserve(capacity).map_err(io::Error::other)?;
+    Ok(values)
+}
+
+fn try_hash_map_with_capacity<K: Eq + Hash, V>(capacity: usize) -> io::Result<HashMap<K, V>> {
+    let mut values = HashMap::new();
+    values.try_reserve(capacity).map_err(io::Error::other)?;
+    Ok(values)
+}
+
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
 }
@@ -4960,6 +5146,13 @@ fn read_u128(bytes: &[u8], offset: usize) -> io::Result<u128> {
 mod tests {
     use super::*;
     use std::os::fd::{AsFd, AsRawFd};
+
+    #[test]
+    fn handoff_allocation_reservations_report_capacity_errors() {
+        assert!(try_vec_with_capacity::<u8>(usize::MAX).is_err());
+        assert!(try_hash_set_with_capacity::<u8>(usize::MAX).is_err());
+        assert!(try_hash_map_with_capacity::<u8, u8>(usize::MAX).is_err());
+    }
 
     #[test]
     fn rollback_bundle_restores_replaced_descriptor_numbers() {
