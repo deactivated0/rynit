@@ -233,3 +233,26 @@ Artix VM validation of this exact change. The disposable deploy runner requires
 4.5 GiB free for a linked source build, while Games2 currently has 1.8 GiB free;
 the VM run is deferred until that reserve is available. No guest files were
 written by this host-only validation.
+
+## Bounded shutdown mount cleanup
+
+Shutdown mount processing retains the 4 MiB input limit and root/API-mount
+exclusions. It now counts only eligible mount paths, reserves their exact
+reference-and-depth table fallibly, and computes each path depth once before
+sorting. The previous sort recalculated slash counts inside its comparisons.
+One fallibly reserved byte buffer now decodes each escaped path and is reused
+for every unmount, removing one infallible allocation and deallocation per
+mount. Both the complete path table and the maximum decoded-path capacity are
+prepared before the first unmount begins, so reservation errors return before
+partial cleanup.
+
+Regressions cover root and API-path filtering, path-prefix boundaries, deepest
+first ordering, escaped bytes, decoder-buffer reuse, malformed escapes, and
+exact reservation for newline-only input. The serial workspace all-target
+suite passed 415 tests (Rynit 364, compatibility 5, gaming policy 24,
+migration 22), including all 57 manager integration tests. Strict workspace
+Clippy, formatting, and the optimized PID 1 build passed. This is a bounded
+allocation and syscall-adjacent CPU cleanup change; no shutdown-latency gain
+has been measured. The exact change has not yet been validated in an Artix VM
+because Games2 has 1.8 GiB free against the deploy runner's 4.5 GiB reserve.
+No GPU or gaming benchmark was run.

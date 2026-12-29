@@ -157,6 +157,67 @@ fn read_bounded_mountinfo(reader: impl Read, limit: u64) -> io::Result<String> {
     Ok(contents)
 }
 
+fn shutdown_mount_path(line: &str) -> Option<&str> {
+    let path = line.split_ascii_whitespace().nth(4)?;
+    let is_api_mount = ["/dev", "/proc", "/run", "/sys"].iter().any(|api| {
+        path == *api
+            || path
+                .strip_prefix(api)
+                .is_some_and(|suffix| suffix.starts_with('/'))
+    });
+    (path != "/" && !is_api_mount).then_some(path)
+}
+
+fn shutdown_mount_paths(contents: &str) -> io::Result<(Vec<(&str, usize)>, usize)> {
+    // Count only paths that will actually be considered for unmount. A
+    // newline-dense 4 MiB mountinfo file must not cause a much larger vector
+    // reservation based on its line count.
+    let mut count = 0;
+    let mut max_path_len = 0;
+    for line in contents.lines() {
+        if let Some(path) = shutdown_mount_path(line) {
+            count += 1;
+            max_path_len = max_path_len.max(path.len());
+        }
+    }
+
+    let mut mounts = Vec::new();
+    mounts.try_reserve_exact(count).map_err(io::Error::other)?;
+    for line in contents.lines() {
+        if let Some(path) = shutdown_mount_path(line) {
+            mounts.push((path, path.matches('/').count()));
+        }
+    }
+    mounts.sort_unstable_by_key(|(_, depth)| std::cmp::Reverse(*depth));
+    Ok((mounts, max_path_len))
+}
+
+fn decode_mount_path(encoded: &str, output: &mut Vec<u8>) -> io::Result<()> {
+    output.clear();
+    output
+        .try_reserve_exact(encoded.len())
+        .map_err(io::Error::other)?;
+    let mut bytes = encoded.as_bytes().iter().copied();
+    while let Some(byte) = bytes.next() {
+        if byte == b'\\' {
+            let digits = [bytes.next(), bytes.next(), bytes.next()];
+            if let [
+                Some(a @ b'0'..=b'3'),
+                Some(b @ b'0'..=b'7'),
+                Some(c @ b'0'..=b'7'),
+            ] = digits
+            {
+                output.push((a - b'0') * 64 + (b - b'0') * 8 + c - b'0');
+            } else {
+                return Err(io::Error::other("invalid mountinfo escape"));
+            }
+        } else {
+            output.push(byte);
+        }
+    }
+    Ok(())
+}
+
 pub fn early_mounts() -> io::Result<()> {
     use rustix::mount::{MountFlags as M, mount};
     let read_mountinfo = || {
@@ -241,50 +302,23 @@ pub fn peek_child() -> io::Result<Option<rustix::process::Pid>> {
 /// Leave the API filesystems mounted for late shutdown messages and reboot.
 pub fn unmount_for_shutdown() -> io::Result<()> {
     use rustix::mount::{MountFlags, UnmountFlags, mount_remount, unmount};
-    use std::ffi::OsString;
-    use std::os::unix::ffi::OsStringExt;
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
 
     let contents = read_bounded_mountinfo(
         std::fs::File::open("/proc/self/mountinfo")?,
         MAX_SHUTDOWN_MOUNTINFO_BYTES,
     )?;
-    let mut mounts = contents
-        .lines()
-        .filter_map(|line| line.split_ascii_whitespace().nth(4))
-        .filter(|path| {
-            *path != "/"
-                && !["/dev", "/proc", "/run", "/sys"].iter().any(|api| {
-                    *path == *api
-                        || path
-                            .strip_prefix(api)
-                            .is_some_and(|suffix| suffix.starts_with('/'))
-                })
-        })
-        .collect::<Vec<_>>();
-    mounts.sort_unstable_by_key(|path| std::cmp::Reverse(path.matches('/').count()));
-    for encoded in mounts {
-        let mut path = Vec::with_capacity(encoded.len());
-        let mut bytes = encoded.as_bytes().iter().copied();
-        while let Some(byte) = bytes.next() {
-            if byte == b'\\' {
-                let digits = [bytes.next(), bytes.next(), bytes.next()];
-                if let [
-                    Some(a @ b'0'..=b'3'),
-                    Some(b @ b'0'..=b'7'),
-                    Some(c @ b'0'..=b'7'),
-                ] = digits
-                {
-                    path.push((a - b'0') * 64 + (b - b'0') * 8 + c - b'0');
-                } else {
-                    return Err(io::Error::other("invalid mountinfo escape"));
-                }
-            } else {
-                path.push(byte);
-            }
-        }
-        let path = OsString::from_vec(path);
-        if let Err(err) = unmount(Path::new(&path), UnmountFlags::empty()) {
-            eprintln!("rynit: unmount {}: {err}", path.to_string_lossy());
+    let (mounts, max_path_len) = shutdown_mount_paths(&contents)?;
+    let mut decoded_path = Vec::new();
+    decoded_path
+        .try_reserve_exact(max_path_len)
+        .map_err(io::Error::other)?;
+    for (encoded, _) in mounts {
+        decode_mount_path(encoded, &mut decoded_path)?;
+        let target = Path::new(OsStr::from_bytes(&decoded_path));
+        if let Err(err) = unmount(target, UnmountFlags::empty()) {
+            eprintln!("rynit: unmount {}: {err}", target.display());
         }
     }
     mount_remount("/", MountFlags::RDONLY, c"")?;
@@ -294,8 +328,8 @@ pub fn unmount_for_shutdown() -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::{
-        arm_timer, decode_signal_batch, early_mount_bit, early_mount_presence,
-        early_mount_presence_from_reader, read_bounded_mountinfo,
+        arm_timer, decode_mount_path, decode_signal_batch, early_mount_bit, early_mount_presence,
+        early_mount_presence_from_reader, read_bounded_mountinfo, shutdown_mount_paths,
     };
     use rustix::time::{
         ClockId, TimerfdClockId, TimerfdFlags, clock_gettime, timerfd_create, timerfd_gettime,
@@ -397,6 +431,54 @@ mod tests {
             error.to_string(),
             "mountinfo exceeds the shutdown scan limit"
         );
+    }
+
+    #[test]
+    fn shutdown_mount_paths_exclude_api_mounts_and_sort_deepest_first() {
+        let mountinfo = concat!(
+            "1 0 0:1 / / rw - ext4 root rw\n",
+            "2 0 0:2 / /dev rw - devtmpfs devtmpfs rw\n",
+            "3 0 0:3 / /dev/pts rw - devpts devpts rw\n",
+            "4 0 0:4 / /devtools rw - tmpfs tmpfs rw\n",
+            "5 0 0:5 / /run/user/1 rw - tmpfs tmpfs rw\n",
+            "6 0 0:6 / /var/lib/app rw - ext4 /dev/vda rw\n",
+            "7 0 0:7 / /var/lib/app/cache rw - ext4 /dev/vda rw\n",
+            "8 0 0:8 / /boot rw - vfat /dev/vda rw\n",
+        );
+
+        let (mounts, max_path_len) = shutdown_mount_paths(mountinfo).unwrap();
+        let paths = mounts.iter().map(|(path, _)| *path).collect::<Vec<_>>();
+
+        assert_eq!(paths[0], "/var/lib/app/cache");
+        assert_eq!(paths[1], "/var/lib/app");
+        assert_eq!(paths.len(), 4);
+        assert!(paths.contains(&"/devtools"));
+        assert_eq!(max_path_len, "/var/lib/app/cache".len());
+        assert!(mounts.windows(2).all(|pair| pair[0].1 >= pair[1].1));
+    }
+
+    #[test]
+    fn shutdown_mount_paths_reserve_only_for_retained_paths() {
+        let mountinfo = "\n".repeat(100_000);
+
+        let (mounts, max_path_len) = shutdown_mount_paths(&mountinfo).unwrap();
+
+        assert!(mounts.is_empty());
+        assert_eq!(mounts.capacity(), 0);
+        assert_eq!(max_path_len, 0);
+    }
+
+    #[test]
+    fn shutdown_mount_path_decoder_reuses_reserved_bytes_and_rejects_bad_escapes() {
+        let mut decoded = Vec::new();
+        decode_mount_path("/mnt/a\\040b\\134c", &mut decoded).unwrap();
+        let capacity = decoded.capacity();
+        assert_eq!(decoded, b"/mnt/a b\\c");
+
+        decode_mount_path("/mnt/x", &mut decoded).unwrap();
+        assert_eq!(decoded, b"/mnt/x");
+        assert_eq!(decoded.capacity(), capacity);
+        assert!(decode_mount_path("/mnt/bad\\04", &mut decoded).is_err());
     }
 
     #[test]
