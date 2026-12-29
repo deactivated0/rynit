@@ -58,7 +58,16 @@ rynctl daemon-reexec
 [[ $(count_pipes) == "$((before + 2))" ]]
 [[ -z $(rynlog -b -u privacy-discard.service) ]]
 
-rynctl start privacy-logger.service
+if logger_start=$(rynctl start privacy-logger.service 2>&1); then
+    :
+else
+    logger_status=$?
+    logger_detail=$(rynctl status --json privacy-logger.service 2>&1 || :)
+    logger_log=$(rynlog -b -u privacy-logger.service 2>&1 || :)
+    printf 'RYNIT_PRIVACY_LOGGER_START_FAILED status=%d output=%s status_json=%s recent_logs=%s\n' \
+        "$logger_status" "$logger_start" "$logger_detail" "$logger_log" >/dev/ttyS0
+    exit "$logger_status"
+fi
 timeout 10 bash -c 'until [[ -n $(find /var/lib/rynit/log -name "*.open" -print -quit) ]]; do sleep .05; done'
 rynctl stop privacy-logger.service
 grep -F 'capture-stderr' /var/lib/rynit/log/*.rlog >/dev/null

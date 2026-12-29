@@ -93,6 +93,17 @@ fn private_dir(path: &Path) -> io::Result<()> {
     Ok(())
 }
 
+fn trusted_parent_dir(path: &Path) -> io::Result<()> {
+    let attr = fs::symlink_metadata(path)?;
+    if !attr.is_dir() || attr.uid() != geteuid().as_raw() || attr.mode() & 0o022 != 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            format!("unsafe log parent directory {}", path.display()),
+        ));
+    }
+    Ok(())
+}
+
 fn create_dir(path: &Path) -> io::Result<()> {
     match DirBuilder::new().mode(0o700).create(path) {
         Ok(()) => {}
@@ -100,6 +111,15 @@ fn create_dir(path: &Path) -> io::Result<()> {
         Err(err) => return Err(err),
     }
     private_dir(path)
+}
+
+fn create_parent_dir(path: &Path) -> io::Result<()> {
+    match DirBuilder::new().mode(0o700).create(path) {
+        Ok(()) => {}
+        Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {}
+        Err(err) => return Err(err),
+    }
+    trusted_parent_dir(path)
 }
 
 fn open_file(path: &Path, write: bool, create_new: bool) -> io::Result<File> {
@@ -212,7 +232,7 @@ fn rooted(dir: &Path) -> io::Result<bool> {
     let Some(parent) = dir.parent() else {
         return Err(io::Error::other("missing log parent directory"));
     };
-    private_dir(parent)?;
+    trusted_parent_dir(parent)?;
     private_dir(dir)?;
     Ok(true)
 }
@@ -453,7 +473,7 @@ impl Writer {
             .recursive(true)
             .mode(0o700)
             .create(parent)?;
-        create_dir(
+        create_parent_dir(
             dir.parent()
                 .ok_or_else(|| io::Error::other("missing log parent"))?,
         )?;
@@ -793,7 +813,7 @@ mod tests {
     }
 
     #[test]
-    fn existing_archive_still_requires_a_private_parent() {
+    fn existing_archive_keeps_private_data_under_a_readable_trusted_parent() {
         let temporary = Temp::new();
         let dir = temporary.archive();
         DirBuilder::new()
@@ -803,10 +823,39 @@ mod tests {
         fs::set_permissions(dir.parent().unwrap(), fs::Permissions::from_mode(0o755)).unwrap();
         DirBuilder::new().mode(0o700).create(&dir).unwrap();
 
-        let error = match snapshot(&dir) {
-            Ok(_) => panic!("reader must reject an archive under a public parent"),
-            Err(error) => error,
-        };
+        let mut writer = Writer::open(dir.clone(), BOOT_A.into(), 4096, 16384, true).unwrap();
+        append(&mut writer, 23, 1, 1, "private record");
+        writer.finish().unwrap();
+
+        assert_eq!(
+            fs::metadata(dir.parent().unwrap()).unwrap().mode() & 0o777,
+            0o755
+        );
+        assert_eq!(fs::metadata(&dir).unwrap().mode() & 0o777, 0o700);
+        assert_eq!(snapshot(&dir).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn existing_archive_rejects_a_writable_parent() {
+        let temporary = Temp::new();
+        let dir = temporary.archive();
+        DirBuilder::new()
+            .mode(0o777)
+            .create(dir.parent().unwrap())
+            .unwrap();
+        fs::set_permissions(dir.parent().unwrap(), fs::Permissions::from_mode(0o777)).unwrap();
+        DirBuilder::new().mode(0o700).create(&dir).unwrap();
+
+        assert_eq!(
+            snapshot(&dir)
+                .err()
+                .expect("reader must reject a writable parent")
+                .kind(),
+            io::ErrorKind::PermissionDenied
+        );
+        let error = Writer::open(dir, BOOT_A.into(), 4096, 16384, true)
+            .err()
+            .expect("writer must reject a writable parent");
         assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
     }
 
