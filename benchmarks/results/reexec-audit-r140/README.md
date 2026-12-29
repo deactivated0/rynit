@@ -1,5 +1,7 @@
 # Artix debug descriptor-audit path coverage (r140/r141)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This report records debug-only descriptor-manifest audits while the system manager exercised selected Artix PID 1 paths. It is evidence about runtime descriptor inventory checks, not evidence that PID 1 re-execution works: Rynit still has no lifecycle snapshot or exec handoff (`rynctl daemon-reexec` remains unsupported).
 
 ## Build and guest

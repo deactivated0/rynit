@@ -1,5 +1,7 @@
 # ExecReload Artix validation
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Scope
 
 Validate the `ExecReload=` implementation in the isolated Artix Linux x86_64 KVM guest. This is a functional check, not a performance benchmark.

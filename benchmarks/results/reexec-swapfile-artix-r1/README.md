@@ -1,5 +1,7 @@
 # Active swapfile across PID 1 re-exec
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 **Result: passed in four independent Artix KVM boots.** Each disposable overlay created a protected 32 MiB swapfile on the guest's ext4 root, activated its native Rynit `.swap` unit, then re-executed PID 1 while the swapfile and test service were active. All four runs retained the swapfile identity and active kernel swap entry, passed a post-handoff 16 MiB pageout/readback, and shut down cleanly.
 
 ## Checks performed

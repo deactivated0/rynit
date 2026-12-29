@@ -1,5 +1,7 @@
 # Current-source Artix package candidate: TCG validation
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Date: 2026-12-20  
 Scope: rebuild and install all seven Rynit Artix packages from the current workspace source in a disposable guest, then validate boot, Dinit recovery, and a headless desktop session. This is functional evidence under QEMU TCG, not release certification or a competitive performance benchmark.
 

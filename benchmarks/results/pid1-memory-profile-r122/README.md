@@ -1,5 +1,7 @@
 # PID 1 memory mapping profile, Artix KVM, r122
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 One current-source Artix x86_64 KVM boot collected `/proc/1/smaps` and `smaps_rollup` after the memory-profile service became ready. The harness verified that all 36 mapping records summed to the kernel rollup, then observed an orderly poweroff, a read-only root filesystem, and no remaining Rynit-managed mounts.
 
 | Metric | Result |

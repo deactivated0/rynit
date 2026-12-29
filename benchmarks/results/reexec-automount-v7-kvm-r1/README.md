@@ -1,5 +1,7 @@
 # Automount handoff v7: Artix KVM validation
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Scope
 
 Version 7 adds an automount section to the bounded handoff envelope. Each live automount watch records its activation source and unit, any pending autofs request kind and token, and its last retry timestamp. Validation requires the record to match both the activation event FD and the corresponding autofs control FD. Older v5/v6 snapshots remain readable when they contain no unrepresented automount control descriptors; a legacy snapshot with such descriptors is rejected before it could be mistaken for complete state.

@@ -1,5 +1,7 @@
 # Active ZRAM swap across PID 1 re-exec
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 **Result: passed in five independent Artix KVM boots.** Each disposable overlay exercised the production `daemon-reexec` path with active `zram0.swap`. PID 1, the test service, target, restart count, `/dev/zram0`, and the active swap entry remained unchanged; post-handoff 16 MiB pageout/readback succeeded. All five guests stopped managed swap cleanly. The fifth run revalidated the shared pageout helper after it gained a swapfile label argument; the ZRAM default label remained intact. The same image separately booted through Dinit recovery to serial login.
 
 ## Checks performed

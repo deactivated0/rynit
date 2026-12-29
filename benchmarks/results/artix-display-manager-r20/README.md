@@ -1,5 +1,7 @@
 # Artix desktop and SDDM validation, 2026-12-15
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Changes
 
 The Artix integration package now installs `rynit-sddm.conf`, which creates `/run/sddm` with the `sddm` account before a graphical target starts. The package-provided SDDM tmpfiles rule only creates `/var/lib/sddm`; the Xauthority file needs the separate runtime directory. A new `tmpfiles-setup.service` runs `etmpfiles --create --boot` after device setup. `artix-foundation.target` and `dbus.service` require it, and the session/display-manager ordering now waits for the foundation and elogind. `rynit-artix` depends on `etmpfiles` and is packaged as version `0.1.0-20`.

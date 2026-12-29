@@ -1,5 +1,7 @@
 # Minimal Artix base: current package installation under TCG
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Date: 2026-12-20  
 Scope: install the already tested seven-package Rynit set into a linked overlay on the minimal Artix base, then validate Rynit boot, Dinit recovery, and headless desktop sessions. These are functional TCG checks, not release certification or performance comparisons.
 

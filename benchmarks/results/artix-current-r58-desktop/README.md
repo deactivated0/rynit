@@ -1,5 +1,7 @@
 # Current Rynit Artix desktop and recovery validation — 2026-12-14
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Scope and setup
 
 This is a functional rerun of the saved Rynit `0.1.0-58` packages on a fresh linked Artix guest derived from the persistent Artix/Dinit base. The guest installed the packages with pacman, then booted Rynit as PID 1. It used QEMU/KVM with VirtIO storage, four vCPUs, 4 GiB RAM, the guest Artix `7.3.8-artix1-1` kernel, and the harness default disk cache (`none`). The desktop test was headless Labwc with Pixman software rendering.

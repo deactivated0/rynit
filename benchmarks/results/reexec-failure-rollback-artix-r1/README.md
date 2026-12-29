@@ -1,5 +1,7 @@
 # PID 1 re-exec failure recovery: Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 A feature-gated Artix package build injected a missing replacement executable so the kernel `execve` call returned `ENOENT`. The existing manager returned an error to `rynctl`; the test client required the explicit `VM-injected execve failure:` detail, then issued additional manager requests and checked live state. The old PID 1 remained responsive, the same simple foreground service remained active with the same PID and `/proc` start time, and its post-failure log marker arrived once through `rynlog`.

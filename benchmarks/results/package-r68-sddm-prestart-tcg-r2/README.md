@@ -1,5 +1,7 @@
 # Artix SDDM packaging follow-up, TCG diagnostic
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This earlier run is retained as history. The current harness workflow was
 rerun end to end in [r3](../package-r68-sddm-prestart-tcg-r3/README.md).
 

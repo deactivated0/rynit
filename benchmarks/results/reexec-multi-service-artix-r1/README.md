@@ -1,5 +1,7 @@
 # Concurrent service PID 1 re-execution: Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 Three independent snapshot boots of the feature-gated Artix guest passed `rynctl daemon-reexec` with two active foreground services at the same time: one `Type=exec` service and one `Type=simple` service. In every run, PID 1 and both services retained their process identities. Both signal-triggered service log markers appeared exactly once after the new manager restored its log readers.

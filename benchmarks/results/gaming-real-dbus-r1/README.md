@@ -1,5 +1,7 @@
 # Real GameMode D-Bus integration in Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 **Result: passed as a functional integration check. This is not a game or performance benchmark.**
 
 On 2026-12-17, an isolated Artix guest installed the real `gamemode` package and used its session D-Bus daemon with the Rynit gaming launcher. The daemon reported a Rynit-launched probe as registered while it was alive, then returned to inactive after the probe exited. Rynit applied the expected per-launch CPU weight and removed its broker and launch cgroup during cleanup. Rynit then shut down cleanly, and the same disposable disk overlay booted Dinit through its recovery login.

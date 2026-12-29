@@ -1,5 +1,7 @@
 # Debug descriptor audit in Artix KVM (r123)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This run builds the Rynit core with Rust release debug assertions enabled and installs it into a disposable Artix QCOW2 overlay. It exercises the current descriptor inventory audit during live manager event-loop work. It is evidence that the traversed descriptors remained consistent on these paths; it does not implement or validate a PID 1 re-exec handoff.
 
 ## Results

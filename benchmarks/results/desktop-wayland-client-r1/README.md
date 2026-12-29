@@ -1,5 +1,7 @@
 # Artix headless desktop and Wayland client
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Verified
 
 The Rynit test image reached the authenticated Labwc session, started `wayland-info` as a user-managed one-shot service, and read the `wl_compositor`, `xdg_wm_base`, and `wl_output` interfaces. The test also exercised `rynctl edit`, `daemon-reload`, user service status, PipeWire, WirePlumber, the polkit agent, and clean user-manager shutdown.

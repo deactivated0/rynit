@@ -1,5 +1,7 @@
 # Three-pair Rynit unit-timing diagnostic
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../../reading-guide.md).
+
 This separate three-pair diagnostic uses the same flattened 11-unit image and workload as the parent comparison. All six boots completed. It is for locating startup work, not for estimating the competitive timing difference.
 
 | Rynit event | Sample 1 | Sample 2 | Sample 3 |

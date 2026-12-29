@@ -1,5 +1,7 @@
 # Artix shutdown timeout and forced cleanup
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 The latest Artix test image passed the global shutdown-deadline scenario in a disposable QEMU/KVM snapshot. A deliberately held service had `TimeoutStopSec=90s`; PID 1 reached its 40-second global shutdown deadline, killed the tracked process, synchronized and remounted the root read-only, and powered off. The forced cleanup is the expected outcome of this fixture. QEMU exited 0, and the harness reported zero managed mounts remaining.

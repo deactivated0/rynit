@@ -1,5 +1,7 @@
 # Stream and datagram socket re-exec on Artix
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 The feature-gated Rynit image passed four independent `reexec-socket` QEMU boots. A first client held one accepted Unix stream connection open while a second connection queued behind it. PID 1 re-executed with the queued descriptor, kept the same PID identity, and delivered the queued client's response after the first client closed. Each boot also verified a live `Accept=no` Unix datagram socket and service before and after re-exec, ordinary stream socket activation, and a clean poweroff.

@@ -1,5 +1,7 @@
 # Rynit Artix 0.1.0-68 / SDDM package 0.1.0-22, live TCG validation
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Configuration
 
 The disposable base was the previously validated Artix SDDM fixture. Its

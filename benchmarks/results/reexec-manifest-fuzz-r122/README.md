@@ -1,5 +1,7 @@
 # Re-execution descriptor manifest fuzzing, r122
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The `reexec_manifest` target fuzzes the bounded v1 descriptor-manifest decoder and checks that every accepted input re-encodes to the same canonical byte stream. This exercises format parsing, versioning, descriptor roles, ownership flags, bounds, duplicate-FD checks, mandatory core descriptors, role-to-owner consistency, maximum-size acceptance, and round-trip behavior. It does not test a PID 1 state snapshot or `execve` handoff because neither is implemented.
 
 | Item | Result |

@@ -1,5 +1,7 @@
 # Artix all-package TCG validation
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This report records functional validation of the current Rynit source and every Artix package target. It is not a boot benchmark.
 
 ## Configuration

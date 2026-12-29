@@ -1,5 +1,7 @@
 # Socket activation handoff v6: Artix KVM validation
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Scope
 
 This run validates the v6 socket-activation snapshot codec during a real Rynit boot, the socket activation services, clean shutdown, and the Dinit recovery entry. It does not execute `daemon-reexec`: the snapshot still has no descriptor transfer or manager restore path. These are correctness and recovery checks, not competitive performance results.

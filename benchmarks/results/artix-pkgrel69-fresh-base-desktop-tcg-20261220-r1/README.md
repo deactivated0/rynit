@@ -1,5 +1,7 @@
 # Artix pkgrel 69 fresh-base desktop validation
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 All seven saved Rynit packages were installed on a linked overlay of the

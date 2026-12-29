@@ -1,5 +1,7 @@
 # Current-source Artix package and boot validation (r3)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Date: 2026-12-20  
 Scope: verify the final core and migration PKGBUILD linker/test-profile settings, install the seven-package Rynit set, and boot-test the resulting Artix image. This is functional TCG validation, not a competitive performance benchmark or a production-readiness claim.
 

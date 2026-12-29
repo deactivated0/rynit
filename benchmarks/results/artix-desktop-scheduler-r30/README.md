@@ -1,5 +1,7 @@
 # Artix desktop scheduler study (30 matched pairs)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 Thirty alternating, matched KVM pairs compared the learned adaptive user

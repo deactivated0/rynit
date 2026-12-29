@@ -1,5 +1,7 @@
 # Artix SDDM packaging follow-up, TCG diagnostic
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Scope and method
 
 This run validates the `rynit-artix 0.1.0-22` change that creates

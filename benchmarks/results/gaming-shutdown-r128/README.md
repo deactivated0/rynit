@@ -1,5 +1,7 @@
 # Gaming broker shutdown admission fix, r128
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The root gaming broker now removes its socket listener from epoll on SIGTERM, SIGINT or SIGHUP. It also checks a queued listener event against the shutdown state, preventing new game launches from entering cgroups while existing cgroups are drained.
 
 ## Verification

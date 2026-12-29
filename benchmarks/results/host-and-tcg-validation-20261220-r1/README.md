@@ -1,5 +1,7 @@
 # Host Rust and Artix TCG validation follow-up
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Date: 2026-12-20  
 Scope: finish linked host all-feature Rust validation and recheck the saved Artix package image with headless TCG, including a guest-side PID 1 mapping snapshot. This is not a competitive boot benchmark or a release-readiness certification.
 

@@ -1,5 +1,7 @@
 # Rynit 0.1.0-68 package install and TCG validation
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Date: 2026-12-20  
 Host data root: `$RYNIT_WORKSPACE`  
 VM state root: `$RYNIT_WORKSPACE/vm/state`

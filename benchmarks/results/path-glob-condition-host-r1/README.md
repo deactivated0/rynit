@@ -1,5 +1,7 @@
 # Path glob condition host profile
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The `PathExistsGlob` condition path now uses borrowed path components and
 reuses its directory traversal buffers across path components. Buffer growth
 uses fallible reservations, and path-watch construction uses the manager's

@@ -1,5 +1,7 @@
 # Current-source runtime privacy and output check
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 **Result: passed on 2026-12-28.** This is functional privacy evidence under
 QEMU TCG, not a performance benchmark.
 

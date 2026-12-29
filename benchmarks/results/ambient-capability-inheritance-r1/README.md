@@ -1,5 +1,7 @@
 # Ambient capability inheritance probe
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 On 2026-12-28, an Artix Linux x86_64 guest booted Rynit as PID 1 with
 `CAP_CHOWN` in its ambient capability set. Two one-shot service checks ran with
 `NoNewPrivileges=yes`:

@@ -1,5 +1,7 @@
 # Artix native fstab swap identifiers
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Behavior verified
 
 Native fstab generation now accepts swap sources by absolute path, `UUID=`,

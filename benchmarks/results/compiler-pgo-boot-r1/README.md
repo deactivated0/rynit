@@ -1,5 +1,7 @@
 # Boot-trained LLVM PGO evaluation
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 An instrumented current-source Rynit boot trained LLVM PGO on the matched
 Artix console workload. The guest wrote a 346,888-byte raw profile to a
 dedicated VirtIO ext4 disk, PID 1 completed its orderly poweroff, and

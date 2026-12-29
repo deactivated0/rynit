@@ -1,5 +1,7 @@
 # Headless desktop session across PID 1 re-exec
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 Four independent Artix KVM snapshot boots reached an authenticated headless Labwc/PipeWire session, re-executed PID 1 from a supervised root service, and completed clean shutdown. Every success marker confirms unchanged identity for PID 1, the user manager, session D-Bus, Labwc, PipeWire, and WirePlumber. Dinit recovery reached its marker and serial login on the same saved-package image.

@@ -1,5 +1,7 @@
 # Idle automount restoration across PID 1 re-exec
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Four independent Artix Linux x86_64 QEMU/KVM snapshot boots passed the idle automount re-exec test. Each boot started `auto-data.automount` while its backing mount was inactive, kept PID 1's start time unchanged across `rynctl daemon-reexec`, then accessed the trigger and verified the backing bind mount became active with the expected file. Every run shut down without force, remounted root read-only, left zero managed mounts, and exited QEMU with status 0.
 
 The restored descriptor pair is checked before use: the event FD must be a nonblocking read-only pipe, and the control FD must be a directory on autofs whose unique mount ID matches the manager's saved storage identity. The manager accepts this case only when there is no handled autofs request or mount worker and the backing mount is inactive. Pending request tokens, active backing mounts, automount expiry workers, and broader storage handoff remain unsupported.

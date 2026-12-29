@@ -1,5 +1,7 @@
 # Artix pkgrel 69 full package candidate
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 The current workspace built the complete seven-package Artix set in a

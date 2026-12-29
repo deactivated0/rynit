@@ -1,5 +1,7 @@
 # PID 1 re-exec with `Type=exec`: Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 The current test unit is `Type=exec`. On the final feature-gated Artix package image, both successful re-exec and an injected `ENOENT` from `execve` passed. The successful path preserved PID 1's start time and the service PID/start time. The failure path returned an error to the original manager, which remained responsive and preserved the same service identity. The service's signal-triggered log record arrived exactly once after each scenario.

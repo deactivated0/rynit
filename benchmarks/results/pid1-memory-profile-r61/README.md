@@ -1,5 +1,7 @@
 # PID 1 memory profile r61
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This is a functional memory profile of the production Artix Rynit `0.1.0-61`
 package in the disposable `artix.r61.base.qcow2` KVM guest. It is not a
 competitive benchmark or a minimal-idle measurement. The guest reached

@@ -1,5 +1,7 @@
 # Current Artix smoke and Dinit recovery
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 The saved Rynit `0.1.0-61` test package set was replayed into a disposable linked Artix image on Games2. The current smoke script completed its PID 1 re-execution, CLI, analyzer, service lifecycle, cgroup and migration checks. Rynit shut down cleanly, remounted the root filesystem read-only, left no managed mounts, and QEMU exited with status 0. The same image then booted the preserved Dinit recovery entry through serial login, also with QEMU status 0.

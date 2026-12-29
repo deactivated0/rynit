@@ -1,5 +1,7 @@
 # Live simple-service PID 1 re-exec: Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 A feature-gated Artix guest ran `rynctl daemon-reexec` with one stable foreground `Type=simple` service active in three independent QEMU starts. Each replacement manager reported success only after restoring the active target, original service PID, pidfd-backed process identity, cgroup state where present, and stdout/stderr log readers.

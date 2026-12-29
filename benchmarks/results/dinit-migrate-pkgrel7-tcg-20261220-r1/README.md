@@ -1,5 +1,7 @@
 # Dinit migration pkgrel 7 Artix validation
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 The Rynit `0.1.0-68` core/tool/service packages and `rynit-migrate 0.1.0-7` built and installed in the disposable Artix guest. The migration package check passed all 21 tests. The migrated environment service then ran under Rynit with the expected variable and canonical working directory. Rynit shut down cleanly, and the same candidate reached the Dinit recovery login.

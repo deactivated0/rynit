@@ -1,5 +1,7 @@
 # `rynalyze overhead` pkgrel 69 Artix validation
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 Rynit `0.1.0-69` built and installed in the disposable Artix VM. The analyzer

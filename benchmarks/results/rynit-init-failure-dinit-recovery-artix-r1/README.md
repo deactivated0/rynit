@@ -1,5 +1,7 @@
 # Dinit recovery after a failed Rynit boot: Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 The VM test deliberately made `/usr/bin/rynit` unavailable only in a disposable QCOW2 overlay. The guest's GRUB default remained the Rynit entry. That boot reached the initramfs error and emergency shell; a new QEMU boot selected the preserved Dinit entry, ran `DINIT_RECOVERY_READY`, and reached the serial login prompt. The temporary overlay passed `qemu-img check` and was discarded after the successful test.

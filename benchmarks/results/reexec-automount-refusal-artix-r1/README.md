@@ -1,5 +1,7 @@
 # Artix KVM automount re-exec refusal
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 The feature-gated Rynit package passed an Artix x86_64 QEMU/KVM test covering outstanding autofs requests and mount workers. Re-exec was refused during both an attach request and an expiry request while the detach worker was held. PID 1 and the fixture service retained their identities, manager IPC stayed responsive, and each worker completed after release. A settled automount state then re-executed successfully; expiry completed and a later access reactivated the mount. The guest shut down without force, with root read-only and no managed mounts remaining; QEMU exited 0.

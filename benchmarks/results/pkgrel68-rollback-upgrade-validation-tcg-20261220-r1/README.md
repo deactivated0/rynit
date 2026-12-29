@@ -1,5 +1,7 @@
 # Artix pkgrel 68 rollback and pkgrel 69 upgrade validation
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 The Artix guest accepted the seven-package downgrade from Rynit pkgrel 69 to

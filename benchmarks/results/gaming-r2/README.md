@@ -1,5 +1,7 @@
 # Per-game profiles and cgroup cleanup in Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The optional `rynit-gaming` package (0.1.0-2) was built and installed in a
 4-vCPU, 4 GiB Artix KVM guest with the stock guest kernel and VirtIO storage.
 The package SHA-256 was

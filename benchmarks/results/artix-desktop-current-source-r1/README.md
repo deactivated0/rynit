@@ -1,5 +1,7 @@
 # Current-source Artix desktop session validation
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The current-source Artix image from the [package build and runit benchmark](../matched-runit-current-source-r1/README.md) was extended in a disposable linked QCOW2 with Labwc, Wayland utilities, PipeWire, PipeWire Pulse, WirePlumber, polkit/polkit-gnome, SDDM, Xorg, and the VESA test driver. The desktop guest setup and authenticated session ran with four vCPUs and 4 GiB under QEMU/KVM; all graphical tests are headless/software-backed.
 
 ## Session result

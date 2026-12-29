@@ -1,5 +1,7 @@
 # SDDM and Wayland PID 1 re-execution, r68 / Artix-22 TCG diagnostic
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Scope
 
 This run extends the existing SDDM re-execution test to the r68 core package
