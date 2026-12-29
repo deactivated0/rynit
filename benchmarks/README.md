@@ -12,45 +12,45 @@ Post-install functional boots then reached the Rynit default GRUB entry and the 
 
 ## Linux init systems and console benchmark scope
 
-The current ten-system speed comparison has no valid timed boots. This account cannot access the KVM device, and software-emulated TCG runs are used only to check function, not speed. The planned target is 30 timed boots per system; the current count is zero. For the meaning of each timing checkpoint and statistic, see the [plain-language guide](reading-guide.md).
+There are no valid speed runs yet for the current ten-system comparison. This account cannot access the KVM device. Software-emulated TCG runs can check whether a system works, but they are not used to compare speed. The goal is 30 valid speed runs per system; the current count is zero. “No data” below means no valid timing was collected, not that the system took zero time. See the [plain-language guide](reading-guide.md) for terms used in the detailed reports.
 
 Functional checks have reached their expected markers for Rynit, Dinit, OpenRC, runit, s6/s6-rc, systemd, BusyBox init, and Finit. SysVinit did not produce its expected init executable, and GNU Shepherd's installed service modules could not be prepared. Rynit's `1.0.0-1` package check once failed an `ExecReload` assertion; later checks passed, but the original trace omitted the command's error output, so the cause is still unconfirmed. The [scope report](results/linux-init-console-scope-r1/README.md) has the full history and limits. The [matching-source package reruns](results/exec-reload-package-rerun-r1/README.md) and [release-binary reload diagnostic](results/exec-reload-diagnostic-r1/README.md) retain the follow-up evidence.
 
-The requested [six-phase timing table](../README.md#phase-by-phase-timing-table) shows kernel-to-PID 1, PID 1-to-login, boot-to-login, login-to-shell, command response, and shutdown for the same systems. These current phases are marked **Not measured**; the scope report defines the endpoints and keeps historical results with different timing boundaries separate.
+The [six-part timing table](../README.md#boot-login-command-and-shutdown-times) covers kernel startup, the init manager starting, the login prompt, shell readiness, a service command, and completed poweroff. It has no current measurements. The scope report explains the exact start and finish points and keeps older measurements separate.
 
 #### Simplified boot and shutdown comparison
 
-| Init system | Kernel starts → init starts | Init starts → `login:` appears | Boot starts → `login:` appears | `login:` → shell is ready | `rynctl` command returns | Shutdown finishes |
+| Init system | From kernel start until init manager starts (ms) | From init start until `login:` appears (ms) | From VM start until `login:` appears (ms) | From `login:` until shell is ready (ms) | Time for a service command to finish (ms) | From shutdown request until poweroff (ms) |
 |---|---|---|---|---|---|---|
-| Rynit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| Dinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| systemd (upstream) | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| Liberated systemd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| OpenRC | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| runit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| s6 | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| SysVinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| BusyBox init | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| GNU Shepherd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| Rynit | No data | No data | No data | No data | No data | No data |
+| Dinit | No data | No data | No data | No data | No data | No data |
+| systemd (upstream) | No data | No data | No data | No data | No data | No data |
+| Liberated systemd | No data | No data | No data | No data | No data | No data |
+| OpenRC | No data | No data | No data | No data | No data | No data |
+| runit | No data | No data | No data | No data | No data | No data |
+| s6 | No data | No data | No data | No data | No data | No data |
+| SysVinit | No data | No data | No data | No data | No data | No data |
+| BusyBox init | No data | No data | No data | No data | No data | No data |
+| GNU Shepherd | No data | No data | No data | No data | No data | No data |
 
-All values above are unavailable because the current comparison has no valid KVM timing samples. Functional TCG runs are excluded from performance results. The labels refer to the phase endpoints documented in the [machine-readable scope report](results/linux-init-console-scope-r1/performance-summary.json); historical studies use different endpoints and are listed separately below.
+All values above say “No data” because there are zero valid KVM speed runs. The labels show what the timer would measure; lower times mean that milestone happened sooner. Older tests used different timing points and are listed separately below.
 
 #### Functional checks and timed runs by system
 
 This table summarizes the original software-emulation runner. Finit's two later standalone functional passes are recorded in the [scope report](results/linux-init-console-scope-r1/README.md); they are separate from this runner. The three timed-run counts are for init startup, required services becoming ready, and the serial login prompt, in that order.
 
-| Init system | Software-emulation checks passed in this runner | Valid timed boots (init / services / login) | Can timing statistics be calculated? |
+| Init system | Basic software-emulation checks passed | Valid speed runs (init / services / login) | Enough runs for speed statistics? |
 | --- | ---: | ---: | --- |
-| systemd | 1 | 0 / 0 / 0 | No; 0 timed runs |
-| SysVinit | 0 | 0 / 0 / 0 | No; build stopped before boot |
-| OpenRC | 1 | 0 / 0 / 0 | No; 0 timed runs |
-| runit | 1 | 0 / 0 / 0 | No; 0 timed runs |
-| s6/s6-rc | 1 | 0 / 0 / 0 | No; 0 timed runs |
-| Dinit | 1 | 0 / 0 / 0 | No; 0 timed runs |
-| BusyBox init | 1 | 0 / 0 / 0 | No; 0 timed runs |
-| GNU Shepherd | 0 | 0 / 0 / 0 | No; setup stopped before boot |
-| Finit | 0 | 0 / 0 / 0 | No; later checks are separate |
-| Rynit | 1 | 0 / 0 / 0 | No; legacy package fixture, no timed runs |
+| systemd | 1 | 0 / 0 / 0 | No: no speed runs |
+| SysVinit | 0 | 0 / 0 / 0 | No: build stopped before boot |
+| OpenRC | 1 | 0 / 0 / 0 | No: no speed runs |
+| runit | 1 | 0 / 0 / 0 | No: no speed runs |
+| s6/s6-rc | 1 | 0 / 0 / 0 | No: no speed runs |
+| Dinit | 1 | 0 / 0 / 0 | No: no speed runs |
+| BusyBox init | 1 | 0 / 0 / 0 | No: no speed runs |
+| GNU Shepherd | 0 | 0 / 0 / 0 | No: setup stopped before boot |
+| Finit | 0 | 0 / 0 / 0 | No: later checks are separate |
+| Rynit | 1 | 0 / 0 / 0 | No: no speed runs |
 
 The [scope report](results/linux-init-console-scope-r1/README.md) records the versions and guest setups. The machine-readable summary stores empty timing values because no valid speed samples exist. Separate historical tables below report older matched KVM runs; they are not results for current Rynit.
 
@@ -68,7 +68,7 @@ A follow-up trial attempted to reuse manager traversal scratch for a 4,096-unit 
 
 A separate direct `PathExistsGlob` condition profile compared release test binaries in 30 counterbalanced pairs. The candidate was 0.338 µs faster at the paired median (95% bootstrap interval −0.404 to −0.290 µs) and won 26/30 pairs. The scoped allocation change is retained; this condition-check result is not a boot or full service-trigger measurement. See the [profile and limits](results/path-glob-condition-host-r1/README.md).
 
-The same suite verifies that the shipped default target leaves `rynlogd` inactive and creates no persistent archive. Archive directories are created with owner-only mode `0700`, segment and lock files use `0600`, and readers and writers reject existing archive directories accessible to group or other users. The `ExecReload` test prints captured `rynctl` output at setup and teardown assertions when they fail; expected statuses, messages, and deadlines are unchanged. Its original package-check failure remains unreproduced because the saved trace omitted `rynctl` stderr. The root cause is unconfirmed. See the [earlier ExecReload validation report](results/exec-reload-current-source-r1/README.md).
+The same suite verifies that the shipped default target leaves `rynlogd` inactive and creates no persistent archive. Archive directories are created with owner-only mode `0700`, segment and lock files use `0600`, and readers and writers reject existing archive directories accessible to group or other users. The `ExecReload` test now keeps its original 500 ms failure-path deadline and prints captured `rynctl` output if the assertion fails. The focused test, eight simultaneous copies, and full workspace runs with both serial and default-parallel scheduling passed. I inspected the retained original Artix log; it contains only the assertion text and no `rynctl` stderr, so the original error and root cause remain unconfirmed. See the [earlier ExecReload validation report](results/exec-reload-current-source-r1/README.md) and [scope report](results/linux-init-console-scope-r1/README.md).
 
 A separate Artix TCG follow-up ran a saved source snapshot with the historical 500 ms reload deadline. The full workspace test run passed, including all 52 manager integration tests, and eight concurrent repetitions of the exact `ExecReload` test all passed. A first full-suite attempt without an active loopback interface had a distinct `NetworkUnreachable` failure in socket activation; explicitly bringing loopback up made the suite pass. These results do not recover the missing stderr from the original package-check failure, so its root cause remains unconfirmed. See the [TCG follow-up report](results/exec-reload-followup-tcg-r1/README.md).
 
@@ -78,7 +78,7 @@ The later `1.0.0-3` Artix package build and package checks passed in a disposabl
 
 The current six-phase matrix above has no valid KVM samples for Rynit `1.0.0` or its comparators. These separate historical 30-pair KVM comparisons used Rynit `0.1.0-61`; the phase definitions differ from the six-phase matrix. Values are medians in milliseconds, shown as **Rynit / comparator**. “Manager → ready” is manager execution to the essential-workload marker. “QEMU launch → login” is QEMU process launch to the serial login prompt.
 
-| Init system and historical version | Services ready: Rynit / other init (ms) | Login prompt: Rynit / other init (ms) | Matched boot pairs |
+| Other init system (older test version) | Time until required services were ready (Rynit / other, median ms) | Time until login prompt appeared (Rynit / other, median ms) | Paired boots |
 |---|---:|---:|---:|
 | Dinit `0.23.0-1` | 24.157 / 76.828 | 2,979.413 / 3,214.657 | 30 |
 | systemd (upstream) `262.2-1` | 9.649 / 222.992 | 2,480.451 / 2,688.393 | 30 |
@@ -94,23 +94,23 @@ These rows are independent matched experiments, not a single ranking: the system
 
 ### Binary size and memory context
 
-The latest stripped Rynit PID 1 binaries were 1,762,816 bytes (portable) and 1,408,432 bytes (compact), built from source commit `11b8d77`. The compact profile was 20.1% smaller in that build. Current comparable binary sizes and runtime memory measurements for competing init systems are unavailable. See the [source-specific build report and SHA-256 values](results/current-binary-size-r2/README.md).
+The latest stripped Rynit init programs were 1,762,816 bytes (1.68 MiB, portable build) and 1,408,432 bytes (1.34 MiB, compact build), from source commit `11b8d77`. The compact file was 20.1% smaller in that build. Matching file sizes and running-memory measurements for other init systems are not available. RSS and PSS are different ways to estimate RAM used by a running process; the [plain-language guide](reading-guide.md) explains them. See the [build report and file checksums](results/current-binary-size-r2/README.md).
 
-| Init system / build | Init executable size (bytes) | Current timed boots | RAM used by init (RSS / PSS) |
+| Init system / build | Init program file size | Speed runs | RAM used while running (RSS / PSS) |
 |---|---:|---:|---|
-| Rynit portable | 1,762,816 bytes | 0 | Not measured |
-| Rynit compact | 1,408,432 bytes | 0 | Not measured |
-| Dinit | Not measured | 0 | Not measured |
-| systemd (upstream) | Not measured | 0 | Not measured |
-| Liberated systemd | Not measured | 0 | Not measured |
-| OpenRC | Not measured | 0 | Not measured |
-| runit | Not measured | 0 | Not measured |
-| s6 | Not measured | 0 | Not measured |
-| SysVinit | Not measured | 0 | Not measured |
-| BusyBox init | Not measured | 0 | Not measured |
-| GNU Shepherd | Not measured | 0 | Not measured |
+| Rynit portable | 1,762,816 bytes (1.68 MiB) | 0 | No data |
+| Rynit compact | 1,408,432 bytes (1.34 MiB) | 0 | No data |
+| Dinit | No data | 0 | No data |
+| systemd (upstream) | No data | 0 | No data |
+| Liberated systemd | No data | 0 | No data |
+| OpenRC | No data | 0 | No data |
+| runit | No data | 0 | No data |
+| s6 | No data | 0 | No data |
+| SysVinit | No data | 0 | No data |
+| BusyBox init | No data | 0 | No data |
+| GNU Shepherd | No data | 0 | No data |
 
-The [build report](results/current-binary-size-r2/README.md) records the source commit, profiles, toolchain, and binary hashes. These two sizes compare Rynit build profiles only; they do not show that Rynit is smaller or faster than a competitor. Historical 30-pair PID 1 PSS values for Rynit `0.1.0-54` and five comparators are summarized in the [root README](../README.md#historical-pid-1-memory-context); those values are not measurements of Rynit `1.0.0`.
+The [build report](results/current-binary-size-r2/README.md) records the source commit, profiles, toolchain, and binary hashes. These two sizes compare Rynit build profiles only; they do not show that Rynit is smaller or faster than a competitor. Historical 30-pair init-manager PSS values for Rynit `0.1.0-54` and five comparators are summarized in the [root README](../README.md#older-init-manager-memory-results); those values are not measurements of Rynit `1.0.0`.
 
 ## Capability inheritance functional check
 

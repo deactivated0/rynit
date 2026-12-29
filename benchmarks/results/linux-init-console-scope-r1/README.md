@@ -8,31 +8,31 @@ No speed samples were collected. This account cannot access `/dev/kvm`, so QEMU 
 
 QEMU 11.1.3 is available in the Games2-local bundle at `vm/state/vendor/usr/bin/qemu-system-x86_64`; it was not on the shell's default `PATH`. The execution environment reported Linux From Scratch x86_64, kernel `7.4.0-lfs-x86_64`, and an AMD Ryzen 5 3600. No host permissions or configuration were changed.
 
-## Requested phase timings
+## Current boot and shutdown timings
 
-All cells are **Not measured**. The current KVM matrix has no valid timing runs, and TCG functional checks are not timing evidence. [Liberated systemd](https://github.com/Sba-Stuff/liberated-systemd) is listed as requested but has no pinned release or guest fixture in this matrix. It is a systemd fork, not a separately designed init architecture. Finit remains included from the original benchmark scope.
+Every cell says **No data** because this comparison has zero valid KVM speed runs. The software-emulated TCG checks only show whether a system works; they do not show how fast it is. Times are planned in milliseconds (ms), where 1,000 ms is one second. [Liberated systemd](https://github.com/Sba-Stuff/liberated-systemd) is listed as requested but has no pinned release or guest fixture in this matrix. It is a systemd fork. Finit remains included from the original benchmark scope.
 
-| Init system | Kernel starts → init starts | Init starts → `login:` appears | Boot starts → `login:` appears | `login:` → shell is ready | `rynctl` command returns | Shutdown finishes |
+| Init system | From kernel start until init manager starts (ms) | From init start until `login:` appears (ms) | From VM start until `login:` appears (ms) | From `login:` until shell is ready (ms) | Time for a service command to finish (ms) | From shutdown request until poweroff (ms) |
 |---|---|---|---|---|---|---|
-| Rynit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| Dinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| systemd (upstream) | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| Liberated systemd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| OpenRC | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| runit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| s6/s6-rc | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| SysVinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| BusyBox init | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| GNU Shepherd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| Finit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| Rynit | No data | No data | No data | No data | No data | No data |
+| Dinit | No data | No data | No data | No data | No data | No data |
+| systemd (upstream) | No data | No data | No data | No data | No data | No data |
+| Liberated systemd | No data | No data | No data | No data | No data | No data |
+| OpenRC | No data | No data | No data | No data | No data | No data |
+| runit | No data | No data | No data | No data | No data | No data |
+| s6/s6-rc | No data | No data | No data | No data | No data | No data |
+| SysVinit | No data | No data | No data | No data | No data | No data |
+| BusyBox init | No data | No data | No data | No data | No data | No data |
+| GNU Shepherd | No data | No data | No data | No data | No data | No data |
+| Finit | No data | No data | No data | No data | No data | No data |
 
-The first column measures kernel startup until the init manager starts. The second measures from that marker until the console shows `login:`; the third measures from QEMU launch until the same prompt. The last three columns would measure a user shell, one management command, and completed poweroff. This run did not authenticate a user, time a command, or wait for shutdown, so those three phases have no measurements. The `login:` marker is detected on the serial console; the marker-writing test helper adds a small amount of measurement overhead. No current timing samples exist for any column.
+In this table, “init” means the startup manager. Each column describes the timer's start and finish points. The final three checks would time a ready shell, a service-management command, and completed poweroff. This run did not authenticate a user, time a command, or wait for shutdown. The console marker adds a small amount of measurement overhead. No speed samples exist for any column.
 
 ## Historical boot-speed context
 
-The medians below come from separate 30-pair KVM experiments against Rynit `0.1.0-61`. Each pair is shown as **Rynit / other init**, in milliseconds. “Services ready” ends at the test's required-service marker; “login prompt” ends when the serial console displays `login:`. These older checkpoints do not match the current table above and do not measure Rynit `1.0.0`.
+The medians below come from separate 30-pair KVM experiments against Rynit `0.1.0-61`. Each value is in milliseconds and shown as **Rynit / other init**. Smaller times mean that milestone happened sooner. “Services ready” ends at the test's required-service marker; “login prompt” ends when the serial console displays `login:`. These older checkpoints do not match the current table above and do not measure Rynit `1.0.0`.
 
-| Other init system | Services ready: Rynit / other init (median, ms) | Login prompt: Rynit / other init (median, ms) |
+| Other init system | Time until required services are ready (Rynit / other, median ms) | Time until login prompt appears (Rynit / other, median ms) |
 |---|---:|---:|
 | systemd `262.2-1` (Arch root) | 9.649 / 222.992 ms | 2,480.451 / 2,688.393 ms |
 | OpenRC `0.64.4-1` | 753.432 / 1,601.481 ms | 5,131.065 / 6,172.398 ms |
@@ -44,15 +44,15 @@ These five historical pairs are context only and are not combined into one ranki
 
 ## Other measured footprint numbers
 
-These are medians from separate historical Rynit `0.1.0-61` tests, in KiB. Each pair is **Rynit / other init**. PSS estimates a process's share of RAM by dividing shared pages among the processes that use them. “All supervisor processes” adds related helper processes where the original report measured them.
+These are medians from separate historical Rynit `0.1.0-61` tests. Each pair is **Rynit / other init**. PSS estimates a process's share of RAM by dividing shared pages among the processes that use them. Values below are rounded to two decimal places in MiB. “All supervisor processes” adds related helper processes where the original report measured them.
 
-| Other init system | Main init RAM (Rynit / other, PSS KiB) | All supervisor RAM (Rynit / other, PSS KiB) | Supervisor process count (Rynit / other) |
+| Other init system | RAM used by main init manager (Rynit / other, PSS MiB) | RAM used by all supervisor processes (Rynit / other, PSS MiB) | Number of supervisor processes (Rynit / other) |
 |---|---:|---:|---:|
-| Dinit | 1,822 / 2,902 | Not reported | Not reported |
-| OpenRC | 1,824 / 293.5 | 1,824 / 2,366 | 1 / 7 |
-| runit | 1,826.5 / 652 | 1,826.5 / 2,053.5 | 1 / 7 |
-| s6/s6-rc | 1,824 / 562 | 1,824 / 4,228 | 1 / 18 |
-| systemd | 1,851 / 13,871 | Not reported | Not reported |
+| Dinit | 1.78 / 2.83 | Not reported | Not reported |
+| OpenRC | 1.78 / 0.29 | 1.78 / 2.31 | 1 / 7 |
+| runit | 1.78 / 0.64 | 1.78 / 2.00 | 1 / 7 |
+| s6/s6-rc | 1.78 / 0.55 | 1.78 / 4.13 | 1 / 18 |
+| systemd | 1.81 / 13.55 | Not reported | Not reported |
 
 The current ten-system scope did not collect binary sizes. A separate Rynit-only size-profile test measured 1,143,696 bytes for the packaged reference and 984,472 bytes for an `opt-level=s` build, a 13.9% reduction; that same-source test did not establish faster manager readiness, and login was 18.853 ms slower at the paired median. These values compare two Rynit builds, not Rynit with another init system. See [the size-profile report](../compiler-size-s-r122/README.md).
 
@@ -62,7 +62,7 @@ The current scope above has no timing samples. To give numeric context without t
 
 “Services ready” measures from init-manager startup to the marker that says the required test services are ready. “Login prompt” measures from QEMU launch until the serial console shows `login:`. Neither is a full kernel-to-login time. Values are milliseconds. The paired difference is Rynit minus the other init; a negative value means Rynit took less time in that series. The range in parentheses is an uncertainty interval. If it crosses zero, the data do not clearly show which one was faster.
 
-| Other init and version | Matched boot pairs | Services ready: Rynit / other (median, ms) | Difference: Rynit − other (95% interval, ms) | Login prompt: Rynit / other (median, ms) | Difference: Rynit − other (95% interval, ms) | Full report |
+| Other init and version | Paired boots | Time until required services ready (Rynit / other, median ms) | Difference in service time (Rynit minus other; 95% range, ms) | Time until login prompt (Rynit / other, median ms) | Difference in login time (Rynit minus other; 95% range, ms) | Full report |
 |---|---:|---:|---:|---:|---:|---|
 | Dinit `0.23.0-1` | 30 | 24.157 / 76.828 | −46.983 (−67.182 to −32.190) | 2,979.413 / 3,214.657 | −213.004 (−435.733 to +18.100) | [details](../matched-dinit-r61/README.md) |
 | OpenRC `0.64.4-1` (`libeinfo 0.64.4-1`) | 30 | 753.432 / 1,601.481 | −727.291 (−1,002.961 to −327.566) | 5,131.065 / 6,172.398 | −896.453 (−1,594.333 to −401.113) | [details](../matched-openrc-r61/README.md) |
@@ -70,9 +70,9 @@ The current scope above has no timing samples. To give numeric context without t
 | s6 `2.15.1.1-1`, s6-rc `0.8.0.2-2`, execline `2.10.0.0-1`, skalibs `2.16.0.0-1`, s6-linux-init `1.2.0.2-2` | 30 | 22.560 / 48.719 | −27.338 (−31.620 to −20.767) | 2,620.668 / 2,693.200 | −39.035 (−111.514 to +19.146) | [details](../matched-s6-r61/README.md) |
 | systemd `262.2-1` | 30 | 9.649 / 222.992 | −213.198 (−216.529 to −206.725) | 2,480.451 / 2,688.393 | −212.234 (−237.162 to −183.829) | [details](../matched-systemd-r61/README.md) |
 
-The next table shows extra detail for each system and checkpoint. Each cell lists **average; fastest–slowest; standard deviation; P95**, all in milliseconds. P95 is the time at or below which 95% of runs finished. P99 is omitted because the original reports did not publish it. The s6 report originally published only medians and paired ranges; its archived per-boot samples now allow these extra summaries.
+The next table adds detail for each system and milestone. Each cell lists **average; fastest–slowest time; standard deviation (how spread out times were); 95% finish time**, all in milliseconds. The 95% finish time (P95) is the time at or below which 95% of runs finished. P99 is omitted because the original reports did not publish it. This detail is optional; the median table above is the simpler summary.
 
-| Other init | Checkpoint | Rynit (average; fastest–slowest; spread; P95), ms | Other init (average; fastest–slowest; spread; P95), ms |
+| Other init | Milestone | Rynit times (average; fastest–slowest; spread; P95), ms | Other init times (average; fastest–slowest; spread; P95), ms |
 |---|---|---|---|
 | Dinit | Workload ready | 46.745; 15.831–229.751; 50.295; 167.806 | 100.217; 22.879–357.823; 72.431; 300.861 |
 | Dinit | Serial login | 3,061.106; 2,630.501–3,732.660; 288.532; 3,651.644 | 3,243.887; 2,788.359–3,894.283; 330.455; 3,841.172 |
@@ -97,7 +97,7 @@ The six initial fixtures each booted once in randomized order under TCG. A separ
 
 These software-emulated boots checked whether each setup worked; they did not produce speed results. Each system still has 0 valid KVM timing runs out of 30 requested (0 of 300 overall). The four checkpoints are init startup, time to the login prompt, required-service readiness, and serial login. With zero valid samples, there is no average, median, or percentile to show. “Unavailable” does not mean zero milliseconds.
 
-| Init system | Version tested | Guest OS and kernel | What the emulated check reached | Valid timed boots (of 30) | Valid samples (init / login / services / prompt) | Timing results |
+| Init system | Version tested | Guest OS and kernel | What worked in the basic boot check | Valid speed runs (target: 30) | Speed samples (init / login / services / prompt) | Speed result |
 |---|---|---|---|---:|---|---|
 | Rynit | `0.1.0-37` | Artix, `7.3.8-artix1-1` | Workload marker and serial login verified | 0/30 | 0 / 0 / 0 / 0 | unavailable |
 | Dinit | `0.23.0-1` | Artix, `7.3.7-artix1-1` | Workload marker and serial login verified | 0/30 | 0 / 0 / 0 / 0 | unavailable |
@@ -126,7 +126,7 @@ The package discovery probes ran as disposable TCG guests and are not benchmark 
 
 The current Rynit `1.0.0-1` source package release build succeeded in a disposable Artix guest under QEMU TCG, but its initial package `check()` stage stopped with 51 passed and one failed test. `exec_reload_reports_failure_and_enforces_the_service_deadline` failed because its assertion did not find the expected `ExecReload exited with status 1` text in stderr. A follow-up full in-guest Rust test run enabled the loopback interface and completed with 332 passed and zero failed, including that ExecReload test; shell completion checks also passed, and the VM powered off cleanly. The original package-check failure has not been reproduced. Its serial trace contains only the assertion text: that version of the assertion did not print the captured `rynctl` output, so the original stderr cannot be recovered and the root cause remains undetermined.
 
-Later diagnostics included an eight-process concurrent TCG rerun of the same test using its original 500 ms fixture deadline; all eight passed. A separate release-binary probe on Artix TCG then completed 10 idle and 30 CPU-loaded `ExecReload=/usr/bin/false` cases at 500 ms, plus 10 CPU-loaded cases at 5 s. All returned the expected exit-status message, left the service active, and shut down cleanly. Its independent 100 ms `sleep 5` deadline control returned the expected timeout. The probe used eight `/usr/bin/yes` guest processes as CPU burners. It did not reproduce the package-check failure; this reduces support for ordinary guest CPU contention in that fixture but does not identify or exclude the original cause. The old serial still does not contain captured `rynctl` stderr. See the [probe report](../exec-reload-diagnostic-r1/README.md), [result](../exec-reload-diagnostic-r1/result.json), and [configuration and hashes](../exec-reload-diagnostic-r1/configuration.json). The current test again uses the original 500 ms deadline for the expected-failure case and retains its exit-status and stderr assertions; the separate 100 ms timeout assertion remains. Eight simultaneous host repetitions and the serial host workspace suite passed with the restored deadline. These are functional checks only and contribute no performance sample. The original package command was:
+Later diagnostics included an eight-process concurrent TCG rerun of the same test using its original 500 ms fixture deadline; all eight passed. A separate release-binary probe on Artix TCG then completed 10 idle and 30 CPU-loaded `ExecReload=/usr/bin/false` cases at 500 ms, plus 10 CPU-loaded cases at 5 s. All returned the expected exit-status message, left the service active, and shut down cleanly. Its independent 100 ms `sleep 5` deadline control returned the expected timeout. The probe used eight `/usr/bin/yes` guest processes as CPU burners. It did not reproduce the package-check failure; this reduces support for ordinary guest CPU contention in that fixture but does not identify or exclude the original cause. I also inspected the retained original Artix serial log on Games2: it records the assertion text but has no captured `rynctl` stderr. See the [probe report](../exec-reload-diagnostic-r1/README.md), [result](../exec-reload-diagnostic-r1/result.json), and [configuration and hashes](../exec-reload-diagnostic-r1/configuration.json). The current test again uses the original 500 ms deadline for the expected-failure case and retains its exit-status and stderr assertions; the separate 100 ms timeout assertion remains. Eight simultaneous host repetitions and both serial and default-parallel host workspace suites passed with the restored deadline. These are functional checks only and contribute no performance sample. The original package command was:
 
 ```sh
 RYNIT_LAB_STATE=/mnt/Games2/rynit/vm/state RYNIT_LAB_ACCEL=tcg \
