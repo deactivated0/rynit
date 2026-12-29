@@ -18,7 +18,7 @@ use std::ffi::{CStr, CString, OsStr, OsString};
 use std::fs::{self as std_fs, DirBuilder, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::mem::MaybeUninit;
-use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -667,6 +667,32 @@ fn component_has_glob(pattern: &OsStr) -> bool {
     has_escape
 }
 
+fn try_clone_os_str(value: &OsStr) -> io::Result<OsString> {
+    let mut clone = OsString::new();
+    clone.try_reserve(value.len()).map_err(io::Error::other)?;
+    clone.push(value);
+    Ok(clone)
+}
+
+fn try_cstring(bytes: &[u8]) -> io::Result<CString> {
+    let capacity = bytes
+        .len()
+        .checked_add(1)
+        .ok_or_else(|| io::Error::other("path glob pattern length overflow"))?;
+    let mut storage = Vec::new();
+    storage
+        .try_reserve_exact(capacity)
+        .map_err(io::Error::other)?;
+    storage.extend_from_slice(bytes);
+    storage.push(0);
+    CString::from_vec_with_nul(storage)
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "PathExistsGlob contains NUL"))
+}
+
+fn try_clone_cstring(value: &CStr) -> io::Result<CString> {
+    try_cstring(value.to_bytes())
+}
+
 fn glob_component_matches(pattern: &CStr, name: &CStr) -> bool {
     // SAFETY: CString guarantees both pointers are NUL-terminated and remain
     // alive for the duration of fnmatch. The byte names came from the kernel.
@@ -678,20 +704,28 @@ fn glob_path_exists(
     routes: &mut Vec<Route>,
     path: &Path,
 ) -> io::Result<bool> {
-    let components = path
+    let component_count = path
         .components()
         .skip(1)
-        .filter_map(|component| match component {
-            Component::Normal(name) => Some(name.to_owned()),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
+        .filter(|component| matches!(component, Component::Normal(_)))
+        .count();
+    let mut components = super::try_vec_with_capacity(component_count)?;
+    components.extend(
+        path.components()
+            .skip(1)
+            .filter_map(|component| match component {
+                Component::Normal(name) => Some(name),
+                _ => None,
+            }),
+    );
     if components.is_empty() {
         return Ok(false);
     }
 
     let secure = OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::RDONLY;
-    let mut directories = vec![fs::open("/", secure, Mode::empty())?];
+    let mut directories = super::try_vec_with_capacity(1)?;
+    directories.push(fs::open("/", secure, Mode::empty())?);
+    let mut next = Vec::new();
     let structural = W::CREATE
         | W::DELETE
         | W::MOVED_FROM
@@ -706,25 +740,25 @@ fn glob_path_exists(
         let terminal = index + 1 == components.len();
         let has_glob = component_has_glob(component);
         let glob = if has_glob {
-            Some(CString::new(component.as_bytes()).map_err(|_| {
-                io::Error::new(io::ErrorKind::InvalidInput, "PathExistsGlob contains NUL")
-            })?)
+            Some(try_cstring(component.as_bytes())?)
         } else {
             None
         };
-        let mut next = Vec::new();
-        for directory in directories {
+        for directory in directories.drain(..) {
             if let Some(inotify_fd) = inotify_fd {
                 if routes.len() >= MAX_GLOB_WATCHES {
                     return Err(io::Error::other(
                         "PathExistsGlob exceeds directory-watch limit",
                     ));
                 }
+                routes.try_reserve(1).map_err(io::Error::other)?;
+                let child = try_clone_os_str(component)?;
+                let route_glob = glob.as_deref().map(try_clone_cstring).transpose()?;
                 let wd = watch_directory(inotify_fd, &directory, structural)?;
                 routes.push(Route {
                     wd,
-                    child: Some(component.clone()),
-                    glob: glob.clone(),
+                    child: Some(child),
+                    glob: route_glob,
                     terminal,
                 });
             }
@@ -763,6 +797,7 @@ fn glob_path_exists(
                                         "PathExistsGlob exceeds matching-directory limit",
                                     ));
                                 }
+                                next.try_reserve(1).map_err(io::Error::other)?;
                                 next.push(child);
                             }
                             Err(Errno::NOENT | Errno::NOTDIR | Errno::LOOP) => {}
@@ -771,19 +806,20 @@ fn glob_path_exists(
                     }
                 }
             } else if terminal {
-                match fs::statat(&directory, component, AtFlags::SYMLINK_NOFOLLOW) {
+                match fs::statat(&directory, *component, AtFlags::SYMLINK_NOFOLLOW) {
                     Ok(_) => found = true,
                     Err(Errno::NOENT | Errno::NOTDIR) => {}
                     Err(error) => return Err(error.into()),
                 }
             } else {
-                match fs::openat(&directory, component, secure, Mode::empty()) {
+                match fs::openat(&directory, *component, secure, Mode::empty()) {
                     Ok(child) => {
                         if next.len() >= MAX_GLOB_DIRECTORIES {
                             return Err(io::Error::other(
                                 "PathExistsGlob exceeds matching-directory limit",
                             ));
                         }
+                        next.try_reserve(1).map_err(io::Error::other)?;
                         next.push(child);
                     }
                     Err(Errno::NOENT | Errno::NOTDIR | Errno::LOOP) => {}
@@ -794,7 +830,8 @@ fn glob_path_exists(
         if terminal {
             return Ok(found);
         }
-        directories = next;
+        std::mem::swap(&mut directories, &mut next);
+        next.clear();
         if directories.is_empty() {
             return Ok(false);
         }
@@ -806,8 +843,8 @@ impl PathWatch {
     fn new(specs: &[PathSpec]) -> io::Result<Self> {
         let mut result = Self {
             fd: inotify::init(inotify::CreateFlags::CLOEXEC | inotify::CreateFlags::NONBLOCK)?,
-            monitors: Vec::with_capacity(specs.len()),
-            observed: vec![None; specs.len()],
+            monitors: super::try_vec_with_capacity(specs.len())?,
+            observed: super::try_filled_vec(specs.len(), None)?,
             last_fire_monotonic_ns: u64::MAX,
         };
         for spec in specs {
@@ -832,8 +869,8 @@ impl PathWatch {
             ));
         }
 
-        let mut monitors = Vec::with_capacity(specs.len());
-        let mut observed = Vec::with_capacity(specs.len());
+        let mut monitors = super::try_vec_with_capacity(specs.len())?;
+        let mut observed = super::try_vec_with_capacity(specs.len())?;
         for ((spec, snapshot), (parent, directory)) in
             specs.iter().zip(&record.monitors).zip(subject_fds)
         {
@@ -857,7 +894,7 @@ impl PathWatch {
                     }
                     Some(Subject {
                         parent,
-                        child: child.to_os_string(),
+                        child: try_clone_os_str(child)?,
                         directory,
                     })
                 }
@@ -977,15 +1014,22 @@ fn restore_path_routes(
     has_subject: bool,
     has_subject_directory: bool,
 ) -> io::Result<Vec<Route>> {
-    let components = spec
+    let component_count = spec
         .path
         .components()
         .skip(1)
-        .filter_map(|component| match component {
-            Component::Normal(name) => Some(name.as_bytes().to_vec()),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
+        .filter(|component| matches!(component, Component::Normal(_)))
+        .count();
+    let mut components = super::try_vec_with_capacity(component_count)?;
+    components.extend(
+        spec.path
+            .components()
+            .skip(1)
+            .filter_map(|component| match component {
+                Component::Normal(name) => Some(name.as_bytes()),
+                _ => None,
+            }),
+    );
     if components.is_empty() {
         return Err(io::Error::other(
             "path handoff definition has no components",
@@ -993,7 +1037,7 @@ fn restore_path_routes(
     }
 
     let mut component_index = 0usize;
-    let mut routes = Vec::with_capacity(records.len());
+    let mut routes = super::try_vec_with_capacity(records.len())?;
     for (index, record) in records.iter().enumerate() {
         if record.watch_descriptor <= 0 {
             return Err(io::Error::other("path handoff has an invalid watch ID"));
@@ -1027,13 +1071,14 @@ fn restore_path_routes(
                 .enumerate()
                 .skip(component_index)
                 .find(|(component, expected)| {
-                    if *expected != child {
+                    let expected = **expected;
+                    if expected != child {
                         return false;
                     }
                     let terminal = *component + 1 == components.len();
                     let expected_glob = (spec.mode == PathMode::ExistsGlob
                         && component_has_glob(OsStr::from_bytes(expected)))
-                    .then_some(expected.as_slice());
+                    .then_some(expected);
                     record.terminal == terminal && record.glob.as_deref() == expected_glob
                 });
         let Some((matched_index, _)) = matched else {
@@ -1042,15 +1087,12 @@ fn restore_path_routes(
             ));
         };
         component_index = matched_index;
+        let child = try_clone_os_str(OsStr::from_bytes(child))?;
+        let glob = record.glob.as_deref().map(try_cstring).transpose()?;
         routes.push(Route {
             wd: record.watch_descriptor,
-            child: Some(OsString::from_vec(child.to_vec())),
-            glob: record
-                .glob
-                .as_deref()
-                .map(CString::new)
-                .transpose()
-                .map_err(|_| io::Error::other("path handoff glob contains NUL"))?,
+            child: Some(child),
+            glob,
             terminal: record.terminal,
         });
     }
@@ -1103,10 +1145,11 @@ impl PathMonitor {
             } else {
                 structural
             };
+            result.routes.try_reserve(1).map_err(io::Error::other)?;
             let wd = watch_directory(inotify_fd, &directory, flags)?;
             result.routes.push(Route {
                 wd,
-                child: Some(child.to_owned()),
+                child: Some(try_clone_os_str(child)?),
                 glob: None,
                 terminal,
             });

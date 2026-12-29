@@ -1,0 +1,58 @@
+{
+  "kind": "paired-release-path-existence-glob-condition-diagnostic",
+  "source_commit": "e2d32d75c48a43047696bdb5274a4c6548fb3d9e",
+  "candidate_production_patch_sha256": "c7a6eb3e3742b22fa50ae6ff0b0b03a7e69f0e039f0bf9cc3e64fd8c2ab76a24",
+  "host": {
+    "cpu": "AMD Ryzen 5 3600",
+    "kernel": "7.4.0-lfs-x86_64",
+    "machine": "x86_64"
+  },
+  "measurement": {
+    "path_pattern": "jobs-*/nested/*.done",
+    "manager": "direct PathExistsGlob condition check in a release unit-test binary",
+    "pairs": 30,
+    "pair_order": "alternated and seeded within pair",
+    "warmups_per_run": 100,
+    "inner_blocks_per_run": 30,
+    "iterations_per_inner_block": 200,
+    "interval": "bootstrap over 30 paired per-run medians"
+  },
+  "binary_sha256": {
+    "baseline_test_binary": "05877db97c6ea8cde2260291c5c5e5ec15ba370b9ef3443308f708ca8c3a6a5f",
+    "candidate_test_binary": "261829211f63c92bbd7353174e280846dad7f8f2ee79f77fc9ad048f6cabeb9d"
+  },
+  "baseline_run_median_ns": {
+    "mean": 28830.133333333335,
+    "min": 26470,
+    "max": 32366,
+    "median": 28773.5,
+    "p95_nearest_rank": 29892
+  },
+  "candidate_run_median_ns": {
+    "mean": 28387.033333333333,
+    "min": 26040,
+    "max": 29693,
+    "median": 28458.0,
+    "p95_nearest_rank": 29650
+  },
+  "paired_difference_ns": {
+    "mean_candidate_minus_baseline": -443.1,
+    "median_candidate_minus_baseline": -338.0,
+    "bootstrap_95_percent_interval": [
+      -404.0,
+      -290.0
+    ],
+    "candidate_faster_pairs": 26,
+    "pairs": 30
+  },
+  "raw_samples": {
+    "path": "Games2-only; not included in Git",
+    "bytes": 40532,
+    "sha256": "458e0672ace9f89b336b491a227ce3763feff66c9172fdd440602f3dc7ae1e96"
+  },
+  "limits": [
+    "direct condition-check microbenchmark without an inotify descriptor",
+    "host filesystem cache and background load uncontrolled",
+    "no full service-trigger, KVM/TCG boot, or cross-init-system comparison"
+  ]
+}

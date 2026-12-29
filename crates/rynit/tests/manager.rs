@@ -2809,6 +2809,8 @@ fn path_exists_glob_tracks_matching_directories_and_files_without_following_syml
     fs::write(outside.join("nested/ignored.ready"), b"outside").unwrap();
     let first_tree = session.root.join("work-a/nested");
     fs::create_dir_all(&first_tree).unwrap();
+    let second_tree = session.root.join("work-b/nested");
+    fs::create_dir_all(&second_tree).unwrap();
     fs::write(first_tree.join("ignored.tmp"), b"not a match").unwrap();
     std::thread::sleep(Duration::from_millis(180));
     assert!(
@@ -2816,17 +2818,22 @@ fn path_exists_glob_tracks_matching_directories_and_files_without_following_syml
         "unmatched names and symlinked directories stay inactive"
     );
 
-    fs::write(first_tree.join("arrival.ready"), b"match").unwrap();
+    let first_match = first_tree.join("arrival.ready");
+    fs::write(&first_match, b"match").unwrap();
     wait_lines(&output, 1);
+    fs::remove_file(first_match).unwrap();
+    std::thread::sleep(Duration::from_millis(180));
+    fs::write(second_tree.join("second.ready"), b"second match").unwrap();
+    wait_lines(&output, 2);
     fs::write(
         session.root.join("literal-x.ready"),
         b"not a literal-star match",
     )
     .unwrap();
     std::thread::sleep(Duration::from_millis(180));
-    assert_eq!(lines(&output), 1, "escaped wildcard matches a literal star");
+    assert_eq!(lines(&output), 2, "escaped wildcard matches a literal star");
     fs::write(session.root.join("literal-*.ready"), b"literal star").unwrap();
-    wait_lines(&output, 2);
+    wait_lines(&output, 3);
     assert!(session.ctl(&["stop", "glob.path"]).status.success());
 }
 

@@ -1,0 +1,98 @@
+{
+  "kind": "paired-native-host-user-manager-command-response-diagnostic",
+  "source_commit": "e2d32d75c48a43047696bdb5274a4c6548fb3d9e",
+  "candidate_worktree_diff_sha256": "f7eb517506436ddc0a2219f705b76b3ea72fafef2b98c95528460635bad10807",
+  "host": {
+    "cpu": "AMD Ryzen 5 3600",
+    "machine": "x86_64",
+    "kernel": "7.4.0-lfs-x86_64"
+  },
+  "workload": {
+    "manager_mode": "unprivileged user manager",
+    "graph_units": 4096,
+    "query": [
+      "list-dependencies",
+      "chain-root.target"
+    ],
+    "output_bytes": 56295,
+    "warmups_per_manager": 100,
+    "blocks": 30,
+    "requests_per_manager_per_study": 600,
+    "requests_per_pair": 1,
+    "pair_order": "alternating baseline/candidate order within each block"
+  },
+  "binary_sha256": {
+    "baseline": "2367e47614537308bd2f248fc1b096425b2fb74312fc9f56c935ec90fb836c17",
+    "candidate": "4dbf7b0d5982ff7c204f35e8597273490dd25a070ba0366dcdc6bf1b0b937151"
+  },
+  "studies": [
+    {
+      "run": 1,
+      "baseline": {
+        "mean_ns": 1000137.9866666667,
+        "median_ns": 994461.5,
+        "p95_nearest_rank_ns": 1061831,
+        "p99_nearest_rank_ns": 1130671,
+        "stdev_sample_ns": 40070.358487898964
+      },
+      "candidate": {
+        "mean_ns": 998075.4966666667,
+        "median_ns": 993134,
+        "p95_nearest_rank_ns": 1050749,
+        "p99_nearest_rank_ns": 1135971,
+        "stdev_sample_ns": 39719.414256357086
+      },
+      "paired_difference": {
+        "mean_candidate_minus_baseline_ns": -2062.49,
+        "median_candidate_minus_baseline_ns": -3195.5,
+        "block_median_difference_ns": -533.5,
+        "bootstrap_95_percent_interval_block_medians_ns": [
+          -6249,
+          1054.75
+        ],
+        "pairs_candidate_faster": 316,
+        "pairs_total": 600
+      }
+    },
+    {
+      "run": 2,
+      "baseline": {
+        "mean_ns": 1014278.61,
+        "median_ns": 995554,
+        "p95_nearest_rank_ns": 1159105,
+        "p99_nearest_rank_ns": 1293411,
+        "stdev_sample_ns": 68741.96488865072
+      },
+      "candidate": {
+        "mean_ns": 1009637.3066666666,
+        "median_ns": 995874,
+        "p95_nearest_rank_ns": 1117957,
+        "p99_nearest_rank_ns": 1214029,
+        "stdev_sample_ns": 61925.94930688227
+      },
+      "paired_difference": {
+        "mean_candidate_minus_baseline_ns": -4641.303333333333,
+        "median_candidate_minus_baseline_ns": 155,
+        "block_median_difference_ns": 1906,
+        "bootstrap_95_percent_interval_block_medians_ns": [
+          -2870.25,
+          4122.5
+        ],
+        "pairs_candidate_faster": 300,
+        "pairs_total": 600
+      }
+    }
+  ],
+  "raw_samples": {
+    "path": "Games2-only; not included in Git",
+    "rows": 600,
+    "bytes": 10165,
+    "sha256": "16694e1aba5cd0b0cc18c6d4153bd425dd450ab9cec1030f92c387533a0e2f8c"
+  },
+  "decision": "rejected: no repeatable measured latency improvement; candidate retains graph-sized scratch capacity after use",
+  "limits": [
+    "fresh rynctl process, dynamic loading, IPC, traversal and response transfer are included",
+    "both user managers ran concurrently; host background load was uncontrolled",
+    "not a boot, shutdown, KVM, TCG, or cross-init-system benchmark"
+  ]
+}
