@@ -159,23 +159,26 @@ fn status_json_reports_manager_summary_and_per_unit_properties() {
 fn dependency_listing_includes_its_marker_within_the_byte_limit() {
     const CHAIN_UNITS: usize = 1_024;
     const OUTPUT_LIMIT: usize = 55 * 1024;
-    let session = Session::with_setup(&[], &[], |root| {
-        for index in 0..CHAIN_UNITS {
-            let definition = if index + 1 < CHAIN_UNITS {
-                format!("[Unit]\nRequires=chain-{:04}.target\n", index + 1)
-            } else {
-                "[Unit]\n".to_owned()
-            };
-            write(root, &format!("chain-{index:04}.target"), &definition);
-        }
+    // Keep the shared eight-second manager startup deadline separate from
+    // this test's large-graph listing and truncation behavior.
+    let session = Session::new().unwrap();
+    for index in 0..CHAIN_UNITS {
+        let definition = if index + 1 < CHAIN_UNITS {
+            format!("[Unit]\nRequires=chain-{:04}.target\n", index + 1)
+        } else {
+            "[Unit]\n".to_owned()
+        };
         write(
-            root,
-            "chain-root.target",
-            "[Unit]\nRequires=chain-0000.target\n",
+            &session.root,
+            &format!("chain-{index:04}.target"),
+            &definition,
         );
-        Ok(())
-    })
-    .unwrap();
+    }
+    write(
+        &session.root,
+        "chain-root.target",
+        "[Unit]\nRequires=chain-0000.target\n",
+    );
 
     let reload = session.ctl(&["daemon-reload"]);
     assert!(reload.status.success(), "{reload:?}");
