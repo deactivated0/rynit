@@ -10,6 +10,19 @@ Profiles are versioned and scoped to the boot target, available CPU count, overa
 
 System profiles live in `/var/lib/rynit/scheduler`. User profiles live under `$XDG_STATE_HOME/rynit/scheduler/` or `~/.local/state/rynit/scheduler/`. The estimate reflects the observed operating conditions. Editing an external executable can change its startup behavior without changing the unit definition, so retrain after significant changes to the workload or guest hardware.
 
+Profile files are optional local caches using the `RYNIT-SCHEDULE-1`
+version marker. The filename scopes a profile to its target, available CPU
+count, overall job limit, and optional storage job limit. The header also
+records the last boot UUID and manager epoch. Unit entries contain a unit
+name, a 16-digit hexadecimal definition fingerprint, startup duration in
+microseconds, and an observation count. Readers reject files over 1 MiB,
+more than 4,096 entries, duplicate or invalid unit names, invalid timing
+values, and mismatched context. Missing, wholly stale, unreadable, or invalid
+profiles leave the manager on the static policy; `rynalyze learn` replaces an
+invalid profile when it saves valid observations. The writer serializes
+updates with a lock, syncs a private temporary file, atomically renames it,
+and syncs the profile directory.
+
 The learned policy changes priority within the selected overall concurrency cap. Load-dependent adjustment during startup has separate release gates. A 30-pair Artix Labwc session study measured desktop-ready time from authenticated login; adaptive's paired median was 67.7 ms faster, but the 95% interval ranged from 237.2 ms faster to 276.9 ms slower and included zero. The adaptive user-manager readiness median was 23 ms slower. This does not establish a repeatable desktop benefit, so static remains the default. The KVM/Pixman result does not measure physical graphics or gaming performance. [Desktop scheduler study](../benchmarks/results/artix-desktop-scheduler-r30/README.md)
 
 A current-release Artix KVM comparison ran 30 matched pairs for each of four
