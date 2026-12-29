@@ -144,12 +144,19 @@ filling them. `with_enabled_units` and graph rebuilds use the same fallible
 path. Reservation failures return through the existing `io::Result` path, so
 the manager can reject a candidate graph before replacing the active graph.
 
+The mount-point, crypt-mapping, PID-file, and swap-source indexes are compact
+sorted vectors reserved before use. Their binary-search lookups replace the
+per-node tree allocations previously used during graph compilation. Duplicate
+diagnostics still choose the earliest affected unit in graph order, matching
+the previous validation order.
+
 This does not make graph compilation completely allocation-failure-proof.
-Duplicate checks still use `BTreeMap` and `BTreeSet`, and parsing unit fields
+Account databases still use `BTreeMap` and `BTreeSet`, and parsing unit fields
 still creates strings with ordinary standard-library allocation. Those paths
 remain candidates for a separate measured and reviewed change.
 
-The full workspace all-target suite passed 409 tests serially, including all
-57 manager integration tests. Strict Clippy and formatting passed. No boot,
+The full workspace all-target suite passed 410 tests serially, including all
+57 manager integration tests and duplicate-index regressions. Strict Clippy
+and formatting passed. No boot,
 latency, allocation-count, or RSS improvement has been measured; KVM remains
 unavailable to this account.

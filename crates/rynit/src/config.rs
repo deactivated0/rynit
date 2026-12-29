@@ -36,6 +36,18 @@ fn try_vec_with_capacity<T>(capacity: usize) -> io::Result<Vec<T>> {
     Ok(values)
 }
 
+fn first_duplicate_unit<T: PartialEq>(entries: &[(T, usize)]) -> Option<usize> {
+    entries
+        .windows(2)
+        .filter(|pair| pair[0].0 == pair[1].0)
+        .map(|pair| pair[1].1)
+        .min()
+}
+
+fn sort_unit_index<T: Ord>(entries: &mut [(T, usize)]) {
+    entries.sort_unstable_by(|left, right| left.0.cmp(&right.0).then_with(|| left.1.cmp(&right.1)));
+}
+
 #[inline]
 fn compact_unit_id(id: usize) -> u16 {
     debug_assert!(id < MAX_UNITS);
@@ -2671,35 +2683,56 @@ impl Graph {
         // Keep both in a compact dense table instead of two allocating trees.
         // 0 means no socket has set the Accept mode, 1 means false, and 2 true.
         let mut socket_targets = try_vec_with_capacity::<(u8, u8)>(n)?;
-        let mut mounts = BTreeMap::new();
-        let mut crypts = BTreeMap::new();
-        let mut pid_files = BTreeSet::new();
-        let mut swap_paths = BTreeSet::new();
+        let mut mount_count = 0;
+        let mut crypt_count = 0;
+        let mut pid_file_count = 0;
+        let mut swap_count = 0;
+        for unit in &graph.units {
+            mount_count += usize::from(unit.mount.is_some());
+            crypt_count += usize::from(unit.crypt.is_some());
+            pid_file_count += usize::from(unit.pid_file.is_some());
+            swap_count += usize::from(unit.swap.is_some());
+        }
+        let mut mounts = try_vec_with_capacity::<(&Path, usize)>(mount_count)?;
+        let mut crypts = try_vec_with_capacity::<(&str, usize)>(crypt_count)?;
+        let mut pid_files = try_vec_with_capacity::<(&Path, usize)>(pid_file_count)?;
+        let mut swap_paths = try_vec_with_capacity::<(&Path, usize)>(swap_count)?;
         for (id, unit) in graph.units.iter().enumerate() {
-            if let Some(pid_file) = &unit.pid_file
-                && !pid_files.insert(pid_file)
-            {
-                return Err(invalid(format!("{}: duplicate PIDFile path", unit.name)));
+            if let Some(pid_file) = &unit.pid_file {
+                pid_files.push((pid_file.as_path(), id));
             }
-            if let Some(spec) = &unit.swap
-                && !swap_paths.insert(&spec.path)
-            {
-                return Err(invalid(format!("{}: duplicate swap source", unit.name)));
+            if let Some(spec) = &unit.swap {
+                swap_paths.push((spec.path.as_path(), id));
             }
-            if let Some(spec) = &unit.mount
-                && mounts.insert(spec.where_.as_path(), id).is_some()
-            {
-                return Err(invalid(format!("{}: duplicate mount point", unit.name)));
+            if let Some(spec) = &unit.mount {
+                mounts.push((spec.where_.as_path(), id));
             }
-            if let Some(spec) = &unit.crypt
-                && crypts.insert(spec.name.as_str(), id).is_some()
-            {
-                return Err(invalid(format!("{}: duplicate LUKS mapping", unit.name)));
+            if let Some(spec) = &unit.crypt {
+                crypts.push((spec.name.as_str(), id));
             }
+        }
+        sort_unit_index(&mut pid_files);
+        sort_unit_index(&mut swap_paths);
+        sort_unit_index(&mut mounts);
+        sort_unit_index(&mut crypts);
+        let duplicate = [
+            first_duplicate_unit(&pid_files).map(|id| (id, 0, "duplicate PIDFile path")),
+            first_duplicate_unit(&swap_paths).map(|id| (id, 1, "duplicate swap source")),
+            first_duplicate_unit(&mounts).map(|id| (id, 2, "duplicate mount point")),
+            first_duplicate_unit(&crypts).map(|id| (id, 3, "duplicate LUKS mapping")),
+        ]
+        .into_iter()
+        .flatten()
+        .min_by_key(|&(id, priority, _)| (id, priority));
+        if let Some((id, _, reason)) = duplicate {
+            return Err(invalid(format!("{}: {reason}", graph.units[id].name)));
         }
         let mapped_by = |source: &Path| {
             let name = source.strip_prefix("/dev/mapper").ok()?.to_str()?;
-            crypts.get(name).copied()
+            let index = crypts
+                .binary_search_by_key(&name, |(candidate, _)| *candidate)
+                .ok()?;
+            Some(crypts[index].1)
         };
         // The Artix host package provides this device-readiness boundary.
         // Keep it active until the last managed mapping has been closed.
@@ -2807,7 +2840,14 @@ impl Graph {
             resolve(&graph.units, &unit.requires, true, &mut requires_row)
                 .map_err(|e| invalid(format!("{}: {e}", unit.name)))?;
             requires_row.try_reserve(4).map_err(io::Error::other)?;
-            let containing = |path: &Path| path.ancestors().find_map(|p| mounts.get(p)).copied();
+            let containing = |path: &Path| {
+                path.ancestors().find_map(|parent| {
+                    let index = mounts
+                        .binary_search_by_key(&parent, |(candidate, _)| *candidate)
+                        .ok()?;
+                    Some(mounts[index].1)
+                })
+            };
             if let Some(spec) = &unit.mount {
                 requires_row.extend(
                     spec.where_
@@ -4093,7 +4133,10 @@ mod tests {
         let a = parse("a.service", &definition("/var/run/example.pid"));
         let b = parse("b.service", &definition("example.pid"));
         assert_eq!(a.pid_file.as_deref(), Some(Path::new("/run/example.pid")));
-        assert!(Graph::compile(vec![a, b]).is_err());
+        assert_eq!(
+            Graph::compile(vec![a, b]).unwrap_err().to_string(),
+            "b.service: duplicate PIDFile path"
+        );
         for contents in [
             definition("../outside"),
             definition("/tmp/example.pid"),
@@ -4104,6 +4147,44 @@ mod tests {
         ] {
             assert!(Unit::parse("bad.service", &contents, PathBuf::new()).is_err());
         }
+    }
+
+    #[test]
+    fn graph_indexes_reject_duplicate_mountpoints_and_swap_sources() {
+        let mount = |name, path| {
+            parse(
+                name,
+                &format!("[Mount]\nWhat=tmpfs\nWhere={path}\nType=tmpfs"),
+            )
+        };
+        assert_eq!(
+            Graph::compile(vec![
+                mount("a.mount", "/mnt/shared"),
+                mount("b.mount", "/mnt/shared"),
+            ])
+            .unwrap_err()
+            .to_string(),
+            "b.mount: duplicate mount point"
+        );
+        assert_eq!(
+            Graph::compile(vec![
+                mount("a.mount", "/mnt/z"),
+                mount("b.mount", "/mnt/a"),
+                mount("c.mount", "/mnt/a"),
+                mount("d.mount", "/mnt/z"),
+            ])
+            .unwrap_err()
+            .to_string(),
+            "c.mount: duplicate mount point"
+        );
+
+        let swap = |name| parse(name, "[Swap]\nWhat=/dev/shared-swap");
+        assert_eq!(
+            Graph::compile(vec![swap("a.swap"), swap("b.swap")])
+                .unwrap_err()
+                .to_string(),
+            "b.swap: duplicate swap source"
+        );
     }
 
     #[test]
