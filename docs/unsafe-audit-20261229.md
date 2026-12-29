@@ -100,6 +100,23 @@ cross-function descriptor invariant. The complete semantic unsafe call-chain
 review remains open. No VM boot, KVM timing run, GPU test, or game test was
 performed for this checkpoint.
 
+## Child reaper `waitid` boundary (2026-12-29)
+
+The reaper uses one raw libc `waitid(P_ALL, ..., WEXITED | WNOHANG | WNOWAIT)`
+call to obtain an exited child's PID without consuming its wait status. The
+Rustix `WaitIdStatus` wrapper exposes exit and signal status but not `si_pid`,
+so it cannot provide the peek operation Rynit needs. `WNOWAIT` keeps the leader
+PID pinned while Rynit terminates any remaining process-group or cgroup
+descendants; a targeted Rustix wait then consumes the leader's status. Reaping
+first would remove that PID-reuse protection. The safety comment at the call
+records the buffer, no-event, and single-threaded ordering invariants.
+
+The existing manager regression `reaper_drains_multiple_batches_and_kills_orphaned_descendants`
+starts 80 background descendants and checks that all disappear after their
+oneshot leader exits. This audit retained the syscall and did not alter runtime
+behavior. The test was part of the 431-test workspace run recorded above; no
+new test run or performance claim is associated with this documentation pass.
+
 ## Artix TCG manager regression follow-up (2026-12-29)
 
 Two earlier Artix package-check attempts under QEMU TCG exposed slow-emulation

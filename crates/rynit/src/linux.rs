@@ -282,8 +282,14 @@ pub fn early_mounts() -> io::Result<()> {
 }
 
 pub fn peek_child() -> io::Result<Option<rustix::process::Pid>> {
-    // SAFETY: waitid fills the correctly sized siginfo_t when a child is
-    // available. With WNOHANG it leaves the zero-initialized PID for no event.
+    // SAFETY: `info` has libc's exact `siginfo_t` layout and is initialized
+    // before the call. `WEXITED` limits results to exited children;
+    // `WNOHANG` makes the call nonblocking, and `WNOWAIT` keeps the selected
+    // child waitable so the reaper can kill its remaining process-group or
+    // cgroup descendants before a targeted wait reaps the leader. Linux
+    // leaves `si_pid` zero when `WNOHANG` reports no event; `Pid::from_raw`
+    // maps that to `None`. The manager is single-threaded, so another Rynit
+    // path cannot reap this child between the peek and the targeted wait.
     unsafe {
         let mut info: libc::siginfo_t = std::mem::zeroed();
         if libc::waitid(
