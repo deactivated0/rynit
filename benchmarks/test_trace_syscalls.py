@@ -1,9 +1,19 @@
 import unittest
 
-from trace_syscalls import analyze
+from trace_syscalls import analyze, manager_labels
 
 
 class SyscallTraceTests(unittest.TestCase):
+    def test_manager_labels_accept_build_and_init_comparisons(self):
+        self.assertEqual(
+            manager_labels({"pair": 1, "candidate": {}, "reference": {}}),
+            ("candidate", "reference"),
+        )
+        self.assertEqual(
+            manager_labels({"pair": 1, "rynit": {}, "dinit": {}}),
+            ("rynit", "dinit"),
+        )
+
     def test_only_complete_pid_one_syscalls_in_the_ready_interval_are_counted(self):
         serial = "RYNIT_COMPARE_READY manager=rynit entry_ns=1000000000 ready_ns=2000000000 pid1_rss_kib=1\n"
         trace = """RYNIT_TRACE_LOSS=0

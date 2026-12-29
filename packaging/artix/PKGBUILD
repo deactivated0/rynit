@@ -18,6 +18,9 @@ build() {
   if [[ -f "$startdir/with-vm-reexec-test" ]]; then
     cargo_features+=(--features vm-reexec-test)
   fi
+  if [[ -f "$startdir/with-epoll-diagnostics" ]]; then
+    cargo_features+=(--features epoll-diagnostics)
+  fi
   RUSTFLAGS="$cargo_rustflags" \
     cargo build --release --locked --bins "${cargo_features[@]}" --target-dir "$cargo_target_dir"
   CARGO_PROFILE_RELEASE_OPT_LEVEL=z RUSTFLAGS="$cargo_rustflags" \

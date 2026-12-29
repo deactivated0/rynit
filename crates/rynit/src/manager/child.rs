@@ -524,7 +524,7 @@ impl Manager {
             }
         };
         if !tokens.try_push(token) {
-            self.sources.remove(&token);
+            self.remove_source(token);
             self.remove_sources(tokens);
             return Err(io::Error::other("process has too many event sources"));
         }
@@ -1195,7 +1195,7 @@ impl Manager {
 
     pub(super) fn remove_sources(&mut self, tokens: &[u64]) {
         for token in tokens {
-            self.sources.remove(token);
+            self.remove_source(*token);
         }
     }
 
@@ -1206,7 +1206,7 @@ impl Manager {
                     break;
                 }
             }
-            self.sources.remove(&token);
+            self.remove_source(token);
         }
     }
 
@@ -1222,7 +1222,7 @@ impl Manager {
             read_log_event(logs, reader, started, started_monotonic_ns)
         };
         if read == LogRead::Closed {
-            self.sources.remove(&token);
+            self.remove_source(token);
         }
         read == LogRead::Progress
     }

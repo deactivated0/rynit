@@ -864,3 +864,30 @@ account-derived groups and `/proc` whitespace; the final fixture passed both
 modes. The historical `ExecReload` failure's stderr remains unavailable, so
 its original cause is still unconfirmed. No GPU or passthrough test ran.
 [Full validation details](child-credential-validation-20261230.md)
+
+## Epoll readiness investigation (2026-12-30)
+
+The saved loss-checked trace from the 2026-12-29 comparison shows 281,295
+`epoll_pwait` calls in a 1.912-second Rynit readiness interval. Of 281,294
+successful waits, 281,269 were followed immediately by another
+`epoll_pwait`, with no intervening syscall. The old trace did not capture the
+returned epoll token, so the specific source is not yet proven. The pattern is
+consistent with a level-triggered source that remains registered after its
+manager source entry is removed; cloned cgroup event descriptors are one
+candidate.
+
+Rynit now calls `EPOLL_CTL_DEL` before dropping any registered source. This
+prevents a duplicate descriptor from keeping a stale, permanently-ready epoll
+item alive. A regression test keeps a duplicate pipe descriptor open and
+confirms the readiness disappears after unregistering the source. The
+opt-in `epoll-diagnostics` build feature records each returned token, source
+kind, unit, and event flags after one second, so the next Artix boot can name
+the exact source. A prior two-second diagnostic window missed that workload by
+about 88 ms; the trigger is now one second.
+
+Host validation passed 290 Rynit library tests, five trace-analyzer tests, and
+the release build with diagnostics enabled. The trace analyzer now accepts
+both candidate/reference and Rynit/Dinit sample formats. The VM trace rerun
+and post-fix boot comparison remain pending because the current execution
+environment does not have QEMU tools available. No boot-time improvement is
+claimed until that matched Artix run is completed.

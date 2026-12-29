@@ -274,7 +274,7 @@ impl Manager {
                         {
                             self.reexec_fatal = Some(message.clone());
                         }
-                        if let Some(Source::Client(client)) = self.sources.remove(&token) {
+                        if let Some(Source::Client(client)) = self.remove_source(token) {
                             self.clients.remove(&(client.deadline_monotonic_ns, token));
                             ipc::respond(
                                 client.fd,
@@ -364,7 +364,7 @@ impl Manager {
             used += 1;
         }
         for &(token, code, goal) in &complete[..used] {
-            let Some(Source::Client(client)) = self.sources.remove(&token) else {
+            let Some(Source::Client(client)) = self.remove_source(token) else {
                 continue;
             };
             self.clients.remove(&(client.deadline_monotonic_ns, token));
@@ -414,7 +414,7 @@ impl Manager {
         }
         for &token in &complete[..used] {
             self.log_waiters.remove(&token);
-            if let Some(Source::LogWaiter(fd, cursor)) = self.sources.remove(&token) {
+            if let Some(Source::LogWaiter(fd, cursor)) = self.remove_source(token) {
                 let batch = self.logs.batch(cursor, |id| &self.graph.units[id].name);
                 ipc::respond(fd, 0, &batch);
             }

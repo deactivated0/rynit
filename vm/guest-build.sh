@@ -71,6 +71,9 @@ install -m644 "$seed/PKGBUILD" "$build/PKGBUILD"
 if [[ -f "$seed/with-vm-reexec-test" ]]; then
     install -m644 "$seed/with-vm-reexec-test" "$build/with-vm-reexec-test"
 fi
+if [[ -f "$seed/with-epoll-diagnostics" ]]; then
+    install -m644 "$seed/with-epoll-diagnostics" "$build/with-epoll-diagnostics"
+fi
 chown -R rynbuilder:rynbuilder "$build"
 # Keep Cargo output outside makepkg's cleanable source tree and share it across
 # the split packages. The target is inside the disposable build directory.

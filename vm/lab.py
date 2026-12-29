@@ -2031,6 +2031,8 @@ def stage_deploy(stage, options, target):
         (stage / "fixture-reexec-system-units").touch()
     if options.build_in_guest:
         (stage / "build-in-guest").touch()
+        if getattr(options, "epoll_diagnostics", False):
+            (stage / "with-epoll-diagnostics").touch()
         if getattr(options, "vm_reexec_test", False):
             (stage / "with-vm-reexec-test").touch()
         manager_tests = getattr(options, "manager_tests", None)
@@ -2061,6 +2063,8 @@ def deploy(options):
         raise RuntimeError("--with-extras cannot be combined with --rebuild-artix-package")
     if options.debug_manager_audit and not options.build_in_guest:
         raise RuntimeError("--debug-manager-audit requires --build-in-guest")
+    if options.epoll_diagnostics and not options.build_in_guest:
+        raise RuntimeError("--epoll-diagnostics requires --build-in-guest")
     if options.rebuild_artix_package and (
         options.compare_guest or options.desktop_openrc or options.desktop_s6 or options.desktop_runit
     ):
@@ -4369,6 +4373,8 @@ def main():
                             help="build and install all optional packages or one named package in this guest")
     deployment.add_argument("--debug-manager-audit", action="store_true",
                             help="build the core Artix package with release debug assertions for descriptor-audit testing")
+    deployment.add_argument("--epoll-diagnostics", action="store_true",
+                            help="build Rynit with one-shot event-loop source counters for startup diagnosis")
     deployment.add_argument("--vm-reexec-test", action="store_true",
                             help="build or replay a test-only manager package set and stage PID 1 re-execution fixtures")
     deployment.add_argument("--manager-test", dest="manager_tests", action="append",

@@ -13,6 +13,7 @@ pgo-dump = []
 fuzzing = []
 vm-reexec-test = []
 vm-clone3-trace = []
+epoll-diagnostics = []
 allocator-mimalloc = ["dep:mimalloc"]
 
 [dependencies]

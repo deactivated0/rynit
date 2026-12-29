@@ -23,6 +23,8 @@ use rustix::net::{self, RecvFlags};
 use rustix::process::{self, Pid, Signal, WaitId, WaitIdOptions as W};
 use rustix::time::{TimerfdClockId, TimerfdFlags, timerfd_create};
 use std::cmp::Reverse;
+#[cfg(feature = "epoll-diagnostics")]
+use std::collections::BTreeMap;
 use std::collections::{BTreeSet, BinaryHeap, HashMap, VecDeque};
 use std::fs::File;
 use std::io;
@@ -60,6 +62,11 @@ fn try_clone_strings<'a>(
         cloned.push(string);
     }
     Ok(cloned)
+}
+
+fn unregister_source(epoll_fd: &impl AsFd, fd: BorrowedFd<'_>) {
+    // A cloned fd can keep the epoll item alive after the watched fd closes.
+    let _ = epoll::delete(epoll_fd, fd);
 }
 
 const START_TIME_PRESENT: u8 = 1 << 0;
@@ -604,6 +611,74 @@ enum SourceEvent {
     Client,
     LogWaiter,
     Ignore,
+}
+
+#[cfg(feature = "epoll-diagnostics")]
+#[derive(Clone, Copy, Default)]
+struct EpollEventCount {
+    count: u64,
+    flags_or: u32,
+    last_flags: u32,
+    kind: &'static str,
+    unit: Option<usize>,
+}
+
+#[cfg(feature = "epoll-diagnostics")]
+#[derive(Default)]
+struct EpollDiagnostics {
+    waits: u64,
+    nonblocking_waits: u64,
+    empty_returns: u64,
+    returned_events: u64,
+    sources: BTreeMap<u64, EpollEventCount>,
+}
+
+#[cfg(feature = "epoll-diagnostics")]
+impl EpollDiagnostics {
+    fn record_wait(&mut self, nonblocking: bool, event_count: usize) {
+        self.waits += 1;
+        self.nonblocking_waits += u64::from(nonblocking);
+        self.empty_returns += u64::from(event_count == 0);
+        self.returned_events += event_count as u64;
+    }
+
+    fn record_event(&mut self, token: u64, kind: &'static str, unit: Option<usize>, flags: u32) {
+        let entry = self.sources.entry(token).or_insert(EpollEventCount {
+            kind,
+            unit,
+            ..EpollEventCount::default()
+        });
+        entry.count += 1;
+        entry.flags_or |= flags;
+        entry.last_flags = flags;
+    }
+
+    fn report(&self, graph: &Graph, elapsed_ms: u64) {
+        eprintln!(
+            "RYNIT_EPOLL_DIAGNOSTIC elapsed_ms={elapsed_ms} waits={} nonblocking_waits={} empty_returns={} returned_events={} distinct_sources={}",
+            self.waits,
+            self.nonblocking_waits,
+            self.empty_returns,
+            self.returned_events,
+            self.sources.len(),
+        );
+        let mut sources: Vec<_> = self
+            .sources
+            .iter()
+            .map(|(&token, &count)| (token, count))
+            .collect();
+        sources.sort_unstable_by_key(|(token, count)| (std::cmp::Reverse(count.count), *token));
+        for (token, count) in sources.into_iter().take(16) {
+            let unit = count
+                .unit
+                .and_then(|id| graph.units.get(id))
+                .map_or("-", |unit| unit.name.as_str());
+            eprintln!(
+                "RYNIT_EPOLL_SOURCE token={token} kind={} unit={unit} count={} flags_or=0x{:x} last_flags=0x{:x}",
+                count.kind, count.count, count.flags_or, count.last_flags,
+            );
+        }
+    }
 }
 
 impl Source {
@@ -1872,7 +1947,7 @@ impl Manager {
         let Some(cleanup) = self.states[id].start_pre_cleanup.take() else {
             return;
         };
-        self.sources.remove(&cleanup.token);
+        self.remove_source(cleanup.token);
         if empty {
             self.resume_start_pre(id, Some(cleanup.group), cleanup.result, cleanup.stopped);
         } else {
@@ -1936,7 +2011,7 @@ impl Manager {
         result: io::Result<()>,
         exited_by_signal: bool,
     ) {
-        self.sources.remove(&token);
+        self.remove_source(token);
         let state = &mut self.states[id];
         let main_exec = state.process.as_mut().is_some_and(|child| {
             if child
@@ -2219,7 +2294,7 @@ impl Manager {
         let Some(cleanup) = self.states[id].stop_exec_cleanup.take() else {
             return;
         };
-        self.sources.remove(&cleanup.token);
+        self.remove_source(cleanup.token);
         if empty {
             let _ = cleanup.group.remove_if_empty();
         }
@@ -2565,7 +2640,7 @@ impl Manager {
                         return;
                     }
                     if let Ok(token) = monitored {
-                        self.sources.remove(&token);
+                        self.remove_source(token);
                     }
                     result = Some(check.err().map_or_else(
                         || "unable to monitor service cgroup".into(),
@@ -2811,7 +2886,7 @@ impl Manager {
         let Some(cleanup) = self.states[id].cleanup.take() else {
             return;
         };
-        self.sources.remove(&cleanup.token);
+        self.remove_source(cleanup.token);
         if !self.states[id].stop_state.is_exec() {
             self.deadline(id, None);
         }
@@ -2914,11 +2989,11 @@ impl Manager {
             self.shutdown_pending = self.states.iter().filter(|s| !s.phase.terminal()).count();
         }
         self.shutdown_dirty = !self.shutdown_scheduler;
-        for (id, state) in self.states.iter_mut().enumerate() {
+        for id in 0..self.states.len() {
             if self.graph.units[id].kind != Kind::Automount
-                && let Some(token) = state.watch.take()
+                && let Some(token) = self.states[id].watch.take()
             {
-                self.sources.remove(&token.get());
+                self.remove_source(token.get());
             }
         }
         for id in 0..self.states.len() {
@@ -3220,7 +3295,7 @@ impl Manager {
                 break;
             }
             self.clients.remove(&(when_ns, token));
-            if let Some(Source::Client(client)) = self.sources.remove(&token)
+            if let Some(Source::Client(client)) = self.remove_source(token)
                 && client.goal.is_some()
             {
                 ipc::respond(client.fd, 1, "unit job timed out\n");
@@ -3228,9 +3303,21 @@ impl Manager {
         }
     }
 
+    pub(super) fn remove_source(&mut self, token: u64) -> Option<Source> {
+        let source = self.sources.get(&token)?;
+        unregister_source(&self.epoll, source.fd());
+        self.sources.remove(&token)
+    }
+
     fn event_loop(&mut self) -> io::Result<()> {
         let mut events = try_vec_with_capacity(64)?;
         let mut timeouts_ready = false;
+        #[cfg(feature = "epoll-diagnostics")]
+        let mut epoll_diagnostics = EpollDiagnostics::default();
+        #[cfg(feature = "epoll-diagnostics")]
+        let mut epoll_diagnostics_reported = false;
+        #[cfg(feature = "epoll-diagnostics")]
+        let epoll_diagnostics_started = Instant::now();
         let immediate = rustix::time::Timespec {
             tv_sec: 0,
             tv_nsec: 0,
@@ -3289,8 +3376,17 @@ impl Manager {
                 Err(rustix::io::Errno::INTR) => continue,
                 Err(err) => return Err(err.into()),
             }
+            #[cfg(feature = "epoll-diagnostics")]
+            epoll_diagnostics.record_wait(work, events.len());
             for event in events.drain(..) {
                 let token = event.data.u64();
+                #[cfg(feature = "epoll-diagnostics")]
+                {
+                    let (kind, unit) = self.epoll_source_details(token);
+                    // Copy the packed field before calling a method on it.
+                    let flags = event.flags;
+                    epoll_diagnostics.record_event(token, kind, unit, flags.bits());
+                }
                 match token {
                     SIGNAL => self.read_signals(),
                     TIMER => {
@@ -3351,7 +3447,7 @@ impl Manager {
                             SourceEvent::Missing | SourceEvent::Ignore => {}
                             SourceEvent::Log(read) => {
                                 if read == LogRead::Closed {
-                                    self.sources.remove(&token);
+                                    self.remove_source(token);
                                 }
                             }
                             SourceEvent::ExecComplete(id, result) => {
@@ -3380,15 +3476,44 @@ impl Manager {
                             SourceEvent::Client => self.client_event(token),
                             SourceEvent::LogWaiter => {
                                 self.log_waiters.remove(&token);
-                                self.sources.remove(&token);
+                                self.remove_source(token);
                             }
                         }
                     }
                 }
             }
+            #[cfg(feature = "epoll-diagnostics")]
+            if !epoll_diagnostics_reported
+                && epoll_diagnostics_started.elapsed() >= Duration::from_secs(1)
+            {
+                epoll_diagnostics.report(
+                    &self.graph,
+                    epoll_diagnostics_started.elapsed().as_millis() as u64,
+                );
+                epoll_diagnostics_reported = true;
+            }
             if let Some(error) = self.reexec_fatal.take() {
                 return Err(io::Error::other(error));
             }
+        }
+    }
+
+    #[cfg(feature = "epoll-diagnostics")]
+    fn epoll_source_details(&self, token: u64) -> (&'static str, Option<usize>) {
+        match token {
+            SIGNAL => ("signal", None),
+            TIMER => ("timer", None),
+            LISTENER => ("control-listener", None),
+            _ => match self.sources.get(&token) {
+                Some(Source::Log(_)) => ("log", None),
+                Some(Source::Exec(_)) => ("exec", None),
+                Some(Source::Notify(_, id)) => ("notify", Some(*id)),
+                Some(Source::Client(_)) => ("client", None),
+                Some(Source::LogWaiter(_, _)) => ("log-waiter", None),
+                Some(Source::Cgroup(_, id)) => ("cgroup", Some(*id)),
+                Some(Source::Activation(_, id)) => ("activation", Some(*id)),
+                None => ("missing", None),
+            },
         }
     }
 
@@ -3472,6 +3597,8 @@ pub fn user_config() -> io::Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rustix::buffer::spare_capacity;
+    use rustix::event::epoll::EventData;
     use std::os::fd::AsRawFd;
     use std::os::unix::process::ExitStatusExt;
     use std::process::Command;
@@ -3485,6 +3612,35 @@ mod tests {
             String::from("second.service"),
         ];
         assert_eq!(try_clone_strings(names.iter()).unwrap(), names);
+    }
+
+    #[test]
+    fn source_removal_unregisters_epoll_interest_while_a_duplicate_fd_is_open() {
+        let (reader, writer) = rustix::pipe::pipe().unwrap();
+        let duplicate = rustix::io::dup(&reader).unwrap();
+        let epoll = epoll::create(epoll::CreateFlags::CLOEXEC).unwrap();
+        epoll::add(&epoll, &reader, EventData::new_u64(1), E::IN).unwrap();
+        rustix::io::write(&writer, b"ready").unwrap();
+
+        let immediate = rustix::time::Timespec {
+            tv_sec: 0,
+            tv_nsec: 0,
+        };
+        let mut events: Vec<epoll::Event> = Vec::with_capacity(1);
+        assert_eq!(
+            epoll::wait(&epoll, spare_capacity(&mut events), Some(&immediate)).unwrap(),
+            1
+        );
+
+        unregister_source(&epoll, reader.as_fd());
+        drop(reader);
+        events.clear();
+        assert_eq!(
+            epoll::wait(&epoll, spare_capacity(&mut events), Some(&immediate)).unwrap(),
+            0
+        );
+        let mut byte = [0; 1];
+        assert_eq!(rustix::io::read(&duplicate, &mut byte).unwrap(), 1);
     }
 
     #[test]
@@ -3793,6 +3949,28 @@ mod tests {
         );
         assert_eq!(Manager::restart_delay(100, 4, 250), 250);
         assert_eq!(Manager::restart_delay(0, 1, 900_000), 1);
+    }
+
+    #[cfg(feature = "epoll-diagnostics")]
+    #[test]
+    fn epoll_diagnostics_counts_source_revisits_and_wait_results() {
+        let mut diagnostic = EpollDiagnostics::default();
+        diagnostic.record_wait(false, 1);
+        diagnostic.record_wait(true, 0);
+        diagnostic.record_event(7, "exec", Some(3), 0x01);
+        diagnostic.record_event(7, "exec", Some(3), 0x11);
+        diagnostic.record_event(8, "timer", None, 0x01);
+
+        assert_eq!(diagnostic.waits, 2);
+        assert_eq!(diagnostic.nonblocking_waits, 1);
+        assert_eq!(diagnostic.empty_returns, 1);
+        assert_eq!(diagnostic.returned_events, 1);
+        assert_eq!(diagnostic.sources.len(), 2);
+        assert_eq!(diagnostic.sources[&7].count, 2);
+        assert_eq!(diagnostic.sources[&7].flags_or, 0x11);
+        assert_eq!(diagnostic.sources[&7].last_flags, 0x11);
+        assert_eq!(diagnostic.sources[&7].kind, "exec");
+        assert_eq!(diagnostic.sources[&7].unit, Some(3));
     }
 
     #[test]

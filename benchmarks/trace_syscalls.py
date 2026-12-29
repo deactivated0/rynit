@@ -72,20 +72,36 @@ def analyze(trace, serial):
             "exec_status_recv_candidates": handshake_calls, "exec_status_recv_candidate_ns": handshake_ns}
 
 
+def manager_labels(sample):
+    if {"candidate", "reference"} <= sample.keys():
+        return "candidate", "reference"
+    if {"rynit", "dinit"} <= sample.keys():
+        return "rynit", "dinit"
+    raise ValueError(f"sample {sample.get('pair', '?')} has no supported manager pair")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     options = parser.parse_args()
     samples = json.loads((options.directory / "samples.json").read_text())
     pairs = []
+    labels = None
     for sample in samples:
-        if sample["candidate"]["error"] or sample["reference"]["error"]:
+        sample_labels = manager_labels(sample)
+        if labels is None:
+            labels = sample_labels
+        elif labels != sample_labels:
+            raise ValueError("trace samples use inconsistent manager pairs")
+        if any(sample[label]["error"] for label in sample_labels):
             continue
         pair = {}
-        for label in ("candidate", "reference"):
-            stem = f"{sample['pair']:03d}-{label}"
-            pair[label] = analyze((options.directory / f"{stem}.trace").read_text(),
-                                  (options.directory / f"{stem}.serial").read_text(errors="replace"))
+        for source_label, result_label in zip(sample_labels, ("candidate", "reference")):
+            stem = f"{sample['pair']:03d}-{source_label}"
+            pair[result_label] = analyze(
+                (options.directory / f"{stem}.trace").read_text(),
+                (options.directory / f"{stem}.serial").read_text(errors="replace"),
+            )
         pairs.append(pair)
     if not pairs:
         raise SystemExit("no complete trace pairs")
@@ -113,7 +129,10 @@ def main():
                     new - old for old, new in complete
                 ) / 1e6,
             }
-    print(json.dumps({"pairs": len(pairs), "unmatched_events": sum(side["unmatched_events"] for pair in pairs for side in pair.values()),
+    print(json.dumps({"pairs": len(pairs),
+                      "comparison": {"candidate": labels[0], "reference": labels[1],
+                                     "difference": "reference minus candidate"},
+                      "unmatched_events": sum(side["unmatched_events"] for pair in pairs for side in pair.values()),
                       "handoff_intervals": handoff_intervals,
                       "exec_status_recv_candidates": {
                           "candidate_counts": [p["candidate"]["exec_status_recv_candidates"] for p in pairs],

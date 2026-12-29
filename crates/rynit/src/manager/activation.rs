@@ -1400,11 +1400,11 @@ impl Manager {
         };
         let new = self.add_source(Source::Activation(Box::new(watch), id), interest)?;
         let Some(new) = std::num::NonZeroU64::new(new) else {
-            self.sources.remove(&new);
+            self.remove_source(new);
             return Err(io::Error::other("activation source token is zero"));
         };
         if let Some(old) = self.states[id].watch.replace(new) {
-            self.sources.remove(&old.get());
+            self.remove_source(old.get());
         }
         Ok(())
     }

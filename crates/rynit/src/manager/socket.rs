@@ -371,11 +371,7 @@ impl Manager {
     // A closed manager fd does not implicitly remove epoll interest while a
     // child still has an fd for the same open file description.
     pub(super) fn remove_watch(&mut self, token: std::num::NonZeroU64) {
-        if let Some(Source::Activation(watch, _)) = self.sources.remove(&token.get())
-            && let Watch::Socket(listener) = watch.as_ref()
-        {
-            let _ = epoll::delete(&self.epoll, listener.fd());
-        }
+        self.remove_source(token.get());
     }
 
     pub(super) fn socket_description(&self, id: usize) -> Option<String> {
