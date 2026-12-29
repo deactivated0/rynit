@@ -209,3 +209,20 @@ These are correctness results only. The launch-mode timestamps are functional
 diagnostics, and no boot-time improvement is claimed. Raw credential changes,
 descriptor flag updates, signal-mask setup, and the post-fork closure's full
 semantic audit remain open. No GPU, passthrough, or game test ran.
+
+## Child credential syscall follow-up (2026-12-30)
+
+Child UID and primary GID changes now use Rustix's thread credential calls.
+They run in the single-threaded post-fork child. The supplementary-group list
+is validated before launch, including cached graph data. One raw `setgroups`
+call remains in a documented unsafe helper because the safe Rustix API requires
+converting the shared `u32` slice to `Gid` values, which would allocate and copy
+on each configured service launch. The shared immutable group storage remains
+captured by the child closure.
+
+The host library and manager suites passed (288 and 61 tests). Strict
+all-target/all-feature Clippy and formatting passed. The final Artix KVM
+package check passed 377 tests, and both sync and async PID 1 launch runs
+verified effective credentials and shut down cleanly. This is functional
+validation, not a performance result. The semantic audit of the complete
+post-fork closure remains open.

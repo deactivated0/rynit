@@ -842,3 +842,25 @@ code changes, so an exact-HEAD rerun is still needed after the measured change.
 No GPU or passthrough test was run. Build, VM, benchmark, and cache files
 remain under Games2; the temporary `/dev/kvm` ACL was removed after the guest
 run.
+
+## Child credential execution follow-up (2026-12-30)
+
+The shared supplementary-group limit is now used by parsing, cached-graph
+validation, and the service launch boundary. The launch boundary rejects
+invalid cached group IDs before fork. Child UID and primary GID transitions use
+Rustix; one documented raw `setgroups` call remains to avoid converting and
+allocating a group array for each service launch. The shared immutable group
+storage remains in the pre-exec closure.
+
+The 288-test library suite and 61-test manager suite passed on the host, as did
+strict all-target/all-feature Clippy and formatting. The exact-source Artix
+KVM package check passed all 377 tests and its shell-completion and CLI profile
+checks. The deployed graph validated 126 units and 94 ordering edges. The
+packaged PID 1 passed strengthened credential checks in both sync and async
+launch runs; both powered off cleanly with root read-only, zero managed mounts,
+and QEMU status 0. `qemu-img check` passed. These are correctness checks, not
+performance measurements. The initial fixture needed correction for
+account-derived groups and `/proc` whitespace; the final fixture passed both
+modes. The historical `ExecReload` failure's stderr remains unavailable, so
+its original cause is still unconfirmed. No GPU or passthrough test ran.
+[Full validation details](child-credential-validation-20261230.md)

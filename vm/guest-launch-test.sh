@@ -83,6 +83,15 @@ UNIT
     [[ $denied == 'spawn: Operation not permitted (os error 1)' ]]
     echo 'Verified errno propagation from the kernel through the exec handshake'
 fi
+if ! timeout 4 rynctl start launch-identity; then
+    rynlog -u launch-identity.service
+    exit 1
+fi
+if ! timeout 4 rynctl start launch-groups-only; then
+    rynlog -u launch-groups-only.service
+    exit 1
+fi
+echo 'Verified child user, primary group, and supplementary group transitions'
 rynctl stop launch-slow
 echo RYNIT_LAUNCH_TEST_COMPLETE
 rynctl poweroff

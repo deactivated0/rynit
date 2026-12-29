@@ -940,7 +940,7 @@ impl Graph {
                     || unit.restart_reset_ms > 900_000
                     || unit.restart_max_delay_ms == 0
                     || unit.restart_max_delay_ms > 900_000
-                    || unit.supplementary_groups.len() > 32
+                    || unit.supplementary_groups.len() > MAX_SUPPLEMENTARY_GROUPS
                     || unit
                         .supplementary_groups
                         .windows(2)

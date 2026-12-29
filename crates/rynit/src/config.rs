@@ -26,6 +26,7 @@ const MAX_READ_ONLY_PATHS: usize = 16;
 pub(crate) const MAX_HOOK_COMMANDS: usize = 16;
 pub const MAX_SERVICE_SOCKETS: usize = 16;
 const _: () = assert!(MAX_SERVICE_SOCKETS <= u8::MAX as usize);
+pub const MAX_SUPPLEMENTARY_GROUPS: usize = 32;
 const MAX_ACCOUNT_FILE_BYTES: u64 = 1024 * 1024;
 
 fn try_vec_with_capacity<T>(capacity: usize) -> io::Result<Vec<T>> {
@@ -1828,7 +1829,9 @@ impl Unit {
                             for item in value.split_ascii_whitespace() {
                                 let gid = accounts.group_id(item)?;
                                 if !explicit_supplementary_groups.contains(&gid) {
-                                    if explicit_supplementary_groups.len() == 32 {
+                                    if explicit_supplementary_groups.len()
+                                        == MAX_SUPPLEMENTARY_GROUPS
+                                    {
                                         return Err(invalid(
                                             "at most 32 supplementary groups are allowed",
                                         ));
@@ -2028,7 +2031,7 @@ impl Unit {
         };
         for gid in explicit_supplementary_groups {
             if !supplementary_groups.contains(&gid) {
-                if supplementary_groups.len() == 32 {
+                if supplementary_groups.len() == MAX_SUPPLEMENTARY_GROUPS {
                     return Err(invalid(format!(
                         "{name}: at most 32 effective supplementary groups are allowed"
                     )));

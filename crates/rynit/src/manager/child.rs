@@ -1,7 +1,7 @@
 use super::{Manager, Source, launch, monotonic_ns_from_anchor};
 use crate::{
     cgroup::Group,
-    config::{Kind, MAX_SERVICE_SOCKETS, ServiceOutput},
+    config::{Kind, MAX_SERVICE_SOCKETS, MAX_SUPPLEMENTARY_GROUPS, ServiceOutput},
     linux,
     logs::{Logs, MAX_LINE},
     mount_namespace,
@@ -77,6 +77,32 @@ fn cpu_set_from_mask(bits: &[u64; 16]) -> io::Result<CpuSet> {
         }
     }
     Ok(set)
+}
+
+fn validate_supplementary_groups(groups: &[u32]) -> io::Result<()> {
+    if groups.len() > MAX_SUPPLEMENTARY_GROUPS {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "too many supplementary groups in service configuration",
+        ));
+    }
+    if groups.contains(&u32::MAX) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid supplementary group ID in service configuration",
+        ));
+    }
+    Ok(())
+}
+
+fn set_supplementary_groups(groups: &[u32]) -> io::Result<()> {
+    // SAFETY: Linux `gid_t` is `u32` on supported targets. `groups` points to
+    // a live, readable slice for the whole synchronous syscall, and an empty
+    // slice is valid with a count of zero.
+    if unsafe { libc::setgroups(groups.len(), groups.as_ptr()) } != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -990,11 +1016,13 @@ impl Manager {
             }
         };
         let supplementary_groups = unit.supplementary_groups.clone();
-        if !self.system && (credentials.is_some() || !supplementary_groups.is_empty()) {
+        let group_ids = supplementary_groups.as_slice();
+        if !self.system && (credentials.is_some() || !group_ids.is_empty()) {
             return Err(io::Error::other(
                 "User/Group/SupplementaryGroups require the system manager",
             ));
         }
+        validate_supplementary_groups(group_ids)?;
         let no_new_privileges = unit.no_new_privileges;
         let seccomp_profile = unit.seccomp_profile;
         let resource_limits = unit.resource_limits.as_array();
@@ -1033,6 +1061,8 @@ impl Manager {
         // SAFETY: these inherited descriptors remain open through spawn. The
         // post-fork closure only calls async-signal-safe Linux operations and
         // uses stack data. It never allocates or changes state in the parent.
+        // Rustix's thread credential syscalls are process-equivalent here:
+        // clone/fork leaves this child as a single-threaded process.
         unsafe {
             command.pre_exec(move || {
                 if let Some(requested) = &affinity {
@@ -1089,19 +1119,13 @@ impl Manager {
                 } else {
                     false
                 };
+                let supplementary_groups = supplementary_groups.as_slice();
                 if let Some((uid, gid)) = credentials {
-                    if libc::setgroups(supplementary_groups.len(), supplementary_groups.as_ptr())
-                        != 0
-                        || libc::setgid(gid) != 0
-                        || libc::setuid(uid) != 0
-                    {
-                        return Err(io::Error::last_os_error());
-                    }
-                } else if !supplementary_groups.is_empty()
-                    && libc::setgroups(supplementary_groups.len(), supplementary_groups.as_ptr())
-                        != 0
-                {
-                    return Err(io::Error::last_os_error());
+                    set_supplementary_groups(supplementary_groups)?;
+                    rustix::thread::set_thread_gid(Gid::from_raw(gid)).map_err(io::Error::from)?;
+                    rustix::thread::set_thread_uid(Uid::from_raw(uid)).map_err(io::Error::from)?;
+                } else if !supplementary_groups.is_empty() {
+                    set_supplementary_groups(supplementary_groups)?;
                 }
                 if capability_policy {
                     capabilities.finish(kept_capabilities)?;
@@ -1209,6 +1233,7 @@ mod tests {
     use super::{
         LogLevel, LogReader, Process, ProcessTokens, consume_log_bytes_with_wall_ms,
         cpu_set_from_mask, decimal_bytes, finish_log_stream_with_wall_ms, hex_bytes,
+        validate_supplementary_groups,
     };
     use crate::logs::{Logs, MAX_LINE};
     use rustix::process::Pid;
@@ -1419,5 +1444,20 @@ mod tests {
             let actual = set.is_set(cpu);
             assert_eq!(actual, mask[cpu / 64] & (1u64 << (cpu % 64)) != 0);
         }
+    }
+
+    #[test]
+    fn supplementary_group_validation_rejects_invalid_cached_values() {
+        let too_many = vec![1; crate::config::MAX_SUPPLEMENTARY_GROUPS + 1];
+        assert_eq!(
+            validate_supplementary_groups(&too_many).unwrap_err().kind(),
+            std::io::ErrorKind::InvalidInput
+        );
+        assert_eq!(
+            validate_supplementary_groups(&[u32::MAX])
+                .unwrap_err()
+                .kind(),
+            std::io::ErrorKind::InvalidInput
+        );
     }
 }

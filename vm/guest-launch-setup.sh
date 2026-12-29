@@ -37,6 +37,20 @@ cat > launch-independent.service <<'UNIT'
 Type=oneshot
 ExecStart=/usr/bin/sh -c 'echo ran > /run/rynit-launch-independent'
 UNIT
+cat > launch-identity.service <<'UNIT'
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sh -c '/usr/bin/grep -E "^(Uid|Gid|Groups):" /proc/self/status && /usr/bin/grep -Eq "^Uid:[[:space:]]+42000[[:space:]]+42000[[:space:]]+42000[[:space:]]+42000$" /proc/self/status && /usr/bin/grep -Eq "^Gid:[[:space:]]+42001[[:space:]]+42001[[:space:]]+42001[[:space:]]+42001$" /proc/self/status && /usr/bin/grep -Eq "^Groups:[[:space:]]+42002[[:space:]]+42003[[:space:]]*$" /proc/self/status'
+User=42000
+Group=42001
+SupplementaryGroups=42002 42003
+UNIT
+cat > launch-groups-only.service <<'UNIT'
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sh -c '/usr/bin/grep -E "^(Uid|Gid|Groups):" /proc/self/status && /usr/bin/grep -Eq "^Uid:[[:space:]]+0[[:space:]]+0[[:space:]]+0[[:space:]]+0$" /proc/self/status && /usr/bin/grep -Eq "^Gid:[[:space:]]+0[[:space:]]+0[[:space:]]+0[[:space:]]+0$" /proc/self/status && /usr/bin/grep -Eq "^Groups:[[:space:]]+42002[[:space:]]+42003[[:space:]]*$" /proc/self/status'
+SupplementaryGroups=42002 42003
+UNIT
 rynalyze verify
 sync
 echo RYNIT_LAUNCH_SETUP_COMPLETE
