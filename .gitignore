@@ -14,7 +14,7 @@ __pycache__/
 /tmp/
 
 # Disposable QEMU images, downloaded tools, and guest state
-/vm/state/
+/vm/state
 /vm/tools/
 
 # Local release archives and package build output
