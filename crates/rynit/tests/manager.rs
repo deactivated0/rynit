@@ -622,6 +622,34 @@ fn restart_storm_stops_at_budget_and_manager_remains_responsive() {
 }
 
 #[test]
+fn restart_budget_resets_after_a_stable_run() {
+    let session = Session::new().unwrap();
+    write(
+        &session.root,
+        "stable-restart.service",
+        "[Service]\nType=simple\nExecStart=/usr/bin/sleep 0.2\n\
+         Restart=always\nRestartSec=1ms\nRestartLimitBurst=1\n\
+         RestartResetSec=100ms\nTimeoutStopSec=1s\n",
+    );
+    let reload = session.ctl(&["daemon-reload"]);
+    assert!(reload.status.success(), "{reload:?}");
+    let start = session.ctl(&["start", "stable-restart"]);
+    assert!(start.status.success(), "{start:?}");
+
+    std::thread::sleep(Duration::from_millis(1_100));
+    assert!(
+        session
+            .ctl(&["is-active", "stable-restart"])
+            .status
+            .success(),
+        "stable restart budget was exhausted"
+    );
+    assert!(restart_count(&session, "stable-restart") >= 2);
+    let stop = session.ctl(&["stop", "stable-restart"]);
+    assert!(stop.status.success(), "{stop:?}");
+}
+
+#[test]
 fn default_async_launch_reports_exec_failure_and_preserves_rapid_oneshot_success() {
     let session = Session::new().unwrap();
     write(
