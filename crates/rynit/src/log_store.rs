@@ -195,14 +195,17 @@ fn segments(dir: &Path) -> io::Result<Vec<Segment>> {
 }
 
 fn rooted(dir: &Path) -> io::Result<bool> {
+    match fs::symlink_metadata(dir) {
+        Ok(_) => {}
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(err) => return Err(err),
+    }
     let Some(parent) = dir.parent() else {
         return Err(io::Error::other("missing log parent directory"));
     };
-    match private_dir(parent).and_then(|()| private_dir(dir)) {
-        Ok(()) => Ok(true),
-        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(false),
-        Err(err) => Err(err),
-    }
+    private_dir(parent)?;
+    private_dir(dir)?;
+    Ok(true)
 }
 
 pub struct Reader {
@@ -733,6 +736,45 @@ mod tests {
         let error = Writer::open(dir, BOOT_A.into(), 4096, 16384, true)
             .err()
             .expect("writer must refuse a readable archive directory");
+        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
+    }
+
+    #[test]
+    fn missing_archive_does_not_block_live_logs_when_state_parent_is_public() {
+        let temporary = Temp::new();
+        let dir = temporary.archive();
+        DirBuilder::new()
+            .mode(0o755)
+            .create(dir.parent().unwrap())
+            .unwrap();
+        fs::set_permissions(dir.parent().unwrap(), fs::Permissions::from_mode(0o755)).unwrap();
+
+        assert!(!dir.exists());
+        assert!(snapshot(&dir).unwrap().is_empty());
+        assert_eq!(disk_usage(&dir).unwrap(), 0);
+        assert_eq!(vacuum(&dir, 4096).unwrap(), (0, 0));
+        assert_eq!(vacuum_age(&dir, Duration::from_secs(60)).unwrap(), (0, 0));
+        assert_eq!(
+            next_expiration(&dir, Duration::from_secs(60)).unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn existing_archive_still_requires_a_private_parent() {
+        let temporary = Temp::new();
+        let dir = temporary.archive();
+        DirBuilder::new()
+            .mode(0o755)
+            .create(dir.parent().unwrap())
+            .unwrap();
+        fs::set_permissions(dir.parent().unwrap(), fs::Permissions::from_mode(0o755)).unwrap();
+        DirBuilder::new().mode(0o700).create(&dir).unwrap();
+
+        let error = match snapshot(&dir) {
+            Ok(_) => panic!("reader must reject an archive under a public parent"),
+            Err(error) => error,
+        };
         assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
     }
 

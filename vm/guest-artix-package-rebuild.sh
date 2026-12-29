@@ -38,7 +38,7 @@ runuser -u rynbuilder -- env \
 packages=("$build"/rynit-artix-*.pkg.tar.zst)
 ((${#packages[@]} == 1))
 [[ $(pacman -Qp "${packages[0]}") == "rynit-artix $target_version" ]]
-install -d -m755 /var/lib/rynit/packages
+install -d -m700 /var/lib/rynit /var/lib/rynit/packages
 install -m644 "${packages[0]}" /var/lib/rynit/packages/
 pacman -U --noconfirm "${packages[0]}"
 [[ $(pacman -Q rynit-artix) == "rynit-artix $target_version" ]]

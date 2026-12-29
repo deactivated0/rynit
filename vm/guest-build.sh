@@ -76,7 +76,7 @@ chown -R rynbuilder:rynbuilder "$build"
 # the split packages. The target is inside the disposable build directory.
 runuser -u rynbuilder -- env TMPDIR="$test_tmp" CARGO_TARGET_DIR="$cargo_target_dir" \
     bash -c 'cd "$1" && makepkg --noconfirm --force --clean' _ "$build"
-install -d /var/lib/rynit/packages
+install -d -m700 /var/lib/rynit /var/lib/rynit/packages
 base_packages=()
 for package in "$build/"*.pkg.tar.zst; do
     install -m644 "$package" /var/lib/rynit/packages/
