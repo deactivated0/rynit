@@ -324,3 +324,27 @@ fixtures that intentionally reject symlink components. Re-running with the
 direct Games2 temporary path passed those fixtures and the full suite. No VM,
 KVM benchmark, or GPU test was run, and no boot or shutdown timing improvement
 is claimed.
+
+## Boot dependency-closure queue width trial
+
+The compiled graph caps at 4,096 units and stores dependency IDs as `u16`. A
+candidate changed the boot-closure work queue from `Vec<usize>` to `Vec<u16>`.
+That reduces the queue's requested capacity from 32 KiB to 8 KiB at the graph
+limit, but it adds ID widening when dequeued.
+
+The paired host microbenchmark compares the original traversal with the
+candidate on a two-unit closure in a 64-unit graph, a 4,096-unit chain, and a
+4,096-unit wide graph. Each of three independent process runs contains 31
+alternating pairs, with 512 traversal calls in each measured sample. In all
+three runs the compact queue was slower on the 4,096-unit chain and wide
+graphs; all six 95% bootstrap intervals for the paired difference were above
+zero. The small-graph differences were only 0–2 ns per call and did not show a
+repeatable benefit. The production queue remains `Vec<usize>` because the
+measured large-graph latency cost outweighs the bounded memory reduction.
+
+This is a function-level host microbenchmark, not full boot evidence. It does
+not establish a system-wide regression or a competing-init comparison. No VM,
+KVM, GPU, or gaming test was run.
+
+Method and per-run values: [queue-width microbenchmark report](../benchmarks/results/boot-closure-queue-width-r1/README.md). Reusable benchmark:
+[`boot_closure_microbench.rs`](../crates/rynit/examples/boot_closure_microbench.rs).

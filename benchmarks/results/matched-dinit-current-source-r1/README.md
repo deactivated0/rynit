@@ -2,9 +2,13 @@
 
 Rynit was built from the current repository source inside Artix; the core package check passed 145 tests, and all seven split packages were installed. Dinit was `0.23.0-1`. This comparison uses the same current-source image chain as the [current-source runit study](../matched-runit-current-source-r1/README.md), where runit is installed but inactive. The same Artix kernel `7.3.8-artix1-1`, initramfs, 4 host-passthrough vCPUs, 4 GiB guest memory, and console workload were used for both managers. The host was a Ryzen 5 3600 running CachyOS kernel `7.3.4-1` and QEMU 11.1.3/KVM. Host cache state was uncontrolled.
 
+For plain-language definitions of medians and uncertainty ranges, see the [benchmark reading guide](../../reading-guide.md).
+
 ## Results
 
 Thirty alternating pairs completed with zero failed boots. The workload required mounts, hostname, loopback, three supervised Unix socket workers, and a serial getty.
+
+Times are in milliseconds; smaller means faster. The last column is Rynit minus Dinit, so a negative value favors Rynit. The interval is a 95% uncertainty range; if it crosses zero, this run does not clearly show which system was faster for that checkpoint.
 
 | Metric | Rynit median | Dinit median | Paired Rynit minus Dinit (95% median-rank interval) |
 |---|---:|---:|---:|

@@ -10,26 +10,28 @@ Rynit can run as system PID 1 or as a per-user service manager. It supervises se
 
 ## Linux init systems and benchmark scope
 
-| Init system | Basic VM check (function only, not speed) | Valid speed runs (target: 30) | Current speed result |
-| --- | --- | ---: | --- |
-| systemd | Yes: services and login prompt appeared (Arch VM) | 0 | No speed data |
-| SysVinit | No: build did not create its init program | 0 | No speed data |
-| OpenRC | Yes: services and login prompt appeared (Artix VM) | 0 | No speed data |
-| runit | Yes: services and login prompt appeared (Artix VM) | 0 | No speed data |
-| s6 and s6-rc | Yes: services and login prompt appeared (Artix VM) | 0 | No speed data |
-| Dinit | Yes: services and login prompt appeared (Artix VM) | 0 | No speed data |
-| BusyBox init | Yes: init, services, and login prompt appeared (Arch VM) | 0 | No speed data |
-| GNU Shepherd | No: service setup could not be prepared | 0 | No speed data |
-| Finit | Yes: two checks reached service and login prompts (Arch VM) | 0 | No speed data |
-| Rynit | Yes: 361 tests passed; login, recovery, and log checks passed. [Details](benchmarks/results/manager-large-graph-tcg-r1/README.md) | 0 | No speed data |
+The first table checks whether each virtual machine reached its test screen or service marker. **Passing this check means it worked; it does not mean it was fast.** A speed result needs 30 timed boots with the same workload and hardware-accelerated VM settings. None are available right now.
 
-A fair speed comparison needs the same service workload, VM resources, and finish point. The current environment cannot run hardware-accelerated KVM speed tests, so there are 0 valid timed boots out of 30 planned for each system and no current speed ranking. See the [full scope report](benchmarks/results/linux-init-console-scope-r1/README.md) and [machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
+| Init system | Did the basic boot check reach its target? | Timed boots collected (30 planned) | Can speed be compared? |
+| --- | --- | ---: | --- |
+| systemd | Yes — services and login appeared (Arch VM) | 0 / 30 | No timed result |
+| SysVinit | No — the build did not produce its init program | 0 / 30 | No timed result |
+| OpenRC | Yes — services and login appeared (Artix VM) | 0 / 30 | No timed result |
+| runit | Yes — services and login appeared (Artix VM) | 0 / 30 | No timed result |
+| s6 and s6-rc | Yes — services and login appeared (Artix VM) | 0 / 30 | No timed result |
+| Dinit | Yes — services and login appeared (Artix VM) | 0 / 30 | No timed result |
+| BusyBox init | Yes — init, services, and login appeared (Arch VM) | 0 / 30 | No timed result |
+| GNU Shepherd | No — its service setup could not be prepared | 0 / 30 | No timed result |
+| Finit | Yes — two checks reached the service and login markers (Arch VM) | 0 / 30 | No timed result |
+| Rynit | Yes — login, recovery, and logging checks passed. [Details](benchmarks/results/manager-large-graph-tcg-r1/README.md) | 0 / 30 | No timed result |
+
+A fair speed comparison needs the same service workload, VM resources, and finish point. This account cannot access hardware-accelerated KVM, so these checks provide no valid timed boots and no speed ranking. See the [full scope report](benchmarks/results/linux-init-console-scope-r1/README.md) and [machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
 
 ### Boot, login, command, and shutdown times
 
-These six times are **not measured** for any system yet: there were no valid speed runs. The benchmark account cannot access KVM, and software-emulated VM times do not count as speed results. The arrows show where each timer starts and stops. Times will be in milliseconds (ms); 1,000 ms equals one second. “Init” means the system's startup manager. See the [plain-language benchmark guide](benchmarks/reading-guide.md) for more detail.
+These six times are **not measured** for any system yet. “Startup manager” means the program that starts and supervises services. Times are in milliseconds (ms); 1,000 ms is one second. A lower time means the checkpoint happened sooner. “No data” means no valid timed boot was collected, not zero time. See the [plain-language benchmark guide](benchmarks/reading-guide.md) for more detail.
 
-| Init system | From kernel start until init manager starts (ms) | From init start until `login:` appears (ms) | From VM start until `login:` appears (ms) | From `login:` until shell is ready (ms) | Time for a service command to finish (ms) | From shutdown request until poweroff (ms) |
+| Init system | Kernel starts → startup manager begins (ms) | Startup manager begins → login prompt appears (ms) | VM starts → login prompt appears (ms) | Login prompt appears → shell is ready (ms) | Service command starts → finishes (ms) | Shutdown requested → VM powers off (ms) |
 |---|---|---|---|---|---|---|
 | Rynit | No data | No data | No data | No data | No data | No data |
 | Dinit | No data | No data | No data | No data | No data | No data |
@@ -44,9 +46,9 @@ These six times are **not measured** for any system yet: there were no valid spe
 
 ### Binary size and resource snapshot
 
-The latest Rynit size build used source commit `11b8d77` and measured stripped x86-64 init programs. “Stripped” means debug-only information was removed from the file. The compact build file was 20.1% smaller than the portable build file. No matching file sizes or running-memory measurements are available for the other systems. MiB is a common unit for file and memory size; RSS and PSS are two ways to estimate a running process's RAM use.
+The latest Rynit size build used source commit `11b8d77` and measured x86-64 init programs after removing debug-only information. The compact build file was 20.1% smaller than the portable build file. No matching file sizes or running-memory measurements are available for the other systems. MiB is a common unit for file and memory size. RSS counts resident pages; PSS divides shared pages between processes, giving a fairer estimate of each process's RAM share.
 
-| Init system / build | Init program file size | Speed runs | RAM used while running (RSS / PSS) |
+| Init system or build | Init program size on disk | Timed boots | RAM used while running |
 |---|---:|---:|---|
 | Rynit portable | 1,762,816 bytes (1.68 MiB) | 0 | No data |
 | Rynit compact | 1,408,432 bytes (1.34 MiB) | 0 | No data |
@@ -64,9 +66,9 @@ The size results compare two Rynit build profiles only. They do not establish th
 
 ### Older init-manager memory results
 
-These older 30-pair console comparisons used Rynit `0.1.0-54`. They show the init manager's share of RAM when test services were ready. PSS divides shared memory pages between the processes using them; smaller numbers mean a smaller RAM share. Values are rounded to two decimal places. These historical values do not describe Rynit `1.0.0`.
+These older 30-pair console comparisons used Rynit `0.1.0-54`. They show each startup manager's share of RAM when test services were ready. The values use PSS, which divides shared memory between the processes using it; smaller numbers mean a smaller RAM share. Values are in MiB and rounded to two decimal places. These historical results do not describe Rynit `1.0.0`.
 
-| Other init system | Rynit init-manager RAM (PSS, MiB) | Other init-manager RAM (PSS, MiB) | Full report |
+| Other init system | Rynit manager RAM (MiB) | Other manager RAM (MiB) | Full report |
 |---|---:|---:|---|
 | Dinit | 1.57 | 2.82 | [Artix console](benchmarks/results/matched-dinit-current-source-r1/README.md) |
 | s6 | 1.57 | 0.55 | [Artix console](benchmarks/results/matched-s6-current-source-r1/README.md) |
@@ -74,26 +76,25 @@ These older 30-pair console comparisons used Rynit `0.1.0-54`. They show the ini
 | OpenRC | 1.57 | 0.29 | [Artix console](benchmarks/results/matched-openrc-current-source-r1/README.md) |
 | systemd | 1.59 | 13.53 | [Arch root with Artix kernel](benchmarks/results/matched-systemd-current-source-r1/README.md) |
 
-This table compares PID 1 memory only. The s6, runit, and OpenRC reports also give aggregate supervisor PSS, which accounts for their additional processes. The systemd row uses an Arch root because Artix does not provide systemd as an init choice.
+This table compares only the main startup manager's memory. The s6, runit, and OpenRC reports also give memory for all supervisor processes, including helpers. The systemd row uses an Arch root because Artix does not provide systemd as an init choice.
 
 ### Historical boot-speed context
 
-These older 30-pair KVM comparisons used Rynit `0.1.0-61`. Each value is a median in milliseconds, written **Rynit / other init**. “Services ready” means the test's required services reported ready; “login prompt” means the console showed `login:`. Smaller time means the milestone happened sooner. These are separate historical tests, not measurements of Rynit `1.0.0` or one shared ranking. Current speed runs remain 0/30 for every system.
+These older KVM comparisons used Rynit `0.1.0-61`. Each row contains 30 matched boots. “Services ready” means the test's required services reported ready; “login prompt” means the console showed `login:`. Times are medians in milliseconds, and smaller means faster. The values are split into separate columns so each system's time is easy to compare. These are separate historical tests, not measurements of Rynit `1.0.0` or one shared ranking. Current speed runs remain 0/30 for every system.
 
-| Other init system | Required services ready (Rynit / other, ms) | Login prompt appears (Rynit / other, ms) | Paired boots |
-| --- | ---: | ---: | ---: |
-| systemd | 9.649 / 222.992 | 2,480.451 / 2,688.393 | 30 |
-| SysVinit | unavailable | unavailable | 0 |
-| OpenRC | 753.432 / 1,601.481 | 5,131.065 / 6,172.398 | 30 |
-| runit | 246.210 / 271.288 | 4,025.722 / 3,921.688 | 30 |
-| s6 and s6-rc | 22.560 / 48.719 | 2,620.668 / 2,693.200 | 30 |
-| dinit | 24.157 / 76.828 | 2,979.413 / 3,214.657 | 30 |
-| BusyBox init | unavailable | unavailable | 0 |
-| GNU Shepherd | unavailable | unavailable | 0 |
-| Finit | unavailable | unavailable | 0 |
-| Rynit | varies by matched target | varies by matched target | 30 per comparison above |
+| Other init system | Services ready: Rynit (ms) | Services ready: other system (ms) | Login prompt: Rynit (ms) | Login prompt: other system (ms) | Matched boots |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| systemd | 9.649 | 222.992 | 2,480.451 | 2,688.393 | 30 |
+| SysVinit | No result | No result | No result | No result | 0 |
+| OpenRC | 753.432 | 1,601.481 | 5,131.065 | 6,172.398 | 30 |
+| runit | 246.210 | 271.288 | 4,025.722 | 3,921.688 | 30 |
+| s6 and s6-rc | 22.560 | 48.719 | 2,620.668 | 2,693.200 | 30 |
+| Dinit | 24.157 | 76.828 | 2,979.413 | 3,214.657 | 30 |
+| BusyBox init | No result | No result | No result | No result | 0 |
+| GNU Shepherd | No result | No result | No result | No result | 0 |
+| Finit | No result | No result | No result | No result | 0 |
 
-The detailed report includes means, minima, maxima, sample standard deviations, P95 values where archived, and paired 95% median-rank intervals. P99 is omitted for these 30-sample runs under the benchmark's stated quantile policy. It also records why SysVinit and GNU Shepherd could not be booted, the initial Rynit package-check failure and passing follow-up, and why current KVM timing is blocked. TCG functional boot durations are not used as performance results.
+The detailed report includes average times, fastest and slowest runs, how much results varied, and uncertainty ranges. It also records why SysVinit and GNU Shepherd could not be booted, the initial Rynit package-check failure and passing follow-up, and why current KVM timing is blocked. Times showing when 95% of boots finished are included where the older reports saved them; a 99% figure is omitted because 30 boots are too few to estimate it well. TCG functional boot durations are not used as performance results.
 
 ## Features
 

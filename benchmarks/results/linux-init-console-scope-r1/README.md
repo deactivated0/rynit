@@ -10,9 +10,9 @@ QEMU 11.1.3 is available in the Games2-local bundle at `vm/state/vendor/usr/bin/
 
 ## Current boot and shutdown timings
 
-Every cell says **No data** because this comparison has zero valid KVM speed runs. The software-emulated TCG checks only show whether a system works; they do not show how fast it is. Times are planned in milliseconds (ms), where 1,000 ms is one second. [Liberated systemd](https://github.com/Sba-Stuff/liberated-systemd) is listed as requested but has no pinned release or guest fixture in this matrix. It is a systemd fork. Finit remains included from the original benchmark scope.
+Every cell says **No data** because this comparison has zero valid KVM speed runs. The software-emulated TCG checks only show whether a system works; they do not show how fast it is. Times are planned in milliseconds (ms), where 1,000 ms is one second. A lower time means the checkpoint happened sooner. [Liberated systemd](https://github.com/Sba-Stuff/liberated-systemd) is listed as requested but has no pinned release or guest fixture in this matrix. It is a systemd fork. Finit remains included from the original benchmark scope.
 
-| Init system | From kernel start until init manager starts (ms) | From init start until `login:` appears (ms) | From VM start until `login:` appears (ms) | From `login:` until shell is ready (ms) | Time for a service command to finish (ms) | From shutdown request until poweroff (ms) |
+| Init system | Kernel starts → startup manager begins (ms) | Startup manager begins → login prompt appears (ms) | VM starts → login prompt appears (ms) | Login prompt appears → shell is ready (ms) | Service command starts → finishes (ms) | Shutdown requested → VM powers off (ms) |
 |---|---|---|---|---|---|---|
 | Rynit | No data | No data | No data | No data | No data | No data |
 | Dinit | No data | No data | No data | No data | No data | No data |
@@ -26,33 +26,33 @@ Every cell says **No data** because this comparison has zero valid KVM speed run
 | GNU Shepherd | No data | No data | No data | No data | No data | No data |
 | Finit | No data | No data | No data | No data | No data | No data |
 
-In this table, “init” means the startup manager. Each column describes the timer's start and finish points. The final three checks would time a ready shell, a service-management command, and completed poweroff. This run did not authenticate a user, time a command, or wait for shutdown. The console marker adds a small amount of measurement overhead. No speed samples exist for any column.
+Each column describes when its timer starts and stops. The final three checks would time a ready shell, a service-management command, and completed poweroff. This run did not authenticate a user, time a command, or wait for shutdown. The console marker adds a small amount of measurement overhead. No speed samples exist for any column.
 
 ## Historical boot-speed context
 
-The medians below come from separate 30-pair KVM experiments against Rynit `0.1.0-61`. Each value is in milliseconds and shown as **Rynit / other init**. Smaller times mean that milestone happened sooner. “Services ready” ends at the test's required-service marker; “login prompt” ends when the serial console displays `login:`. These older checkpoints do not match the current table above and do not measure Rynit `1.0.0`.
+The medians below come from separate 30-pair KVM experiments against Rynit `0.1.0-61`. Times are in milliseconds; smaller means faster. “Services ready” ends at the test's required-service marker; “login prompt” ends when the serial console displays `login:`. The Rynit and comparison-system times are in separate columns. These older checkpoints do not match the current table above and do not measure Rynit `1.0.0`.
 
-| Other init system | Time until required services are ready (Rynit / other, median ms) | Time until login prompt appears (Rynit / other, median ms) |
-|---|---:|---:|
-| systemd `262.2-1` (Arch root) | 9.649 / 222.992 ms | 2,480.451 / 2,688.393 ms |
-| OpenRC `0.64.4-1` | 753.432 / 1,601.481 ms | 5,131.065 / 6,172.398 ms |
-| runit `2.3.1-2` | 246.210 / 271.288 ms | 4,025.722 / 3,921.688 ms |
-| s6/s6-rc (pinned versions below) | 22.560 / 48.719 ms | 2,620.668 / 2,693.200 ms |
-| Dinit `0.23.0-1` | 24.157 / 76.828 ms | 2,979.413 / 3,214.657 ms |
+| Other init system | Services ready: Rynit (ms) | Services ready: other system (ms) | Login prompt: Rynit (ms) | Login prompt: other system (ms) |
+|---|---:|---:|---:|---:|
+| systemd `262.2-1` (Arch root) | 9.649 | 222.992 | 2,480.451 | 2,688.393 |
+| OpenRC `0.64.4-1` | 753.432 | 1,601.481 | 5,131.065 | 6,172.398 |
+| runit `2.3.1-2` | 246.210 | 271.288 | 4,025.722 | 3,921.688 |
+| s6/s6-rc (pinned versions below) | 22.560 | 48.719 | 2,620.668 | 2,693.200 |
+| Dinit `0.23.0-1` | 24.157 | 76.828 | 2,979.413 | 3,214.657 |
 
 These five historical pairs are context only and are not combined into one ranking. Their per-boot sample JSON, configuration, and summary are archived in [historical-raw](historical-raw/README.md); serial trace files are not included. SysVinit, BusyBox init, GNU Shepherd, Finit, and Liberated systemd have no historical timing result here.
 
 ## Other measured footprint numbers
 
-These are medians from separate historical Rynit `0.1.0-61` tests. Each pair is **Rynit / other init**. PSS estimates a process's share of RAM by dividing shared pages among the processes that use them. Values below are rounded to two decimal places in MiB. “All supervisor processes” adds related helper processes where the original report measured them.
+These are medians from separate historical Rynit `0.1.0-61` tests. PSS estimates a process's share of RAM by dividing shared pages among the processes that use them. Values are in MiB and rounded to two decimal places. “All supervisor processes” includes related helper processes where the original report measured them. Rynit and comparison-system values are separated into their own columns.
 
-| Other init system | RAM used by main init manager (Rynit / other, PSS MiB) | RAM used by all supervisor processes (Rynit / other, PSS MiB) | Number of supervisor processes (Rynit / other) |
-|---|---:|---:|---:|
-| Dinit | 1.78 / 2.83 | Not reported | Not reported |
-| OpenRC | 1.78 / 0.29 | 1.78 / 2.31 | 1 / 7 |
-| runit | 1.78 / 0.64 | 1.78 / 2.00 | 1 / 7 |
-| s6/s6-rc | 1.78 / 0.55 | 1.78 / 4.13 | 1 / 18 |
-| systemd | 1.81 / 13.55 | Not reported | Not reported |
+| Other init system | Rynit manager RAM (MiB) | Other manager RAM (MiB) | Rynit total supervisor RAM (MiB) | Other total supervisor RAM (MiB) | Rynit supervisor processes | Other supervisor processes |
+|---|---:|---:|---:|---:|---:|---:|
+| Dinit | 1.78 | 2.83 | Not reported | Not reported | Not reported | Not reported |
+| OpenRC | 1.78 | 0.29 | 1.78 | 2.31 | 1 | 7 |
+| runit | 1.78 | 0.64 | 1.78 | 2.00 | 1 | 7 |
+| s6/s6-rc | 1.78 | 0.55 | 1.78 | 4.13 | 1 | 18 |
+| systemd | 1.81 | 13.55 | Not reported | Not reported | Not reported | Not reported |
 
 The current ten-system scope did not collect binary sizes. A separate Rynit-only size-profile test measured 1,143,696 bytes for the packaged reference and 984,472 bytes for an `opt-level=s` build, a 13.9% reduction; that same-source test did not establish faster manager readiness, and login was 18.853 ms slower at the paired median. These values compare two Rynit builds, not Rynit with another init system. See [the size-profile report](../compiler-size-s-r122/README.md).
 
@@ -62,28 +62,33 @@ The current scope above has no timing samples. To give numeric context without t
 
 “Services ready” measures from init-manager startup to the marker that says the required test services are ready. “Login prompt” measures from QEMU launch until the serial console shows `login:`. Neither is a full kernel-to-login time. Values are milliseconds. The paired difference is Rynit minus the other init; a negative value means Rynit took less time in that series. The range in parentheses is an uncertainty interval. If it crosses zero, the data do not clearly show which one was faster.
 
-| Other init and version | Paired boots | Time until required services ready (Rynit / other, median ms) | Difference in service time (Rynit minus other; 95% range, ms) | Time until login prompt (Rynit / other, median ms) | Difference in login time (Rynit minus other; 95% range, ms) | Full report |
-|---|---:|---:|---:|---:|---:|---|
-| Dinit `0.23.0-1` | 30 | 24.157 / 76.828 | −46.983 (−67.182 to −32.190) | 2,979.413 / 3,214.657 | −213.004 (−435.733 to +18.100) | [details](../matched-dinit-r61/README.md) |
-| OpenRC `0.64.4-1` (`libeinfo 0.64.4-1`) | 30 | 753.432 / 1,601.481 | −727.291 (−1,002.961 to −327.566) | 5,131.065 / 6,172.398 | −896.453 (−1,594.333 to −401.113) | [details](../matched-openrc-r61/README.md) |
-| runit `2.3.1-2` | 30 | 246.210 / 271.288 | −10.411 (−57.246 to +72.786) | 4,025.722 / 3,921.688 | −37.473 (−116.795 to +86.071) | [details](../matched-runit-r61/README.md) |
-| s6 `2.15.1.1-1`, s6-rc `0.8.0.2-2`, execline `2.10.0.0-1`, skalibs `2.16.0.0-1`, s6-linux-init `1.2.0.2-2` | 30 | 22.560 / 48.719 | −27.338 (−31.620 to −20.767) | 2,620.668 / 2,693.200 | −39.035 (−111.514 to +19.146) | [details](../matched-s6-r61/README.md) |
-| systemd `262.2-1` | 30 | 9.649 / 222.992 | −213.198 (−216.529 to −206.725) | 2,480.451 / 2,688.393 | −212.234 (−237.162 to −183.829) | [details](../matched-systemd-r61/README.md) |
+| Other init and version | Matched boots | Services ready: Rynit median (ms) | Services ready: other median (ms) | Rynit minus other; 95% range (ms) | Login: Rynit median (ms) | Login: other median (ms) | Rynit minus other; 95% range (ms) | Full report |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| Dinit `0.23.0-1` | 30 | 24.157 | 76.828 | −46.983 (−67.182 to −32.190) | 2,979.413 | 3,214.657 | −213.004 (−435.733 to +18.100) | [details](../matched-dinit-r61/README.md) |
+| OpenRC `0.64.4-1` (`libeinfo 0.64.4-1`) | 30 | 753.432 | 1,601.481 | −727.291 (−1,002.961 to −327.566) | 5,131.065 | 6,172.398 | −896.453 (−1,594.333 to −401.113) | [details](../matched-openrc-r61/README.md) |
+| runit `2.3.1-2` | 30 | 246.210 | 271.288 | −10.411 (−57.246 to +72.786) | 4,025.722 | 3,921.688 | −37.473 (−116.795 to +86.071) | [details](../matched-runit-r61/README.md) |
+| s6 `2.15.1.1-1`, s6-rc `0.8.0.2-2`, execline `2.10.0.0-1`, skalibs `2.16.0.0-1`, s6-linux-init `1.2.0.2-2` | 30 | 22.560 | 48.719 | −27.338 (−31.620 to −20.767) | 2,620.668 | 2,693.200 | −39.035 (−111.514 to +19.146) | [details](../matched-s6-r61/README.md) |
+| systemd `262.2-1` | 30 | 9.649 | 222.992 | −213.198 (−216.529 to −206.725) | 2,480.451 | 2,688.393 | −212.234 (−237.162 to −183.829) | [details](../matched-systemd-r61/README.md) |
 
-The next table adds detail for each system and milestone. Each cell lists **average; fastest–slowest time; standard deviation (how spread out times were); 95% finish time**, all in milliseconds. The 95% finish time (P95) is the time at or below which 95% of runs finished. P99 is omitted because the original reports did not publish it. This detail is optional; the median table above is the simpler summary.
+The next table adds detail for each system and milestone. Each cell lists the **average; fastest–slowest times; variability (standard deviation); and time by which 95% of boots finished**, all in milliseconds. This 95% point is called P95. P99 is omitted because the original reports did not publish it. This detail is optional; the median table above is the simpler summary.
 
-| Other init | Milestone | Rynit times (average; fastest–slowest; spread; P95), ms | Other init times (average; fastest–slowest; spread; P95), ms |
+<details>
+<summary>Show detailed timing spread</summary>
+
+| Other init | Checkpoint | Rynit: average; fastest–slowest; variation; 95% finish time (ms) | Other system: average; fastest–slowest; variation; 95% finish time (ms) |
 |---|---|---|---|
-| Dinit | Workload ready | 46.745; 15.831–229.751; 50.295; 167.806 | 100.217; 22.879–357.823; 72.431; 300.861 |
-| Dinit | Serial login | 3,061.106; 2,630.501–3,732.660; 288.532; 3,651.644 | 3,243.887; 2,788.359–3,894.283; 330.455; 3,841.172 |
-| OpenRC | Workload ready | 787.052; 168.455–1,492.168; 353.878; 1,393.788 | 1,590.856; 513.288–2,927.703; 605.688; 2,651.443 |
-| OpenRC | Serial login | 5,248.502; 3,544.749–6,576.942; 749.425; 6,423.209 | 6,210.925; 4,191.003–7,995.312; 838.261; 7,698.463 |
-| runit | Workload ready | 348.410; 22.987–1,251.137; 290.625; 826.898 | 364.873; 32.644–1,127.326; 270.279; 774.578 |
-| runit | Serial login | 3,866.869; 2,538.574–5,993.540; 914.967; 5,322.901 | 3,828.211; 2,583.798–5,807.208; 879.766; 5,092.658 |
-| s6/s6-rc | Workload ready | 40.909; 15.116–483.643; 85.292; 108.659 | 55.004; 41.681–137.218; 20.530; 106.464 |
-| s6/s6-rc | Serial login | 2,674.263; 2,544.331–3,185.218; 157.621; 3,163.863 | 2,694.262; 2,545.542–3,083.225; 114.294; 2,862.406 |
-| systemd | Workload ready | 10.563; 7.914–19.531; 2.919; 17.694 | 224.729; 210.845–246.879; 9.160; 240.744 |
-| systemd | Serial login | 2,488.310; 2,447.212–2,574.246; 31.608; 2,548.960 | 2,736.404; 2,633.995–3,424.082; 155.981; 3,074.562 |
+| Dinit | Required services ready | 46.745; 15.831–229.751; 50.295; 167.806 | 100.217; 22.879–357.823; 72.431; 300.861 |
+| Dinit | Login prompt | 3,061.106; 2,630.501–3,732.660; 288.532; 3,651.644 | 3,243.887; 2,788.359–3,894.283; 330.455; 3,841.172 |
+| OpenRC | Required services ready | 787.052; 168.455–1,492.168; 353.878; 1,393.788 | 1,590.856; 513.288–2,927.703; 605.688; 2,651.443 |
+| OpenRC | Login prompt | 5,248.502; 3,544.749–6,576.942; 749.425; 6,423.209 | 6,210.925; 4,191.003–7,995.312; 838.261; 7,698.463 |
+| runit | Required services ready | 348.410; 22.987–1,251.137; 290.625; 826.898 | 364.873; 32.644–1,127.326; 270.279; 774.578 |
+| runit | Login prompt | 3,866.869; 2,538.574–5,993.540; 914.967; 5,322.901 | 3,828.211; 2,583.798–5,807.208; 879.766; 5,092.658 |
+| s6/s6-rc | Required services ready | 40.909; 15.116–483.643; 85.292; 108.659 | 55.004; 41.681–137.218; 20.530; 106.464 |
+| s6/s6-rc | Login prompt | 2,674.263; 2,544.331–3,185.218; 157.621; 3,163.863 | 2,694.262; 2,545.542–3,083.225; 114.294; 2,862.406 |
+| systemd | Required services ready | 10.563; 7.914–19.531; 2.919; 17.694 | 224.729; 210.845–246.879; 9.160; 240.744 |
+| systemd | Login prompt | 2,488.310; 2,447.212–2,574.246; 31.608; 2,548.960 | 2,736.404; 2,633.995–3,424.082; 155.981; 3,074.562 |
+
+</details>
 
 The systemd comparison used an Arch root with the same Artix kernel and initramfs for both managers; it is a separate distro context from the Artix rows. The old Rynit-to-target readiness intervals for Dinit login, s6 login, and runit readiness/login include zero and do not establish a timing winner for those metrics. SysVinit, BusyBox init, GNU Shepherd, and Finit have no matched KVM timing result in this scope.
 
@@ -95,22 +100,22 @@ The machine-readable copy of these published summaries is [historical-paired-con
 
 The six initial fixtures each booted once in randomized order under TCG. A separate BusyBox follow-up used the same 4 virtual CPUs, 4 GiB RAM, Q35 virtual machine, CPU model `max`, VirtIO snapshot disk, serial console, and 45-second functional timeout. TCG timestamps are not retained as speed evidence.
 
-These software-emulated boots checked whether each setup worked; they did not produce speed results. Each system still has 0 valid KVM timing runs out of 30 requested (0 of 300 overall). The four checkpoints are init startup, time to the login prompt, required-service readiness, and serial login. With zero valid samples, there is no average, median, or percentile to show. “Unavailable” does not mean zero milliseconds.
+These software-emulated boots checked whether each setup worked; they did not produce speed results. Every system has 0 valid KVM timing runs out of 30 requested. With zero valid runs, there is no average, median, or percentile to show. “No speed data” does not mean zero milliseconds.
 
-| Init system | Version tested | Guest OS and kernel | What worked in the basic boot check | Valid speed runs (target: 30) | Speed samples (init / login / services / prompt) | Speed result |
-|---|---|---|---|---:|---|---|
-| Rynit | `0.1.0-37` | Artix, `7.3.8-artix1-1` | Workload marker and serial login verified | 0/30 | 0 / 0 / 0 / 0 | unavailable |
-| Dinit | `0.23.0-1` | Artix, `7.3.7-artix1-1` | Workload marker and serial login verified | 0/30 | 0 / 0 / 0 / 0 | unavailable |
-| OpenRC | `0.64.1-2` | Artix, `7.3.6-artix1-1` | Workload marker and serial login verified | 0/30 | 0 / 0 / 0 / 0 | unavailable |
-| runit | `2.3.1-2` | Artix, `7.3.6-artix1-1` | Workload marker and serial login verified | 0/30 | 0 / 0 / 0 / 0 | unavailable |
-| s6/s6-rc | `s6 2.15.1.1-1`; `s6-rc 0.8.0.2-2`; `s6-linux-init 1.2.0.2-2` | Artix, `7.3.7-artix1-1` | Workload marker and serial login verified | 0/30 | 0 / 0 / 0 / 0 | unavailable |
-| systemd | `262.2-1` | Arch, `7.3.6-artix1-1` | Workload marker and serial login verified | 0/30 | 0 / 0 / 0 / 0 | unavailable; kept separate from Artix results |
-| SysVinit | `3.18` source archive; guest install failed | Arch, `7.3.6-artix1-1` | Not booted; expected init executable missing after build | 0/30 | 0 / 0 / 0 / 0 | unavailable; blocked before boot |
-| BusyBox init | `1.36.1-4` | Arch, `7.3.6-artix1-1` | PID 1, workload-ready, and serial login verified | 0/30 | 0 / 0 / 0 / 0 | unavailable; TCG functional check only |
-| GNU Shepherd | `1.0.9` source; Fibers `1.3.0` | Arch build overlay from `arch.compare-systemd-r3`; kernel `7.3.6-artix1-1` | One TCG attempt timed out before Shepherd startup; no verified pass | 0/30 | 0 / 0 / 0 / 0 | unavailable; unusable installed module tree |
-| Finit | Finit `4.17`; libite `2.6.2`; libuev `2.4.1` | Arch, `7.3.6-artix1-1` | 2 TCG passes: PID 1 marker, service-ready marker, and serial login verified | 0/30 | 0 / 0 / 0 / 0 | unavailable; functional-only |
+| Init system | Version tested | Guest OS and kernel | Result of the basic boot check | Timed boots collected (30 planned) |
+|---|---|---|---|---:|
+| Rynit | `0.1.0-37` | Artix, `7.3.8-artix1-1` | Workload marker and login prompt appeared | 0 / 30 |
+| Dinit | `0.23.0-1` | Artix, `7.3.7-artix1-1` | Workload marker and login prompt appeared | 0 / 30 |
+| OpenRC | `0.64.1-2` | Artix, `7.3.6-artix1-1` | Workload marker and login prompt appeared | 0 / 30 |
+| runit | `2.3.1-2` | Artix, `7.3.6-artix1-1` | Workload marker and login prompt appeared | 0 / 30 |
+| s6/s6-rc | `s6 2.15.1.1-1`; `s6-rc 0.8.0.2-2`; `s6-linux-init 1.2.0.2-2` | Artix, `7.3.7-artix1-1` | Workload marker and login prompt appeared | 0 / 30 |
+| systemd | `262.2-1` | Arch, `7.3.6-artix1-1` | Workload marker and login prompt appeared | 0 / 30 |
+| SysVinit | `3.18` source archive; guest install failed | Arch, `7.3.6-artix1-1` | Not booted; expected init program missing after build | 0 / 30 |
+| BusyBox init | `1.36.1-4` | Arch, `7.3.6-artix1-1` | Init, workload, and login markers appeared | 0 / 30 |
+| GNU Shepherd | `1.0.9` source; Fibers `1.3.0` | Arch build overlay from `arch.compare-systemd-r3`; kernel `7.3.6-artix1-1` | No verified boot; one attempt timed out before Shepherd started | 0 / 30 |
+| Finit | Finit `4.17`; libite `2.6.2`; libuev `2.4.1` | Arch, `7.3.6-artix1-1` | Two checks reached service and login markers | 0 / 30 |
 
-Each of the four `n` values is a separate valid KVM sample count for kernel-to-PID 1, PID 1-to-login prompt, essential-service readiness, and serial TTY login. Because each is zero, medians, P95 values, and 95% confidence intervals cannot be computed. These null values do not represent zero milliseconds.
+The measurement plan has four checkpoints: kernel-to-manager start, manager-to-login prompt, essential services ready, and login prompt visible. All four have zero timed samples for every system, so no comparison is available.
 
 Liberated systemd is an additional requested table row, but is outside this ten-system runner: no release or commit was pinned, no guest was prepared, and no performance boot was attempted.
 

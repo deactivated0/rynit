@@ -12,11 +12,14 @@ each pair and 100 warmups for each operation/profile combination. Differences
 are `opt-level=z` minus `opt-level=3`; confidence intervals are bootstrap
 intervals over the 30 paired block medians.
 
-| Operation | `opt-level=3` median | `opt-level=z` median | Paired median difference | 95% interval | Pairs favoring `z` |
+For plain-language definitions of medians and uncertainty ranges, see the
+[benchmark reading guide](../../reading-guide.md).
+
+| Operation | Standard build median (ms) | Smaller-file build median (ms) | Time change: smaller minus standard (µs) | 95% uncertainty range (µs) | Pairs where smaller build was quicker (out of 30) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `is-active default.target` | 0.5621 ms | 0.5436 ms | −19.382 µs | −21.563 to −14.174 µs | 30/30 |
-| `status default.target` | 0.5712 ms | 0.5535 ms | −16.789 µs | −21.609 to −13.668 µs | 30/30 |
-| `list-units --all` | 0.5704 ms | 0.5539 ms | −16.439 µs | −19.978 to −14.070 µs | 30/30 |
+| `is-active default.target` | 0.5621 | 0.5436 | −19.382 | −21.563 to −14.174 | 30/30 |
+| `status default.target` | 0.5712 | 0.5535 | −16.789 | −21.609 to −13.668 | 30/30 |
+| `list-units --all` | 0.5704 | 0.5539 | −16.439 | −19.978 to −14.070 | 30/30 |
 
 Across the 1,500 individual requests per profile and operation, P95 was
 0.633/0.606 ms for `is-active`, 0.642/0.621 ms for unit status, and
