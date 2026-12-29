@@ -50,9 +50,14 @@ suite then passed under both normal and one-CPU affinity. The assertion was
 not removed or relaxed.
 
 These host results confirm a separate test-fixture assumption and further
-fail to reproduce the `ExecReload` error. They do not reveal the original
-package-check stderr or establish that its root cause was a timeout. The
-original `ExecReload` root cause remains unconfirmed.
+fail to reproduce the `ExecReload` error. The original Artix trace has since
+been located: the command returned status 1, then the assertion that its
+stderr contained `ExecReload exited with status 1` failed. The trace did not
+include the captured stderr, so it does not establish whether the text was
+`ExecReload timed out` or something else. Deadline expiry remains plausible,
+not confirmed. A later current-source host run passed all 59 manager tests
+with 32 test threads; this is additional non-reproduction evidence, not the
+original guest condition. The original root cause remains unconfirmed.
 
 The guest ran under QEMU 11.1.3 TCG with 4 vCPUs and 4096 MiB RAM. The test
 created eight `/usr/bin/yes` CPU burners during the loaded cases. Networking,

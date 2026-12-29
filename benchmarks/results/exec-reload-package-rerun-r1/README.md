@@ -17,19 +17,26 @@ not enter its diagnostic assertion, so this run captured no failure output.
 Shell completion checks passed, QEMU exited with status 0, and `qemu-img check`
 reported no image errors.
 
-This is a non-reproduction, not a confirmed root-cause finding. The leading
-hypothesis is that the original 500 ms deadline expired before the `false`
-reload process was reaped under TCG scheduling. `TimeoutStartSec` directly
-bounds reload hooks in the manager, and an expired deadline records the
-distinct `ExecReload timed out` message ([deadline setup](../../../crates/rynit/src/manager/control.rs#L792),
-[timeout result](../../../crates/rynit/src/manager/mod.rs#L3149)). That would
-produce exit status 1 while failing the test's expected exit-status text. The
-first failed trace did not print the `rynctl` `Output` value, so its stderr
-cannot be recovered and this hypothesis is unconfirmed. The separate
-50-attempt release-binary probe and this matching-source package rerun did not
-reproduce the failure. The current source keeps the specific exit-status and
-stderr assertions, gives the non-timeout case a 5 s deadline, and retains a
-separate 100 ms timeout case.
+This is a non-reproduction, not a confirmed root-cause finding. A previously
+unlisted retained trace, `artix.compare-rynit-current-r1-deploy.serial`, narrows
+the original failure: it panicked at `manager.rs:1062:5`, on the assertion that
+`failed.stderr` contained `ExecReload exited with status 1`. The preceding
+assertion at line 1061 checked `failed.status.code() == Some(1)`, so that check
+passed. The trace did not print `failed.stderr`, leaving the actual message
+unknown. Its SHA-256 is
+`d2fe768afcd6472e1e7608552325a70dd8758ae03128f3051b3d10c1cb9d81cb`.
+
+Deadline expiry is one possible explanation: `TimeoutStartSec` bounds reload
+hooks in the manager, and an expired deadline records the distinct
+`ExecReload timed out` message ([deadline setup](../../../crates/rynit/src/manager/control.rs#L792),
+[timeout result](../../../crates/rynit/src/manager/mod.rs#L3149)). That path
+also returns status 1, so it fits the two assertions' observed outcomes, but
+the missing stderr means the hypothesis is not verified. The separate
+50-attempt release-binary probe and matching-source package rerun did not
+reproduce the failure. A later source revision restored the non-timeout case's
+original 500 ms deadline and made both assertions print the captured
+`Output` on failure; a subsequent 59-test host manager run with 32 test threads
+also passed. See the [parallel host run](../exec-reload-parallel-host-r1/README.md).
 
 ## Configuration
 

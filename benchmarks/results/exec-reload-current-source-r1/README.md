@@ -39,12 +39,15 @@ the original package-check failure.
 - KVM performance samples: none
 
 The original failure's `rynctl` stderr was not included in its saved serial
-trace, so its failing assertion and returned error cannot be reconstructed.
-The later Artix TCG reruns with the original 500-millisecond
-case and the recorded 50-attempt TCG probe passed, but those non-reproductions
-do not establish the original failure's cause. Its root cause remains
-unconfirmed. This report is correctness evidence only and contains no boot or
-performance comparison.
+trace. A second retained trace identifies the failing check: the command
+returned status 1, then the expected stderr-message assertion failed. Since
+the old assertion did not print the stderr, the actual returned text remains
+unknown. Later Artix TCG reruns with the original 500-millisecond case and the
+recorded 50-attempt TCG probe passed. A current-source host manager suite also
+passed 59/59 tests with 32 test threads. These non-reproductions do not
+establish the original failure's cause. See the
+[parallel host run](../exec-reload-parallel-host-r1/README.md). This report is
+correctness evidence only and contains no boot or performance comparison.
 
 ## Reproduction
 

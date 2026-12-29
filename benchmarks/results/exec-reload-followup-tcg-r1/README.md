@@ -23,15 +23,18 @@ not reproduce as an `ExecReload` failure.
 ## Conclusion and limits
 
 The historical test passed with its 500 ms deadline in the saved full-suite
-run and in the eight-process stress run. The current test retains the failure
-message assertion and uses a 5 s deadline only for the immediate-failure case;
-the separate 100 ms timeout case still checks deadline enforcement. Available
-evidence does not identify the original package-check cause. No service-manager
-behavior was changed based on a speculative cause.
+run and in the eight-process stress run. At this report's source checkpoint,
+the test used a 5 s deadline for the immediate-failure case and a separate
+100 ms deadline check. The later current source restored the original 500 ms
+case and added captured `rynctl` output to the assertions. A retained trace of
+the original failure now shows that the command returned status 1 but its
+stderr did not contain the expected exit-status wording; the old trace still
+does not contain the actual stderr. Available evidence therefore does not
+identify the original package-check cause. No service-manager behavior was
+changed based on a speculative cause.
 
 These were TCG functional checks, not performance measurements. The saved
 source snapshot's `manager.rs` SHA-256 was
 `c099c23b8e527cabca3c9f7a8ebca690f361e15133c99f01293f6a264fe37f6d` and
-contained the historical 500 ms case. The original package-check trace and
-stderr are unavailable. Raw traces and VM images remain in ignored local
-Games2 VM state and are not included in this report.
+contained the historical 500 ms case. Raw traces and VM images remain in
+ignored local Games2 VM state and are not included in this report.
