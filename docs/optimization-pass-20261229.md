@@ -184,3 +184,52 @@ covered snapshot paths; other standard-library allocations remain elsewhere
 in encoding, restore, and manager operations. No boot timing, memory, or
 allocation-count improvement has been measured, and the current KVM benchmark
 table remains unmeasured. No GPU or gaming benchmark was run.
+
+## Preallocated mount identity index
+
+The manager's active mount identity table is now a sorted vector keyed by
+unit index. Its maximum size is known from the service graph, so startup,
+transactional reload, and re-exec restore reserve capacity fallibly before
+publishing state. Lookups use binary search; insertion preserves order and
+does not allocate while the graph bound holds. Snapshot records are already
+ordered, so snapshot construction no longer sorts them again. The previous
+`BTreeMap` provided the same ordered iteration but allocated tree nodes as
+mounts became active.
+
+The standalone [microbenchmark](../benchmarks/mount-index-microbench.rs) ran
+31 interleaved trials on the Ryzen 5 3600 host with Rust 1.101.0, `opt-level=3`,
+and `target-cpu=native`. Each trial inserted keys in reverse order and then
+performed about 100,000 successful lookups. Median results were:
+
+| Entries | Index | Insert all (ns) | 100k lookups (ns) | Allocations |
+|---:|---|---:|---:|---:|
+| 8 | BTreeMap | 221 | 442,252 | 1 |
+| 8 | Reserved sorted Vec | 200 | 305,721 | 1 |
+| 8 | Reserved HashMap | 220 | 835,750 | 1 |
+| 32 | BTreeMap | 962 | 670,115 | 5 |
+| 32 | Reserved sorted Vec | 872 | 583,761 | 1 |
+| 32 | Reserved HashMap | 732 | 894,722 | 1 |
+| 128 | BTreeMap | 3,707 | 1,171,609 | 21 |
+| 128 | Reserved sorted Vec | 5,050 | 919,780 | 1 |
+| 128 | Reserved HashMap | 2,064 | 964,936 | 1 |
+| 4,096 | BTreeMap | 99,399 | 3,362,678 | 681 |
+| 4,096 | Reserved sorted Vec | 2,751,164 | 1,515,954 | 1 |
+| 4,096 | Reserved HashMap | 57,629 | 902,416 | 1 |
+
+The sorted vector improved both operations at 8 and 32 entries in this run.
+At 128 entries its bulk insertion was slower than either tree or hash, though
+the full insertion pass took about 5 microseconds. At 4,096 entries it took
+2.75 ms versus 99 microseconds for the tree and 58 microseconds for the hash,
+so the sorted vector has a clear large-graph insertion tradeoff. The hash also
+had the fastest large-table lookup. This synthetic benchmark does not model a
+VM boot or prove an end-to-end speedup. Current KVM boot samples remain zero,
+and no TCG or GPU performance measurement was used.
+
+The full locked serial workspace suite passed 412 tests (Rynit 361,
+compatibility 5, gaming policy 24, migration 22), including all 57 manager
+integration tests. Strict workspace Clippy and formatting passed. These checks
+cover correctness and the reserved-capacity invariant; they do not replace an
+Artix VM validation of this exact change. The disposable deploy runner requires
+4.5 GiB free for a linked source build, while Games2 currently has 1.8 GiB free;
+the VM run is deferred until that reserve is available. No guest files were
+written by this host-only validation.

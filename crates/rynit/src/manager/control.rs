@@ -1,13 +1,13 @@
 use super::activation::Watch;
 use super::{
-    Action, ChildRole, Client, Cursor, Goal, Isolation, MAX_CLIENTS, Manager, Phase, SocketPath,
-    Source,
+    Action, ChildRole, Client, Cursor, Goal, Isolation, MAX_CLIENTS, Manager, MountTable, Phase,
+    SocketPath, Source,
 };
 use crate::{config, ipc, logs::Filter, scheduler};
 use rustix::event::epoll::EventFlags as E;
 use rustix::fd::{AsRawFd, OwnedFd};
 use rustix::net::{self, SocketAddrUnix, SocketFlags};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fmt::Write;
 use std::fs::{self, File, OpenOptions};
 use std::io;
@@ -409,8 +409,10 @@ impl Manager {
         let mut process_capacity = 0;
         let mut source_capacity = MAX_CLIENTS;
         let mut storage_capacity = 0;
+        let mut mount_capacity = 0;
         for unit in &next.units {
             process_capacity += usize::from(unit.kind.is_service() || unit.kind.is_storage_job());
+            mount_capacity += usize::from(unit.kind.is_storage_job());
             source_capacity += super::source_capacity_for_unit(
                 unit,
                 self.async_launch,
@@ -447,8 +449,8 @@ impl Manager {
             .try_reserve(source_capacity.saturating_sub(self.sources.len()))
             .map_err(io::Error::other)?;
 
-        let mut mounts = BTreeMap::new();
-        for (&old, &identity) in &self.mounts {
+        let mut mounts = MountTable::try_with_capacity(mount_capacity)?;
+        for &(old, identity) in &self.mounts {
             if let Some(new) = positions[old] {
                 mounts.insert(new, identity);
             }

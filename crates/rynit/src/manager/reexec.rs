@@ -3,7 +3,7 @@
 use super::activation::Watch;
 use super::automount::Automount;
 use super::child::{LogLevel, MountJob, Process, ProcessTokens};
-use super::{BootSamples, ChildRole, ExitClass, LogReader, Manager, Phase, Source};
+use super::{BootSamples, ChildRole, ExitClass, LogReader, Manager, MountTable, Phase, Source};
 use crate::reexec::{
     AcceptedConnectionQueueRecord, AutomountSnapshot, BootSampleRecord, ControlClientRecord,
     DescriptorEntry, DescriptorManifest, DescriptorRole, FdInheritanceGuard, HandoffSnapshot,
@@ -617,7 +617,7 @@ impl Manager {
         self.validate_mount_records(
             self.mounts
                 .iter()
-                .map(|(&unit, &identity)| (unit, identity)),
+                .map(|(unit, identity)| (*unit, *identity)),
             &expected_automounts,
         )?;
         for (id, state) in self.states.iter().enumerate() {
@@ -1153,6 +1153,16 @@ impl Manager {
                 ));
             }
         }
+        let mut restored_mounts = MountTable::try_with_capacity(snapshot.storage.mounts.len())?;
+        for mount in &snapshot.storage.mounts {
+            let unit = usize::try_from(mount.unit)
+                .map_err(|_| io::Error::other("mount unit exceeds platform range"))?;
+            if restored_mounts.insert(unit, mount.identity).is_some() {
+                return Err(io::Error::other(
+                    "storage handoff has a duplicate unit record",
+                ));
+            }
+        }
 
         let now = Instant::now();
         let now_ns = monotonic_ns();
@@ -1360,12 +1370,7 @@ impl Manager {
                 let _ = self.reload_deadlines.insert(timestamp, index);
             }
         }
-        self.mounts = snapshot
-            .storage
-            .mounts
-            .iter()
-            .map(|mount| (mount.unit as usize, mount.identity))
-            .collect();
+        self.mounts = restored_mounts;
         self.pending_unmounts.clear();
         self.unmounts_running = 0;
         self.automount_expirations = 0;
@@ -2328,14 +2333,13 @@ impl Manager {
         unit_count: u32,
     ) -> io::Result<StorageSnapshot> {
         let mut mounts = super::try_vec_with_capacity(self.mounts.len())?;
-        for (&unit, &identity) in &self.mounts {
+        for &(unit, identity) in &self.mounts {
             mounts.push(MountRecord {
                 unit: u32::try_from(unit)
                     .map_err(|_| io::Error::other("mount unit exceeds snapshot range"))?,
                 identity,
             });
         }
-        mounts.sort_unstable_by_key(|mount| mount.unit);
         let mut pending_unmounts = super::try_vec_with_capacity(self.pending_unmounts.len())?;
         for &unit in &self.pending_unmounts {
             pending_unmounts.push(

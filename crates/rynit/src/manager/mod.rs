@@ -14,6 +14,7 @@ use self::activation::Watch;
 use self::boot_config::BootConfig;
 use self::child::{LogRead, LogReader, Process};
 use self::deadline_queue::DeadlineQueue;
+use self::mount::MountTable;
 use crate::config::{self, Graph, Kind, MAX_HOOK_COMMANDS, Restart};
 use crate::{cgroup, ipc, linux, log_protocol::Cursor, logs::Logs, scheduler};
 use rustix::event::epoll::{self, EventFlags as E};
@@ -22,7 +23,7 @@ use rustix::net::{self, RecvFlags};
 use rustix::process::{self, Pid, Signal, WaitId, WaitIdOptions as W};
 use rustix::time::{TimerfdClockId, TimerfdFlags, timerfd_create};
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BTreeSet, BinaryHeap, HashMap, VecDeque};
+use std::collections::{BTreeSet, BinaryHeap, HashMap, VecDeque};
 use std::fs::File;
 use std::io;
 use std::num::NonZeroU64;
@@ -680,7 +681,7 @@ struct Manager {
     deadlines: DeadlineQueue,
     reload_deadlines: DeadlineQueue,
     pids: HashMap<Pid, (usize, ChildRole)>,
-    mounts: BTreeMap<usize, u128>,
+    mounts: MountTable,
     pending_unmounts: BTreeSet<usize>,
     unmounts_running: usize,
     automount_expirations: usize,
@@ -966,9 +967,11 @@ pub fn run_with_recovery(
     let mut process_capacity = 0;
     let mut source_capacity = MAX_CLIENTS;
     let mut storage_capacity = 0;
+    let mut mount_capacity = 0;
     for unit in &graph.units {
         let can_spawn = unit.kind.is_service() || unit.kind.is_storage_job();
         process_capacity += usize::from(can_spawn);
+        mount_capacity += usize::from(unit.kind.is_storage_job());
         source_capacity +=
             source_capacity_for_unit(unit, options.async_launch, system && cgroup_root.is_some());
         storage_capacity +=
@@ -997,6 +1000,7 @@ pub fn run_with_recovery(
     sources
         .try_reserve(source_capacity)
         .map_err(io::Error::other)?;
+    let mounts = MountTable::try_with_capacity(mount_capacity)?;
     let started_now = Instant::now();
     let started_elapsed_ns = started_now
         .saturating_duration_since(options.started)
@@ -1047,7 +1051,7 @@ pub fn run_with_recovery(
         deadlines: DeadlineQueue::new(count)?,
         reload_deadlines: DeadlineQueue::new(count)?,
         pids,
-        mounts: BTreeMap::new(),
+        mounts,
         pending_unmounts: BTreeSet::new(),
         unmounts_running: 0,
         automount_expirations: 0,

@@ -6,6 +6,66 @@ use super::{
 };
 use crate::autofs;
 use rustix::process::Signal;
+use std::io;
+
+/// Compact unit-to-kernel-identity index. The graph bounds its size, and
+/// preallocation keeps successful mount transitions out of the allocator.
+pub(super) struct MountTable(Vec<(usize, u128)>);
+
+impl MountTable {
+    pub(super) fn try_with_capacity(capacity: usize) -> io::Result<Self> {
+        let mut entries = Vec::new();
+        entries
+            .try_reserve_exact(capacity)
+            .map_err(io::Error::other)?;
+        Ok(Self(entries))
+    }
+
+    pub(super) fn get(&self, unit: &usize) -> Option<&u128> {
+        let index = self.0.binary_search_by_key(unit, |entry| entry.0).ok()?;
+        Some(&self.0[index].1)
+    }
+
+    pub(super) fn contains_key(&self, unit: &usize) -> bool {
+        self.0.binary_search_by_key(unit, |entry| entry.0).is_ok()
+    }
+
+    pub(super) fn insert(&mut self, unit: usize, identity: u128) -> Option<u128> {
+        match self.0.binary_search_by_key(&unit, |entry| entry.0) {
+            Ok(index) => Some(std::mem::replace(&mut self.0[index].1, identity)),
+            Err(index) => {
+                self.0.insert(index, (unit, identity));
+                None
+            }
+        }
+    }
+
+    pub(super) fn remove(&mut self, unit: &usize) -> Option<u128> {
+        let index = self.0.binary_search_by_key(unit, |entry| entry.0).ok()?;
+        Some(self.0.remove(index).1)
+    }
+
+    pub(super) fn keys(&self) -> impl Iterator<Item = &usize> {
+        self.0.iter().map(|entry| &entry.0)
+    }
+
+    pub(super) fn iter(&self) -> std::slice::Iter<'_, (usize, u128)> {
+        self.0.iter()
+    }
+
+    pub(super) fn len(&self) -> usize {
+        self.0.len()
+    }
+}
+
+impl<'a> IntoIterator for &'a MountTable {
+    type Item = &'a (usize, u128);
+    type IntoIter = std::slice::Iter<'a, (usize, u128)>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
+}
 
 impl Manager {
     pub(super) fn stop_mount(&mut self, id: usize, clear_failure: bool) {
@@ -164,5 +224,39 @@ impl Manager {
         } else if restart && self.shutdown.is_none() {
             self.activate(id);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MountTable;
+
+    #[test]
+    fn mount_table_keeps_unit_order_and_reuses_reserved_storage() {
+        let mut mounts = MountTable::try_with_capacity(4).unwrap();
+        let capacity = mounts.0.capacity();
+
+        assert_eq!(mounts.insert(9, 90), None);
+        assert_eq!(mounts.insert(2, 20), None);
+        assert_eq!(mounts.insert(5, 50), None);
+        assert_eq!(mounts.keys().copied().collect::<Vec<_>>(), [2, 5, 9]);
+        assert_eq!(mounts.get(&5), Some(&50));
+        assert!(mounts.contains_key(&9));
+        assert_eq!(mounts.insert(5, 55), Some(50));
+        assert_eq!(mounts.remove(&2), Some(20));
+        assert_eq!(mounts.insert(3, 30), None);
+
+        assert_eq!(mounts.0.capacity(), capacity);
+        assert_eq!(mounts.keys().copied().collect::<Vec<_>>(), [3, 5, 9]);
+        let entries = (&mounts)
+            .into_iter()
+            .map(|(unit, identity)| (*unit, *identity))
+            .collect::<Vec<_>>();
+        assert_eq!(entries, [(3, 30), (5, 55), (9, 90)]);
+    }
+
+    #[test]
+    fn mount_table_reservation_fails_without_panicking_on_overflow() {
+        assert!(MountTable::try_with_capacity(usize::MAX).is_err());
     }
 }
