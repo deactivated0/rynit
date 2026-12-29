@@ -6,6 +6,7 @@ use rustix::net::{
 use std::fs;
 use std::io::{self, IoSlice};
 use std::mem::MaybeUninit;
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -14,6 +15,9 @@ pub const MAX_REQUEST: usize = 1024;
 pub const MAX_RESPONSE: usize = 60 * 1024;
 pub const JOB_TIMEOUT: u64 = 905;
 const VERSION_LINE: &str = "R1\n";
+const GAMING_VERSION_LINE: &[u8] = b"R1\n";
+const GAMING_CODE_LINE_MAX: usize = 4;
+const GAMING_BODY_LINE_MAX: usize = 4096;
 
 fn request_timeout(command: &str) -> Duration {
     match command {
@@ -161,8 +165,7 @@ pub fn call_into<'a>(
 }
 
 pub fn gaming_enter(cpuset: bool) -> io::Result<PathBuf> {
-    use std::io::{BufRead, BufReader, Write};
-    use std::os::unix::ffi::OsStrExt;
+    use std::io::{BufReader, Write};
     use std::os::unix::net::UnixStream;
     let fd = net::socket_with(
         AddressFamily::UNIX,
@@ -195,27 +198,75 @@ pub fn gaming_enter(cpuset: bool) -> io::Result<PathBuf> {
     stream.write_all(request).map_err(|error| {
         io::Error::new(error.kind(), format!("send gaming broker request: {error}"))
     })?;
-    let mut response = BufReader::new(stream);
-    let mut version = String::new();
-    let mut code = String::new();
-    let mut body = String::new();
-    response.read_line(&mut version)?;
-    response.read_line(&mut code)?;
-    response.read_line(&mut body)?;
-    if version != "R1\n" {
+    let mut response = BufReader::with_capacity(256, stream);
+    let mut version = [0; GAMING_VERSION_LINE.len()];
+    let mut code = [0; GAMING_CODE_LINE_MAX];
+    let mut body = [0; GAMING_BODY_LINE_MAX];
+    let version_len = read_bounded_line(&mut response, &mut version)?;
+    let code_len = read_bounded_line(&mut response, &mut code)?;
+    let body_len = read_bounded_line(&mut response, &mut body)?;
+    decode_gaming_response(
+        &version[..version_len],
+        &code[..code_len],
+        &body[..body_len],
+    )
+}
+
+fn read_bounded_line(reader: &mut impl std::io::BufRead, output: &mut [u8]) -> io::Result<usize> {
+    let mut length = 0;
+    loop {
+        let (consumed, complete) = {
+            let available = reader.fill_buf()?;
+            if available.is_empty() {
+                return Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    "truncated gaming broker response",
+                ));
+            }
+            let consumed = available
+                .iter()
+                .position(|byte| *byte == b'\n')
+                .map_or(available.len(), |newline| newline + 1);
+            if consumed > output.len() - length {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "oversized gaming broker response line",
+                ));
+            }
+            output[length..length + consumed].copy_from_slice(&available[..consumed]);
+            (consumed, available[consumed - 1] == b'\n')
+        };
+        reader.consume(consumed);
+        length += consumed;
+        if complete {
+            return Ok(length);
+        }
+    }
+}
+
+fn decode_gaming_response(version: &[u8], code: &[u8], body: &[u8]) -> io::Result<PathBuf> {
+    if version != GAMING_VERSION_LINE {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "unsupported gaming broker response version",
         ));
     }
-    let code: u8 = code
-        .trim_end_matches('\n')
+    let code = code
+        .strip_suffix(b"\n")
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "malformed broker status"))?;
+    let code: u8 = std::str::from_utf8(code)
+        .map_err(io::Error::other)?
         .parse()
         .map_err(io::Error::other)?;
     if code != 0 {
+        let body = body.strip_suffix(b"\n").unwrap_or(body);
+        let body = std::str::from_utf8(body).map_err(io::Error::other)?;
         return Err(io::Error::other(body.trim_end().to_owned()));
     }
-    let path = PathBuf::from(body.strip_suffix('\n').unwrap_or(&body));
+    let body = body.strip_suffix(b"\n").ok_or_else(|| {
+        io::Error::new(io::ErrorKind::InvalidData, "malformed gaming broker path")
+    })?;
+    let path = PathBuf::from(std::str::from_utf8(body).map_err(io::Error::other)?);
     let name = path.file_name().unwrap_or_default().as_bytes();
     if path.parent() != Some(std::path::Path::new("/sys/fs/cgroup/rynit"))
         || !name.starts_with(b"gaming-")
@@ -413,6 +464,63 @@ mod tests {
             Duration::from_secs(10)
         );
         assert_eq!(request_timeout("status"), Duration::from_secs(10));
+    }
+
+    #[test]
+    fn gaming_response_lines_are_bounded_and_require_newlines() {
+        let mut input =
+            std::io::BufReader::with_capacity(2, std::io::Cursor::new(b"R1\n0\npath\n"));
+        let mut version = [0; 3];
+        let mut code = [0; 4];
+        let mut body = [0; 5];
+        assert_eq!(read_bounded_line(&mut input, &mut version).unwrap(), 3);
+        assert_eq!(read_bounded_line(&mut input, &mut code).unwrap(), 2);
+        assert_eq!(read_bounded_line(&mut input, &mut body).unwrap(), 5);
+        assert_eq!(&version, b"R1\n");
+        assert_eq!(&code[..2], b"0\n");
+        assert_eq!(&body, b"path\n");
+
+        let mut oversized = std::io::BufReader::new(std::io::Cursor::new(b"12345\n"));
+        assert_eq!(
+            read_bounded_line(&mut oversized, &mut [0; 4])
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::InvalidData
+        );
+
+        let mut truncated = std::io::BufReader::new(std::io::Cursor::new(b"R1"));
+        assert_eq!(
+            read_bounded_line(&mut truncated, &mut [0; 3])
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::UnexpectedEof
+        );
+    }
+
+    #[test]
+    fn gaming_response_parser_checks_status_and_cgroup_path() {
+        assert_eq!(
+            decode_gaming_response(
+                b"R1\n",
+                b"0\n",
+                b"/sys/fs/cgroup/rynit/gaming-1000-32768-2-18bcdef\n"
+            )
+            .unwrap(),
+            PathBuf::from("/sys/fs/cgroup/rynit/gaming-1000-32768-2-18bcdef")
+        );
+        assert_eq!(
+            decode_gaming_response(b"R2\n", b"0\n", b"/sys/fs/cgroup/rynit/gaming-x\n")
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::InvalidData
+        );
+        assert!(decode_gaming_response(b"R1\n", b"0\n", b"/tmp/gaming-x\n").is_err());
+        assert_eq!(
+            decode_gaming_response(b"R1\n", b"7\n", b"broker rejected request\n")
+                .unwrap_err()
+                .to_string(),
+            "broker rejected request"
+        );
     }
 
     #[test]
