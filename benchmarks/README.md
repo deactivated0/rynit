@@ -16,6 +16,10 @@ The latest current-source host workspace `--all-targets` suite passed 399 tests:
 
 All seven current-source fuzz targets also completed short libFuzzer coverage runs from commit `131df60`, totaling 37,143,924 inputs without a reported crash. The available Zig linker wrapper cannot link Rust's nightly ASan runtime, so these runs used `--sanitizer none`; they are not memory-sanitizer evidence and do not replace the earlier sanitizer campaign. See the [current-source fuzz report](results/fuzz-current-source-r1/README.md).
 
+### Current-source `rynctl` profile comparison
+
+A native host test compared `opt-level=3` and `opt-level=z` `rynctl` binaries against the same unprivileged user manager. It ran 30 counterbalanced pairs with 50 fresh process requests per profile in each pair for three operations. The compact candidate was faster in all 30 pairs for every operation and 6.3% smaller. This measures command response on the Ryzen 5 3600 host; it is not a boot benchmark and does not fill any init-system timing cell. The Artix `PKGBUILD` is updated to build this profile for `rynctl` alone, while retaining `opt-level=3` for PID 1 and other tools. Its full Artix `makepkg` check has not run. See the [full report and machine-readable summary](results/rynctl-cli-profile-host-r1/README.md).
+
 The same suite verifies that the shipped default target leaves `rynlogd` inactive and creates no persistent archive. Archive directories are created with owner-only mode `0700`, segment and lock files use `0600`, and readers and writers reject existing archive directories accessible to group or other users. The `ExecReload` test prints captured `rynctl` output at setup and teardown assertions when they fail; expected statuses, messages, and deadlines are unchanged. Its original package-check failure remains unreproduced because the saved trace omitted `rynctl` stderr. The root cause is unconfirmed. See the [earlier ExecReload validation report](results/exec-reload-current-source-r1/README.md).
 
 ### Simplified boot and command timing comparison

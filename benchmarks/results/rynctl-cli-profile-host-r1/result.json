@@ -1,0 +1,133 @@
+{
+  "source_commit": "3385f23442fab546cbc7807aede13d6b0d117f47",
+  "host": {
+    "cpu": "AMD Ryzen 5 3600 6-Core Processor",
+    "kernel": "7.4.0-lfs-x86_64"
+  },
+  "manager_binary_sha256": "4f8ff026e62874fc6c83e96e5dafe85ed3f1f5e187dc339827ace40f431af576",
+  "profiles": {
+    "opt-level-3": {
+      "opt_level": 3,
+      "lto": "fat",
+      "codegen_units": 1,
+      "binary_bytes": 434768,
+      "sha256": "2cfbdbd991aa938b554327456fca527a517eef365abc90c8094bd44576205daf"
+    },
+    "opt-level-z": {
+      "opt_level": "z",
+      "lto": "fat",
+      "codegen_units": 1,
+      "binary_bytes": 407352,
+      "sha256": "51b08612986ae16e1af2695c949698cfb7938794560c26a80747e955291e3eb9"
+    }
+  },
+  "workload": {
+    "manager": "one isolated non-PID-1 Rynit user manager",
+    "graph": "one active default.target requiring one completed RemainAfterExit oneshot service",
+    "warmups_per_profile_per_operation": 100,
+    "pairs_per_operation": 30,
+    "samples_per_profile_per_pair": 50,
+    "operations": [
+      "is-active default.target",
+      "status default.target",
+      "list-units --all"
+    ],
+    "order": "counterbalanced by pair and operation"
+  },
+  "results": {
+    "is-active": {
+      "opt-level-3": {
+        "samples": 1500,
+        "mean_ms": 0.570892,
+        "min_ms": 0.522214,
+        "max_ms": 0.77757,
+        "median_ms": 0.562085,
+        "p95_ms": 0.6325271,
+        "p99_ms": 0.66788773,
+        "stdev_sample_ms": 0.030434043080693234
+      },
+      "opt-level-z": {
+        "samples": 1500,
+        "mean_ms": 0.5517771926666667,
+        "min_ms": 0.506414,
+        "max_ms": 0.732434,
+        "median_ms": 0.543584,
+        "p95_ms": 0.60607305,
+        "p99_ms": 0.6459926500000001,
+        "stdev_sample_ms": 0.027625288387367164
+      },
+      "paired_median_difference_us": -19.38175,
+      "paired_bootstrap_95_percent_interval_us": [-21.56325, -14.17425],
+      "faster_pairs": 30
+    },
+    "status-unit": {
+      "opt-level-3": {
+        "samples": 1500,
+        "mean_ms": 0.5797929073333333,
+        "min_ms": 0.53053,
+        "max_ms": 0.800243,
+        "median_ms": 0.571152,
+        "p95_ms": 0.641896,
+        "p99_ms": 0.68024913,
+        "stdev_sample_ms": 0.03097201261256569
+      },
+      "opt-level-z": {
+        "samples": 1500,
+        "mean_ms": 0.5614029693333333,
+        "min_ms": 0.514229,
+        "max_ms": 0.852722,
+        "median_ms": 0.553549,
+        "p95_ms": 0.62113105,
+        "p99_ms": 0.6600548399999999,
+        "stdev_sample_ms": 0.031144188674923058
+      },
+      "paired_median_difference_us": -16.789,
+      "paired_bootstrap_95_percent_interval_us": [-21.6085, -13.668],
+      "faster_pairs": 30
+    },
+    "list-units": {
+      "opt-level-3": {
+        "samples": 1500,
+        "mean_ms": 0.5811965073333334,
+        "min_ms": 0.529628,
+        "max_ms": 2.068667,
+        "median_ms": 0.570391,
+        "p95_ms": 0.6445495,
+        "p99_ms": 0.69003161,
+        "stdev_sample_ms": 0.0547763552382967
+      },
+      "opt-level-z": {
+        "samples": 1500,
+        "mean_ms": 0.5624611826666667,
+        "min_ms": 0.515321,
+        "max_ms": 1.302048,
+        "median_ms": 0.5539245,
+        "p95_ms": 0.6234675,
+        "p99_ms": 0.6640274300000001,
+        "stdev_sample_ms": 0.0350590277210944
+      },
+      "paired_median_difference_us": -16.439,
+      "paired_bootstrap_95_percent_interval_us": [-19.9775, -14.0695],
+      "faster_pairs": 30
+    }
+  },
+  "raw_samples": {
+    "path": "not published; raw samples remain on Games2",
+    "sha256": "85a8a4cf1c473b703474259d847cd144f29f927f2f021bf56d5223c27b68611e",
+    "rows": 9000
+  },
+  "compatibility_smoke": {
+    "result": "passed",
+    "cases": 20,
+    "comparison": "stdout, stderr, and exit code matched between profiles",
+    "user_manager": "isolated unprivileged local manager",
+    "package_staging": "temporary rynit-tools staging copied the byte-identical opt-level=z binary"
+  },
+  "limits": [
+    "Single unprivileged native host run; no KVM boot or competitor comparison.",
+    "Host page cache and background activity were uncontrolled.",
+    "Fresh process startup and dynamic loading are included in each request.",
+    "The confidence interval is a bootstrap over 30 paired block medians.",
+    "The full Artix makepkg check has not run in this environment."
+  ]
+}

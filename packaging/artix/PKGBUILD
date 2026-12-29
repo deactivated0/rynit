@@ -1,7 +1,7 @@
 pkgbase=rynit
 pkgname=(rynit rynit-tools rynit-services)
 pkgver=1.0.0
-pkgrel=2
+pkgrel=3
 arch=(x86_64)
 license=(MIT)
 makedepends=(cargo binutils gcc)
@@ -14,11 +14,15 @@ cargo_target_dir="${CARGO_TARGET_DIR:-$srcdir/target}"
 build() {
   cd "$startdir"
   local cargo_features=()
+  local cargo_rustflags="${RUSTFLAGS:+$RUSTFLAGS }-C linker-features=-lld -C link-arg=-B/usr/bin -C link-arg=-fuse-ld=bfd"
   if [[ -f "$startdir/with-vm-reexec-test" ]]; then
     cargo_features+=(--features vm-reexec-test)
   fi
-  RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C linker-features=-lld -C link-arg=-B/usr/bin -C link-arg=-fuse-ld=bfd" \
+  RUSTFLAGS="$cargo_rustflags" \
     cargo build --release --locked --bins "${cargo_features[@]}" --target-dir "$cargo_target_dir"
+  CARGO_PROFILE_RELEASE_OPT_LEVEL=z RUSTFLAGS="$cargo_rustflags" \
+    cargo build --release --locked -p rynit --bin rynctl "${cargo_features[@]}" \
+      --target-dir "$cargo_target_dir/rynctl-compact"
 }
 
 check() {
@@ -31,6 +35,10 @@ check() {
     RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C link-arg=-B/usr/bin -C link-arg=-fuse-ld=bfd" \
     cargo test --locked "${cargo_features[@]}" --target-dir "$cargo_target_dir" -- --test-threads=1
   bash tests/shell-completions.sh
+  bash tests/rynctl-profile-smoke.sh \
+    "$cargo_target_dir/release/rynctl" \
+    "$cargo_target_dir/rynctl-compact/release/rynctl" \
+    "$cargo_target_dir/release/rynit"
 }
 
 package_rynit() {
@@ -54,7 +62,9 @@ package_rynit-tools() {
   pkgdesc='Service, log and performance tools for Rynit'
   depends=(rynit glibc)
   for binary in rynctl rynlog rynlogd rynalyze; do
-    install -Dm755 "$cargo_target_dir/release/$binary" "$pkgdir/usr/bin/$binary"
+    local binary_path="$cargo_target_dir/release/$binary"
+    [[ $binary != rynctl ]] || binary_path="$cargo_target_dir/rynctl-compact/release/rynctl"
+    install -Dm755 "$binary_path" "$pkgdir/usr/bin/$binary"
   done
   install -Dm644 "$startdir/packaging/artix/rynctl.bash" "$pkgdir/usr/share/bash-completion/completions/rynctl"
   install -Dm644 "$startdir/packaging/artix/_rynctl" "$pkgdir/usr/share/zsh/site-functions/_rynctl"

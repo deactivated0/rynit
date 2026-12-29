@@ -89,6 +89,31 @@ produced the same stripped SHA-256 as the measured binary. Paired JSON samples,
 serial logs, diagnostics, configuration, and image-chain hashes are in
 [compiler-opt-z-r1](../benchmarks/results/compiler-opt-z-r1/README.md).
 
+## rynctl command response profile
+
+The CLI now has a separate `opt-level=z` build, leaving PID 1 and the other
+tools on the portable `opt-level=3` profile. On the Ryzen 5 3600 host, a
+30-pair counterbalanced test used the same current-source user manager and
+measured 50 fresh CLI processes per profile in each pair for `is-active`, unit
+`status`, and `list-units`. The compact CLI's paired median was 19.382 µs,
+16.789 µs, and 16.439 µs lower, respectively; all three 95% bootstrap
+intervals excluded zero, and the compact profile was faster in all 30 pairs
+for each command. The binary fell from 434,768 to 407,352 bytes, a 6.3%
+reduction. This supports the tools package's `rynctl` profile only; it is a
+single native-host command measurement, not a KVM boot comparison or evidence
+about PID 1 readiness. See the [run report](../benchmarks/results/rynctl-cli-profile-host-r1/README.md).
+
+Reproduce the candidate with:
+
+```sh
+scripts/build.sh rynctl-compact
+```
+
+The Artix `PKGBUILD` builds the candidate in a separate target directory and
+stages only that `rynctl` executable. Its package check compares the
+default-profile and compact-profile CLI behavior; a full Artix package check
+has not yet run.
+
 ## Test-derived PGO evaluation
 
 A 30-pair Artix KVM comparison evaluated portable fat LTO against a same-source

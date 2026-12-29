@@ -68,6 +68,8 @@ case "$variant" in
     portable) cargo build --locked --release --bins "${cargo_args[@]}" ;;
     compact) CARGO_PROFILE_RELEASE_OPT_LEVEL=z \
                  cargo build --locked --release --bins "${cargo_args[@]}" ;;
+    rynctl-compact) CARGO_PROFILE_RELEASE_OPT_LEVEL=z \
+                       cargo build --locked --release -p rynit --bin rynctl "${cargo_args[@]}" ;;
     size) CARGO_PROFILE_RELEASE_OPT_LEVEL=s CARGO_PROFILE_RELEASE_PANIC=unwind \
               cargo build --locked --release --bins "${cargo_args[@]}" ;;
     static) RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C target-feature=+crt-static" \
@@ -85,5 +87,5 @@ case "$variant" in
         RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C profile-use=$RYNIT_PGO_DATA" \
             cargo build --locked --release -p rynit --bin rynit "${cargo_args[@]}"
         ;;
-    *) echo 'Usage: scripts/build.sh check-storage|portable|compact|size|static|zen2|pgo-generate|pgo-use [CARGO_OPTIONS...]' >&2; exit 2 ;;
+    *) echo 'Usage: scripts/build.sh check-storage|portable|compact|rynctl-compact|size|static|zen2|pgo-generate|pgo-use [CARGO_OPTIONS...]' >&2; exit 2 ;;
 esac

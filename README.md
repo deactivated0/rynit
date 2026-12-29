@@ -156,6 +156,12 @@ The portable x86_64 build uses the optimized workspace release profile:
 ./scripts/build.sh portable --workspace
 ~~~
 
+The Artix package recipe builds `rynctl` separately with `opt-level=z`, based
+on a counterbalanced host IPC profile; the PID 1 executable and other tools
+remain on the portable `opt-level=3` profile. `./scripts/build.sh rynctl-compact`
+reproduces that CLI build. See the [profile measurements and
+limits](docs/compiler-profiles.md#rynctl-command-response-profile).
+
 The portable release is dynamically linked against glibc by default. Static builds are available as an option, but that does not by itself establish support for every libc or distribution. The optional zen2 profile uses Ryzen Zen 2 instructions and should only be used on compatible CPUs. Build settings are documented in [compiler profiles](docs/compiler-profiles.md).
 
 The portable x86_64 build includes rynit, rynctl, rynlog, rynlogd, rynalyze, the optional systemctl translator, migration and gaming tools, and helper executables.
