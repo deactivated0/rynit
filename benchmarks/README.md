@@ -53,22 +53,23 @@ A separate Artix TCG follow-up ran a saved source snapshot with the historical 5
 
 The later `1.0.0-3` Artix package build and package checks passed in a disposable TCG guest. Its first post-install smoke run exposed a separate logging regression: `rynlog -u lab-notify` rejected `/var/lib/rynit` when the persistent archive did not exist and the state parent was accessible to other users. The reader now treats a missing archive as an empty snapshot before checking directory privacy, while existing archives under a non-private parent still fail closed. Eleven focused log-store tests passed. A release `rynlog` built from the fix was injected into a disposable QCOW2 overlay on Games2; the full Artix smoke test reached `RYNIT_SMOKE_COMPLETE` and powered off cleanly. Package staging now creates `/var/lib/rynit` and its package cache with mode `0700`. This was TCG functional validation, not a boot benchmark; the `1.0.0-3` package archive predates this source fix and has not yet been rebuilt because Games2 free space is below the VM package-rebuild reserve. See the [missing-archive regression report](results/rynlog-missing-archive-tcg-r1/README.md).
 
-### Simplified boot and command timing comparison
+### Historical boot-time numbers
 
-| Init system | Kernel → PID 1 | PID 1 → login: prompt | Boot → login: prompt | login: → shell prompt | Command response | Shutdown complete |
-|---|---|---|---|---|---|---|
-| Rynit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| Dinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| systemd (upstream) | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| Liberated systemd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| OpenRC | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| runit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| s6 | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| SysVinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| BusyBox init | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| GNU Shepherd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+The current six-phase matrix above has no valid KVM samples for Rynit `1.0.0` or its comparators. These separate historical 30-pair KVM comparisons used Rynit `0.1.0-61`; the phase definitions differ from the six-phase matrix. Values are medians in milliseconds, shown as **Rynit / comparator**. “Manager → ready” is manager execution to the essential-workload marker. “QEMU launch → login” is QEMU process launch to the serial login prompt.
 
-All six current comparison phases have zero valid KVM samples. “Not measured” means there is no comparable timing result; it does not mean zero milliseconds. TCG runs are functional checks and are excluded from performance comparisons. The [scope report](results/linux-init-console-scope-r1/README.md) documents endpoints, fixture status, and measurement limits.
+| Init system and historical version | Manager → ready median (ms) | QEMU launch → login median (ms) | Pairs |
+|---|---:|---:|---:|
+| Dinit `0.23.0-1` | 24.157 / 76.828 | 2,979.413 / 3,214.657 | 30 |
+| systemd (upstream) `262.2-1` | 9.649 / 222.992 | 2,480.451 / 2,688.393 | 30 |
+| Liberated systemd | No historical result | No historical result | 0 |
+| OpenRC `0.64.4-1` | 753.432 / 1,601.481 | 5,131.065 / 6,172.398 | 30 |
+| runit `2.3.1-2` | 246.210 / 271.288 | 4,025.722 / 3,921.688 | 30 |
+| s6/s6-rc | 22.560 / 48.719 | 2,620.668 / 2,693.200 | 30 |
+| SysVinit | No historical result | No historical result | 0 |
+| BusyBox init | No historical result | No historical result | 0 |
+| GNU Shepherd | No historical result | No historical result | 0 |
+
+These rows are independent matched experiments, not a single ranking: the systemd row uses an Arch root, while the others use Artix. They do not measure current Rynit `1.0.0`, login-to-shell, command response, or shutdown completion. The [full historical scope report](results/linux-init-console-scope-r1/README.md#historical-matched-kvm-timings) includes paired intervals and distribution statistics. TCG functional timings are excluded.
 
 ### Binary size and memory context
 
@@ -88,7 +89,7 @@ The latest stripped Rynit PID 1 binaries were 1,762,816 bytes (portable) and 1,4
 | BusyBox init | Not measured | 0 | Not measured |
 | GNU Shepherd | Not measured | 0 | Not measured |
 
-The [build report](results/current-binary-size-r1/README.md) records the source commit, profiles, toolchain, and binary hashes. These two sizes compare Rynit build profiles only; they do not show that Rynit is smaller or faster than a competitor. Historical 30-pair PID 1 PSS values for Rynit `0.1.0-54` and five comparators are summarized in the [root README](../README.md#historical-pid-1-memory-context); those values are not measurements of Rynit `1.0.0`.
+The [build report](results/current-binary-size-r2/README.md) records the source commit, profiles, toolchain, and binary hashes. These two sizes compare Rynit build profiles only; they do not show that Rynit is smaller or faster than a competitor. Historical 30-pair PID 1 PSS values for Rynit `0.1.0-54` and five comparators are summarized in the [root README](../README.md#historical-pid-1-memory-context); those values are not measurements of Rynit `1.0.0`.
 
 ## Capability inheritance functional check
 
