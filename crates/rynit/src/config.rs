@@ -122,6 +122,15 @@ fn numeric_id(value: &str) -> io::Result<u32> {
         .ok_or_else(|| invalid("expected a valid numeric ID or local account name"))
 }
 
+fn reserve_account_buffer(length: u64) -> io::Result<Vec<u8>> {
+    let capacity = usize::try_from(length).map_err(io::Error::other)?;
+    let mut bytes = Vec::new();
+    bytes
+        .try_reserve_exact(capacity)
+        .map_err(io::Error::other)?;
+    Ok(bytes)
+}
+
 fn read_account_file(path: &str) -> io::Result<String> {
     let mut options = OpenOptions::new();
     options
@@ -138,7 +147,7 @@ fn read_account_file(path: &str) -> io::Result<String> {
             "account database has unsafe ownership, mode, type, or size",
         ));
     }
-    let mut bytes = Vec::with_capacity(metadata.len() as usize);
+    let mut bytes = reserve_account_buffer(metadata.len())?;
     file.take(MAX_ACCOUNT_FILE_BYTES + 1)
         .read_to_end(&mut bytes)?;
     if bytes.len() as u64 > MAX_ACCOUNT_FILE_BYTES {
@@ -3011,6 +3020,12 @@ pub fn system_dirs() -> Vec<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn account_file_buffer_reservation_returns_capacity_errors() {
+        assert!(reserve_account_buffer(8).unwrap().capacity() >= 8);
+        assert!(reserve_account_buffer(u64::MAX).is_err());
+    }
 
     #[test]
     fn inline_environment_redaction_handles_quoted_and_malformed_values() {
