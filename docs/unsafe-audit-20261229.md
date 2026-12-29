@@ -182,8 +182,13 @@ starts a oneshot service with `LimitNOFILE=64:128` and
 The serial workspace all-target suite passed 431 tests. Strict Clippy passed
 for all workspace targets and features with warnings denied, and formatting
 passed. One unrelated `collapsible_if` warning in the `compare-boot` example
-was fixed so that the strict all-target check could complete. These are host
-correctness and lint results; no Artix VM or performance run was done, and no
-boot-time improvement is claimed. Raw credential changes, descriptor flag
-updates, signal-mask setup, and the post-fork closure's full semantic audit
-remain open.
+was fixed so that the strict all-target check could complete. A fresh current-
+source Artix KVM package check passed 376 tests, including 61 manager tests;
+the deployed graph verified 126 units and 94 ordering edges. The packaged
+system then passed the Rynit PID 1 launch harness in both sync and async
+modes, with clean shutdown. [Configuration and results](child-launch-policy-validation-20261229.md)
+
+These are correctness results only. The launch-mode timestamps are functional
+diagnostics, and no boot-time improvement is claimed. Raw credential changes,
+descriptor flag updates, signal-mask setup, and the post-fork closure's full
+semantic audit remain open. No GPU, passthrough, or game test ran.
