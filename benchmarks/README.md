@@ -12,6 +12,23 @@ The ten-system console matrix has no valid performance samples. The account cann
 
 The requested [six-phase timing table](../README.md#phase-by-phase-timing-table) shows kernel-to-PID 1, PID 1-to-login, boot-to-login, login-to-shell, command response, and shutdown for the same systems. These current phases are marked **Not measured**; the scope report defines the endpoints and keeps historical results with different timing boundaries separate.
 
+#### Simplified boot and shutdown comparison
+
+| Init system | Kernel → PID 1 | PID 1 → login: prompt | Boot → login: prompt | login: → shell prompt | Command response | Shutdown complete |
+|---|---|---|---|---|---|---|
+| Rynit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| Dinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| systemd (upstream) | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| Liberated systemd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| OpenRC | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| runit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| s6 | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| SysVinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| BusyBox init | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| GNU Shepherd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+
+All values above are unavailable because the current comparison has no valid KVM timing samples. Functional TCG runs are excluded from performance results. The labels refer to the phase endpoints documented in the [machine-readable scope report](results/linux-init-console-scope-r1/performance-summary.json); historical studies use different endpoints and are listed separately below.
+
 At source commit `9c0a140`, the current-source host workspace `--all-targets` suite passed 408 tests: Rynit 357, compatibility 5, gaming policy 24, and migration 22. The Rynit count includes 57 manager integration tests. Formatting and strict workspace Clippy passed. These are host correctness checks, not Artix package validation or boot-performance samples. Account-file reads use fallible preallocation. The service deadline queues reserve before launch and preflight both queues before graph reload. Manager startup also reserves its graph-sized state, dependency, mask, readiness, PID, and source indexes, plus the epoll event buffer, through fallible APIs. The mask index retains compact length while reserving enough capacity for every graph unit. These changes harden failure paths and preallocate the deadline/ready hot path; no timing improvement is claimed because current KVM timing is unavailable. Early mount discovery streams `/proc/self/mountinfo` and stops once the seven required API mounts are found. Shutdown mount-list input is capped at 4 MiB. If the cap is exceeded, Rynit logs that root was not remounted read-only and continues the reboot path without its orderly unmount pass; this tradeoff is documented in the [current-source validation report](results/current-source-validation-r3/README.md). Four focused tests cover early termination, incomplete reads, and the shutdown input limit. See the [optimization notes](../docs/optimization-pass-20261229.md).
 
 All seven current-source fuzz targets also completed short libFuzzer coverage runs from commit `131df60`, totaling 37,143,924 inputs without a reported crash. The available Zig linker wrapper cannot link Rust's nightly ASan runtime, so these runs used `--sanitizer none`; they are not memory-sanitizer evidence and do not replace the earlier sanitizer campaign. See the [current-source fuzz report](results/fuzz-current-source-r1/README.md).
