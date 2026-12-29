@@ -57,3 +57,26 @@ that the listing ends with the truncation marker and is no larger than
 workspace Clippy passed. This is a correctness and bounded-output change; no
 latency or allocation improvement is claimed. KVM boot timing remains
 unavailable because this account cannot access `/dev/kvm`.
+
+## Deadline queue preallocation and reload safety
+
+Each manager now reserves the deadline heap and unit-to-heap index for every
+unit before entering the event loop. A service deadline insertion therefore
+does not grow either heap during runtime. On a 4,096-unit graph, both queues
+request about 144 KiB total on x86-64 for these two arrays; the allocator may
+reserve additional capacity. Smaller graphs reserve in proportion to their
+unit count.
+
+Graph reload first prepares capacity in both queues. Only after both reserves
+succeed does it clear their old indexes and rebuild them against the new graph.
+If either reservation fails, the existing deadline entries remain intact and
+the reload returns an error. The first full-suite run of this change found a
+stale-index bug in the reset path; reset now marks all old slots absent before
+resizing, and the regression reinserts deadlines for the same unit IDs.
+
+The queue tests verify stable heap capacity across one insertion per unit,
+error handling for impossible capacities, and live-queue preservation when
+the second preflight fails. The full workspace suite passes 407 tests,
+including 57 manager integration tests; formatting and strict Clippy pass.
+This proves the allocation property and reload behavior, not a timing gain.
+KVM timing remains unavailable because this account cannot access `/dev/kvm`.
