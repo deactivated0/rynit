@@ -272,3 +272,22 @@ compatibility 5, gaming policy 24, migration 22), including all 57 manager
 integration tests. Strict Clippy, formatting, and the optimized PID 1 build
 passed. This is accounting and allocation-failure hardening; no log-throughput
 or memory improvement has been measured. No Artix VM or GPU test ran.
+
+## Allocation-free canonical re-exec sorting
+
+The re-exec snapshot builder now uses Rust's in-place unstable slice sorts for
+activation watches, request clients and waiters, log readers, scheduler queues,
+and scheduler deadlines. Source tokens and request tokens are unique. Scheduler
+records use the same canonical keys enforced by snapshot validation, with
+unique queue units and unique `(reload, unit)` deadlines. The serialized order
+is unchanged, while sort scratch buffers are no longer allocated in PID 1's
+handoff preparation path.
+
+The focused re-exec suite passed all 76 tests. The full locked serial workspace
+all-target suite passed 419 tests, including all 57 manager integration tests;
+strict all-target Clippy and formatting passed. An initial test invocation
+placed `TMPDIR` under a symlinked workspace path and failed two path-watch
+fixtures that intentionally reject symlink components. Re-running with the
+direct Games2 temporary path passed those fixtures and the full suite. No VM,
+KVM benchmark, or GPU test was run, and no boot or shutdown timing improvement
+is claimed.

@@ -2490,7 +2490,9 @@ impl Manager {
                 watches.push(snapshot);
             }
         }
-        watches.sort_by_key(|watch| watch.source);
+        // Every activation source token is unique. The in-place unstable sort
+        // preserves the canonical wire order without a temporary allocation.
+        watches.sort_unstable_by_key(|watch| watch.source);
         let queue_count = self
             .states
             .iter()
@@ -2555,7 +2557,7 @@ impl Manager {
                 watches.push(snapshot);
             }
         }
-        watches.sort_by_key(|watch| watch.source);
+        watches.sort_unstable_by_key(|watch| watch.source);
         Ok(AutomountSnapshot {
             graph_digest,
             target,
@@ -2588,7 +2590,7 @@ impl Manager {
                 watches.push(snapshot);
             }
         }
-        watches.sort_by_key(|watch| watch.source);
+        watches.sort_unstable_by_key(|watch| watch.source);
         Ok(TimerActivationSnapshot {
             graph_digest,
             target,
@@ -2656,8 +2658,8 @@ impl Manager {
                 "manager request indexes do not match their live source records",
             ));
         }
-        clients.sort_by_key(|client| client.token);
-        log_waiters.sort_by_key(|waiter| waiter.token);
+        clients.sort_unstable_by_key(|client| client.token);
+        log_waiters.sort_unstable_by_key(|waiter| waiter.token);
         Ok(RequestSnapshot {
             graph_digest: crate::config::cache::fingerprint(&self.graph)?,
             target: u32::try_from(self.target)
@@ -2694,7 +2696,7 @@ impl Manager {
                 refill_monotonic_ns: reader.refill_monotonic_ns.min(now_ns),
             });
         }
-        readers.sort_by_key(|reader| reader.token);
+        readers.sort_unstable_by_key(|reader| reader.token);
         Ok(LogReaderSnapshot {
             graph_digest: crate::config::cache::fingerprint(&self.graph)?,
             target: u32::try_from(self.target)
@@ -2730,7 +2732,7 @@ impl Manager {
                 storage: true,
             });
         }
-        ready.sort_by(|a, b| {
+        ready.sort_unstable_by(|a, b| {
             a.storage
                 .cmp(&b.storage)
                 .then_with(|| b.priority.cmp(&a.priority))
@@ -2760,7 +2762,8 @@ impl Manager {
                 monotonic_ns: deadline_ns,
             });
         }
-        deadlines.sort_by(|a, b| a.reload.cmp(&b.reload).then_with(|| a.unit.cmp(&b.unit)));
+        deadlines
+            .sort_unstable_by(|a, b| a.reload.cmp(&b.reload).then_with(|| a.unit.cmp(&b.unit)));
 
         let samples = if let Some(samples) = &self.boot_samples {
             if samples.selected.len() != samples.durations.len() {
