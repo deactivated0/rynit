@@ -28,6 +28,14 @@ pub const MAX_SERVICE_SOCKETS: usize = 16;
 const _: () = assert!(MAX_SERVICE_SOCKETS <= u8::MAX as usize);
 const MAX_ACCOUNT_FILE_BYTES: u64 = 1024 * 1024;
 
+fn try_vec_with_capacity<T>(capacity: usize) -> io::Result<Vec<T>> {
+    let mut values = Vec::new();
+    values
+        .try_reserve_exact(capacity)
+        .map_err(io::Error::other)?;
+    Ok(values)
+}
+
 #[inline]
 fn compact_unit_id(id: usize) -> u16 {
     debug_assert!(id < MAX_UNITS);
@@ -740,13 +748,13 @@ pub struct Adjacency {
 }
 
 impl Adjacency {
-    fn with_row_capacity(rows: usize) -> Self {
-        let mut offsets = Vec::with_capacity(rows + 1);
+    fn with_row_capacity(rows: usize) -> io::Result<Self> {
+        let mut offsets = try_vec_with_capacity(rows.saturating_add(1))?;
         offsets.push(0);
-        Self {
+        Ok(Self {
             offsets,
             edges: Vec::new(),
-        }
+        })
     }
 
     pub fn len(&self) -> usize {
@@ -792,6 +800,10 @@ impl Adjacency {
             .checked_add(values.len())
             .and_then(|count| u32::try_from(count).ok())
             .ok_or_else(|| invalid("compiled graph exceeds offset range"))?;
+        self.edges
+            .try_reserve(values.len())
+            .map_err(io::Error::other)?;
+        self.offsets.try_reserve(1).map_err(io::Error::other)?;
         self.edges.extend_from_slice(values);
         self.offsets.push(edge_count);
         Ok(())
@@ -807,8 +819,8 @@ impl Adjacency {
         let edge_count = u32::try_from(edge_count)
             .map_err(|_| invalid("compiled graph exceeds offset range"))?;
         let mut result = Self {
-            offsets: Vec::with_capacity(rows.len() + 1),
-            edges: Vec::with_capacity(edge_count as usize),
+            offsets: try_vec_with_capacity(rows.len().saturating_add(1))?,
+            edges: try_vec_with_capacity(edge_count as usize)?,
         };
         result.offsets.push(0);
         for row in rows {
@@ -828,8 +840,8 @@ impl Adjacency {
             return Err(invalid("compiled graph adjacency pairs are invalid"));
         }
         u32::try_from(pairs.len()).map_err(|_| invalid("compiled graph exceeds offset range"))?;
-        let mut offsets = Vec::with_capacity(rows + 1);
-        let mut edges = Vec::with_capacity(pairs.len());
+        let mut offsets = try_vec_with_capacity(rows.saturating_add(1))?;
+        let mut edges = try_vec_with_capacity(pairs.len())?;
         offsets.push(0);
         let mut next_pair = 0;
         for row in 0..rows {
@@ -850,7 +862,8 @@ impl Adjacency {
         if source.len() != rows {
             return Err(invalid("compiled graph adjacency row count mismatch"));
         }
-        let mut counts = vec![0u16; rows];
+        let mut counts = try_vec_with_capacity(rows)?;
+        counts.resize(rows, 0u16);
         for row in source.iter() {
             for &target in row {
                 let count = counts
@@ -862,7 +875,7 @@ impl Adjacency {
             }
         }
 
-        let mut offsets = Vec::with_capacity(rows + 1);
+        let mut offsets = try_vec_with_capacity(rows.saturating_add(1))?;
         offsets.push(0u32);
         for count in counts {
             let next = offsets
@@ -874,8 +887,10 @@ impl Adjacency {
             offsets.push(next);
         }
         let edge_count = offsets.last().copied().unwrap_or_default() as usize;
-        let mut edges = vec![0u16; edge_count];
-        let mut cursors = offsets[..rows].to_vec();
+        let mut edges = try_vec_with_capacity(edge_count)?;
+        edges.resize(edge_count, 0u16);
+        let mut cursors = try_vec_with_capacity(rows)?;
+        cursors.extend_from_slice(&offsets[..rows]);
         for (source_id, row) in source.iter().enumerate() {
             for &target in row {
                 let target = usize::from(target);
@@ -892,7 +907,11 @@ impl Adjacency {
             return Ok(());
         }
         let current = self.row(row);
-        let mut merged = Vec::with_capacity(current.len() + additions.len());
+        let capacity = current
+            .len()
+            .checked_add(additions.len())
+            .ok_or_else(|| invalid("compiled graph edge count overflows"))?;
+        let mut merged = try_vec_with_capacity(capacity)?;
         let (mut old, mut new) = (0, 0);
         while old < current.len() || new < additions.len() {
             let value = match (current.get(old), additions.get(new)) {
@@ -945,8 +964,8 @@ impl Adjacency {
             .and_then(|count| u32::try_from(count).ok())
             .ok_or_else(|| invalid("compiled graph exceeds offset range"))?;
         let rows = self.len();
-        let mut offsets = Vec::with_capacity(rows + 1);
-        let mut edges = Vec::with_capacity(edge_count as usize);
+        let mut offsets = try_vec_with_capacity(rows.saturating_add(1))?;
+        let mut edges = try_vec_with_capacity(edge_count as usize)?;
         offsets.push(0);
         let mut next_addition = 0;
         for row in 0..rows {
@@ -1013,8 +1032,8 @@ impl Adjacency {
             .and_then(|count| u32::try_from(count).ok())
             .ok_or_else(|| invalid("compiled graph exceeds offset range"))?;
         let rows = self.len();
-        let mut offsets = Vec::with_capacity(rows + 1);
-        let mut edges = Vec::with_capacity(edge_count as usize);
+        let mut offsets = try_vec_with_capacity(rows.saturating_add(1))?;
+        let mut edges = try_vec_with_capacity(edge_count as usize)?;
         offsets.push(0);
         let mut next_addition = 0;
         for row in 0..rows {
@@ -1049,7 +1068,7 @@ impl Adjacency {
         {
             return Ok(());
         }
-        let mut updated = Vec::with_capacity(current.len() + 1);
+        let mut updated = try_vec_with_capacity(current.len().saturating_add(1))?;
         updated.extend_from_slice(&current[..position]);
         updated.push(value);
         updated.extend_from_slice(&current[position..]);
@@ -1072,6 +1091,9 @@ impl Adjacency {
             .and_then(|count| count.checked_add(values.len()))
             .and_then(|count| u32::try_from(count).ok())
             .ok_or_else(|| invalid("compiled graph exceeds offset range"))?;
+        self.edges
+            .try_reserve(values.len().saturating_sub(old_len))
+            .map_err(io::Error::other)?;
         self.edges.splice(start..end, values.iter().copied());
         let new_len = values.len();
         if new_len >= old_len {
@@ -2461,13 +2483,16 @@ impl Graph {
         storage: StorageSources<'_>,
     ) -> io::Result<Self> {
         let mut accounts = AccountResolver::default();
-        let mut units = files
-            .into_iter()
-            .map(|(name, path)| {
-                let content = read_owned(&path, owner)?;
-                Unit::parse_with_accounts(&name, &content, path, &mut accounts)
-            })
-            .collect::<io::Result<Vec<_>>>()?;
+        let mut units = try_vec_with_capacity(files.len())?;
+        for (name, path) in files {
+            let content = read_owned(&path, owner)?;
+            units.push(Unit::parse_with_accounts(
+                &name,
+                &content,
+                path,
+                &mut accounts,
+            )?);
+        }
         if let Some(path) = storage.fstab {
             let contents = read_owned(path, owner)?;
             crate::fstab::generate(&mut units, path, &contents)?;
@@ -2488,6 +2513,10 @@ impl Graph {
                     "{DEVICE_MAPPER} is a reserved generated unit"
                 )));
             }
+            if units.len() >= MAX_UNITS {
+                return Err(invalid("too many units"));
+            }
+            units.try_reserve(1).map_err(io::Error::other)?;
             units.push(Unit::parse(
                 DEVICE_MAPPER,
                 "[Unit]\nDescription=Load device-mapper kernel support\n\n\
@@ -2517,13 +2546,16 @@ impl Graph {
             .lookup(target)
             .ok_or_else(|| invalid(format!("missing target {target}")))?;
         let enabled_count = enabled.len();
-        self.units[id].wants.reserve(enabled_count);
+        self.units[id]
+            .wants
+            .try_reserve(enabled_count)
+            .map_err(io::Error::other)?;
         let enabled = enabled.iter().filter(|name| name.as_str() != target);
         if self.units[id].kind != Kind::Target {
             self.units[id].wants.extend(enabled.cloned());
             return Self::compile_edges(self.units);
         }
-        let mut new_wants = Vec::with_capacity(enabled_count);
+        let mut new_wants = try_vec_with_capacity(enabled_count)?;
         for name in enabled {
             self.units[id].wants.push(name.clone());
             let Some(dep) = self.lookup(name) else {
@@ -2543,7 +2575,7 @@ impl Graph {
 
         // Gather and merge the target's new edges once. Repeated Vec::insert
         // shifted the same target adjacency list for every enabled unit.
-        let mut new_order = Vec::with_capacity(new_wants.len());
+        let mut new_order = try_vec_with_capacity(new_wants.len())?;
         for &dep in &new_wants {
             if self.prerequisites[id].binary_search(&dep).is_err() {
                 new_order.push(dep);
@@ -2553,13 +2585,11 @@ impl Graph {
         self.wants.merge_row(id, &new_wants)?;
 
         if !new_order.is_empty() {
-            let dependent_updates = new_order
-                .iter()
-                .map(|&dep| {
-                    let row = usize::from(dep);
-                    (row, compact_unit_id(id), self.has_deferred_edge(row))
-                })
-                .collect::<Vec<_>>();
+            let mut dependent_updates = try_vec_with_capacity(new_order.len())?;
+            dependent_updates.extend(new_order.iter().map(|&dep| {
+                let row = usize::from(dep);
+                (row, compact_unit_id(id), self.has_deferred_edge(row))
+            }));
             self.dependents.insert_sorted_pairs(&dependent_updates)?;
             self.prerequisites.merge_row(id, &new_order)?;
             self.build_order()?;
@@ -2594,17 +2624,23 @@ impl Graph {
             return Err(invalid("duplicate unit name"));
         }
         let n = units.len();
+        let trigger_capacity = units
+            .iter()
+            .filter(|unit| unit.activation.is_some())
+            .count();
+        let mut rank = try_vec_with_capacity(n)?;
+        rank.resize(n, 0);
         let mut graph = Self {
             units,
-            requires: Adjacency::with_row_capacity(n),
-            wants: Adjacency::with_row_capacity(n),
-            prerequisites: Adjacency::with_row_capacity(n),
+            requires: Adjacency::with_row_capacity(n)?,
+            wants: Adjacency::with_row_capacity(n)?,
+            prerequisites: Adjacency::with_row_capacity(n)?,
             dependents: Adjacency::default(),
             required_by: Adjacency::default(),
-            triggers: Vec::new(),
-            triggered_by: Vec::new(),
-            topo: Vec::with_capacity(n),
-            rank: vec![0; n],
+            triggers: try_vec_with_capacity(trigger_capacity)?,
+            triggered_by: try_vec_with_capacity(trigger_capacity)?,
+            topo: try_vec_with_capacity(n)?,
+            rank,
         };
         let resolve = |units: &[Unit],
                        names: &[String],
@@ -2612,9 +2648,8 @@ impl Graph {
                        ids: &mut Vec<u16>|
          -> io::Result<()> {
             ids.clear();
-            if ids.capacity() < names.len() {
-                ids.reserve(names.len());
-            }
+            ids.try_reserve(names.len().saturating_sub(ids.len()))
+                .map_err(io::Error::other)?;
             for name in names {
                 match units.binary_search_by(|unit| unit.name.as_str().cmp(name)) {
                     Ok(id) => ids.push(compact_unit_id(id)),
@@ -2628,14 +2663,14 @@ impl Graph {
             ids.dedup();
             Ok(())
         };
-        let mut requires_row = Vec::new();
-        let mut wants_row = Vec::new();
-        let mut order_row = Vec::new();
-        let mut listeners = Vec::<(&ListenAddress, bool, u16)>::new();
+        let mut requires_row = try_vec_with_capacity(MAX_EDGES_PER_UNIT + 4)?;
+        let mut wants_row = try_vec_with_capacity(MAX_EDGES_PER_UNIT)?;
+        let mut order_row = try_vec_with_capacity(MAX_EDGES_PER_UNIT * 3 + 3)?;
+        let mut listeners = try_vec_with_capacity(n)?;
         // A target's socket count and Accept mode are queried by graph ID.
         // Keep both in a compact dense table instead of two allocating trees.
         // 0 means no socket has set the Accept mode, 1 means false, and 2 true.
-        let mut socket_targets = Vec::<(u8, u8)>::new();
+        let mut socket_targets = try_vec_with_capacity::<(u8, u8)>(n)?;
         let mut mounts = BTreeMap::new();
         let mut crypts = BTreeMap::new();
         let mut pid_files = BTreeSet::new();
@@ -2675,7 +2710,12 @@ impl Graph {
         };
         // `A Before=B` is the same ordering edge as `B After=A`; it does
         // not pull either unit into the transaction by itself.
-        let mut before_pairs = Vec::new();
+        let before_pair_capacity = graph.units.iter().try_fold(0usize, |count, unit| {
+            count
+                .checked_add(unit.before.len())
+                .ok_or_else(|| invalid("compiled graph ordering edge count overflows"))
+        })?;
+        let mut before_pairs = try_vec_with_capacity(before_pair_capacity)?;
         for (id, unit) in graph.units.iter().enumerate() {
             for name in &unit.before {
                 let Ok(target) = graph
@@ -2766,6 +2806,7 @@ impl Graph {
             }
             resolve(&graph.units, &unit.requires, true, &mut requires_row)
                 .map_err(|e| invalid(format!("{}: {e}", unit.name)))?;
+            requires_row.try_reserve(4).map_err(io::Error::other)?;
             let containing = |path: &Path| path.ancestors().find_map(|p| mounts.get(p)).copied();
             if let Some(spec) = &unit.mount {
                 requires_row.extend(
@@ -2820,7 +2861,9 @@ impl Graph {
                 .as_ref()
                 .map_or(&[][..], |predecessors| &predecessors[id]);
             let additional = requires_row.len() + wants_row.len() + before.len();
-            order_row.reserve(additional.min(n.saturating_sub(order_row.len())));
+            order_row
+                .try_reserve(additional)
+                .map_err(io::Error::other)?;
             order_row.extend(&requires_row);
             order_row.extend(&wants_row);
             order_row.extend(before);
@@ -2851,8 +2894,8 @@ impl Graph {
         graph.triggered_by.sort_unstable();
         graph.required_by = Adjacency::reverse(n, &graph.requires)?;
         graph.dependents = Adjacency::reverse(n, &graph.prerequisites)?;
-        let mut trigger_prerequisite_updates = Vec::new();
-        let mut trigger_dependent_appends = Vec::new();
+        let mut trigger_prerequisite_updates = try_vec_with_capacity(graph.triggers.len())?;
+        let mut trigger_dependent_appends = try_vec_with_capacity(graph.triggers.len())?;
         for &(compact_watch, compact_target) in &graph.triggers {
             let watch = usize::from(compact_watch);
             let target = usize::from(compact_target);
@@ -2878,8 +2921,8 @@ impl Graph {
     fn build_order(&mut self) -> io::Result<()> {
         let n = self.units.len();
         self.topo.clear();
-        let mut remaining = Vec::with_capacity(n);
-        let mut ready = Vec::with_capacity(n);
+        let mut remaining = try_vec_with_capacity(n)?;
+        let mut ready = try_vec_with_capacity(n)?;
         for (id, prerequisites) in self.prerequisites.iter().enumerate() {
             let count = prerequisites.len() as u16;
             remaining.push(count);

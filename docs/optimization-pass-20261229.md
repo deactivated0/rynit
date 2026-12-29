@@ -132,3 +132,24 @@ rerun and full serial workspace run passed without changing those assertions.
 The constrained parallel run is recorded as a test-resource limitation, not
 as a passing check. No boot timing or memory improvement has been measured;
 KVM remains unavailable to this account.
+
+## Fallible graph construction buffers
+
+The graph loader now reserves the unit vector fallibly before parsing the
+selected unit files. Compiled adjacency tables use fallible reservations for
+their offset arrays, edge arrays, reverse-index scratch, and row updates.
+Graph compilation also reserves its topological order, rank array, dependency
+scratch rows, trigger lists, listener list, and ordering-pair buffer before
+filling them. `with_enabled_units` and graph rebuilds use the same fallible
+path. Reservation failures return through the existing `io::Result` path, so
+the manager can reject a candidate graph before replacing the active graph.
+
+This does not make graph compilation completely allocation-failure-proof.
+Duplicate checks still use `BTreeMap` and `BTreeSet`, and parsing unit fields
+still creates strings with ordinary standard-library allocation. Those paths
+remain candidates for a separate measured and reviewed change.
+
+The full workspace all-target suite passed 409 tests serially, including all
+57 manager integration tests. Strict Clippy and formatting passed. No boot,
+latency, allocation-count, or RSS improvement has been measured; KVM remains
+unavailable to this account.
