@@ -1,5 +1,7 @@
 # Headless labwc and media session on Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The `rynit-artix 0.1.0-5` package started labwc, PipeWire and WirePlumber under a non-root Rynit user manager after a real Artix serial login. The suite verified the Wayland compositor, XDG shell and output registry, queried the PipeWire core, and observed WirePlumber registration. It recorded the readiness graph and process memory, stopped the user manager, confirmed the Wayland, PipeWire and control sockets were gone, and returned to the getty prompt. Desktop verification · Resource and timing data · Guest dependency versions
 
 The first package used a socket-name option that is present in newer labwc documentation. Artix's packaged labwc 0.20.3 rejected it. The revised unit lets labwc allocate its socket and checks the compositor through its startup environment. The separate interactive login, PAM lifecycle and Dinit recovery suites passed on the verified image. Initial failure trace · Serial authentication · PAM and clean shutdown · Dinit recovery

@@ -1,5 +1,7 @@
 # Current Artix graph-cache scale comparison, flattened image
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This is a separate 30-pair repeat of the 523-unit current-source comparison. It uses the same Rynit `0.1.0-53` package, graph, kernel, initramfs, VM resources, and readiness workload as the [linked-image run](../graph-cache-523-r53/README.md), but first flattened the QCOW2 backing chain into one image on `/tmp`. All pairs completed with zero failures; all raw attempts and outliers are retained.
 
 | Metric | Compiled median | Text median | Paired compiled − text median | 95% median-rank interval |

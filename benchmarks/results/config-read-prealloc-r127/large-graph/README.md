@@ -1,5 +1,7 @@
 # 523-unit configuration read comparison
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../../reading-guide.md).
+
 This is the large-graph half of the read-preallocation A/B study. The fixture contains 523 units and 524 ordering edges. `candidate` is the previous binary; `reference` is the updated binary. The 30 alternating pairs completed without failed attempts.
 
 | Metric | Previous median | Updated median | Paired previous minus updated |

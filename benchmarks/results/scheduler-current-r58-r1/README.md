@@ -1,5 +1,7 @@
 # Current-release adaptive scheduling study
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 This Artix x86_64 KVM study compared the learned critical-path priority policy

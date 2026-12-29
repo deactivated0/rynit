@@ -1,5 +1,7 @@
 # Broker CPU time during a sleeping launch
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Two linked Artix KVM guests used the same artix.logsafe backing image. Each installed only the optional gaming package over that base. The probe samples the broker's /proc/PID/schedstat during a sleeping launch. Each build has one observation.
 
 | Package | Elapsed ns | Scheduled CPU ns | Scheduling slices |

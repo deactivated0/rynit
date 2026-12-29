@@ -1,5 +1,7 @@
 # Matched Rynit and OpenRC measurements on Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Both variants boot the same Artix image with Linux `7.3.6-artix1-1`, the
 same initramfs, four host-passthrough vCPUs, 4 GiB RAM and disposable VirtIO
 storage. The comparison uses packaged Rynit `0.1.0-19` and Artix OpenRC

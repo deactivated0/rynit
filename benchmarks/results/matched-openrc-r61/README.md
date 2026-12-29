@@ -1,5 +1,7 @@
 # Current-source Rynit 0.1.0-61 versus OpenRC
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Thirty alternating paired boots completed on the same Artix x86_64 image and boot files, with zero failed attempts. Rynit was the production `0.1.0-61` package built without `vm-reexec-test`. OpenRC was Artix `0.64.4-1` with `libeinfo 0.64.4-1`; the downloaded OpenRC package had a valid Artix Buildbot signature. Both sides ran the same console workload for mounts, hostname, loopback, three supervised Unix-socket workers and a serial getty.
 
 The host was a Ryzen 5 3600 on CachyOS kernel `7.3.4-1-cachyos`, with QEMU 11.1.3/KVM, 4 guest vCPUs, 4096 MiB, and `cache=none`. The base image, Artix kernel and initramfs hashes match the r61 s6 run. Host caches were uncontrolled. The per-attempt manager-ready times varied widely in this run; all samples and outliers are retained and the paired result is specific to this test session and image.

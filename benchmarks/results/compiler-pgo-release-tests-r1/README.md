@@ -1,5 +1,7 @@
 # Release-test-trained PGO evaluation
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This second 30-pair Artix KVM study trains LLVM PGO with the optimized release-mode workspace suite, then compares that same-source candidate against portable fat LTO with no PGO. It follows the exploratory default-test-profile run in [compiler-pgo-tests-r1](../compiler-pgo-tests-r1/README.md). Both builds use Rust 1.100.0 / LLVM 23.1.5 and identical Cargo release settings apart from the PGO profile. Boot order alternated in all 30 pairs on the same Artix image, kernel, initramfs, service graph and QEMU setup. Host cache and background activity were uncontrolled. All pairs completed with no failures. The same prepared image also booted Dinit recovery to the serial login (`qemu_status=0`).
 
 ## Results

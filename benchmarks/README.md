@@ -22,7 +22,7 @@ The [six-timer table](../README.md#boot-login-command-and-shutdown-times) covers
 
 Each column names the event that starts and ends the timer. The startup program is the part that starts services. Times are in milliseconds (ms): 1,000 ms is one second. A smaller number means the event happened sooner. “Not measured” does not mean zero.
 
-| Init system | Kernel starts → startup program starts (ms) | Startup program starts → login prompt appears (ms) | VM starts → login prompt appears (ms) | Login prompt appears → shell is ready (ms) | Service command starts → finishes (ms) | Shutdown requested → VM powers off (ms) |
+| System being tested | Kernel starts → init starts (ms) | Init starts → `login:` appears (ms) | VM powers on → `login:` appears (ms) | `login:` appears → shell can run commands (ms) | Service command starts → command returns (ms) | Shutdown requested → VM is off (ms) |
 |---|---|---|---|---|---|---|
 | Rynit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | Dinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
@@ -41,7 +41,7 @@ All values above say “Not measured” because there are no valid KVM speed run
 
 This table summarizes a software-emulation check. “Yes” means the VM reached the screen or service marker that the test expected. It checks that the setup worked; it does not measure speed. Finit's two later standalone checks are recorded separately in the [scope report](results/linux-init-console-scope-r1/README.md).
 
-| Init system | Did it reach the test goal? | Timed boots finished (30 needed) | Why there is no speed result |
+| System being tested | Did it reach the expected screen or service? | Timed boots completed (30 needed) | Why there is no speed result |
 | --- | --- | ---: | --- |
 | systemd | Yes | 0 / 30 | No timed boots |
 | SysVinit | No | 0 / 30 | Its startup program was not built |
@@ -82,7 +82,7 @@ The later `1.0.0-3` Artix package build and package checks passed in a disposabl
 
 The current six-checkpoint table above has no valid speed samples for Rynit `1.0.0` or the other systems. The older hardware-accelerated tests below used Rynit `0.1.0-61` and ran 30 boots for each comparison. “Services ready” means the required test services said they were running. “Login prompt” means the console displayed `login:`. Each value is the middle time from those boots, in milliseconds (ms); 1,000 ms is one second. Smaller means the event happened sooner.
 
-| System compared with Rynit | Rynit: services ready (ms) | Other system: services ready (ms) | Rynit: login prompt (ms) | Other system: login prompt (ms) | Boots in this comparison |
+| System compared with Rynit | Rynit: required services ready (ms) | Other system: required services ready (ms) | Rynit: `login:` appears (ms) | Other system: `login:` appears (ms) | Repeated boots per system |
 |---|---:|---:|---:|---:|---:|
 | Dinit `0.23.0-1` | 24.157 | 76.828 | 2,979.413 | 3,214.657 | 30 |
 | systemd (upstream) `262.2-1` | 9.649 | 222.992 | 2,480.451 | 2,688.393 | 30 |
@@ -100,19 +100,19 @@ Each row is its own comparison, not part of one overall ranking. The systemd tes
 
 The latest Rynit startup-program files were 1,762,816 bytes (1.68 MiB, portable build) and 1,408,432 bytes (1.34 MiB, compact build), from source commit `11b8d77`. Debug-only information was removed before measuring. The compact file was 20.1% smaller in that build. Other init systems do not yet have matching file-size or running-RAM measurements. The [plain-language guide](reading-guide.md) explains the RAM terms. See the [build report and file checksums](results/current-binary-size-r2/README.md).
 
-| System or build | Startup program file size | Timed boots completed | RAM while running |
-|---|---:|---:|---|
-| Rynit portable | 1,762,816 bytes (1.68 MiB) | 0 | Not measured |
-| Rynit compact | 1,408,432 bytes (1.34 MiB) | 0 | Not measured |
-| Dinit | Not measured | 0 | Not measured |
-| systemd (upstream) | Not measured | 0 | Not measured |
-| Liberated systemd | Not measured | 0 | Not measured |
-| OpenRC | Not measured | 0 | Not measured |
-| runit | Not measured | 0 | Not measured |
-| s6 | Not measured | 0 | Not measured |
-| SysVinit | Not measured | 0 | Not measured |
-| BusyBox init | Not measured | 0 | Not measured |
-| GNU Shepherd | Not measured | 0 | Not measured |
+| System or Rynit build | Program file size on disk | RAM used while running |
+|---|---:|---|
+| Rynit portable | 1,762,816 bytes (1.68 MiB) | Not measured |
+| Rynit compact | 1,408,432 bytes (1.34 MiB) | Not measured |
+| Dinit | Not measured | Not measured |
+| systemd (upstream) | Not measured | Not measured |
+| Liberated systemd | Not measured | Not measured |
+| OpenRC | Not measured | Not measured |
+| runit | Not measured | Not measured |
+| s6 | Not measured | Not measured |
+| SysVinit | Not measured | Not measured |
+| BusyBox init | Not measured | Not measured |
+| GNU Shepherd | Not measured | Not measured |
 
 The [build report](results/current-binary-size-r2/README.md) records the source commit, profiles, toolchain, and binary hashes. These two sizes compare Rynit build profiles only; they do not show that Rynit is smaller or faster than a competitor. Historical 30-pair init-manager PSS values for Rynit `0.1.0-54` and five comparators are summarized in the [root README](../README.md#older-init-manager-memory-results); those values are not measurements of Rynit `1.0.0`.
 

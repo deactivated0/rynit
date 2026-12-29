@@ -1,5 +1,7 @@
 # Private service mounts in Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The r26 Artix package uses the compiled graph to launch services with private
 mounts. The guest tests cover mounted and nested directories, temporary
 filesystems, working directories and mount propagation. The smoke suite,

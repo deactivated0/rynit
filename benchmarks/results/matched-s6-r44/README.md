@@ -1,5 +1,7 @@
 # Current Rynit and s6 comparison, r44 (30 matched pairs)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Setup
 
 Rynit `0.1.0-44` and s6 ran the same Artix guest, kernel, initramfs, service graph, four host-passthrough vCPUs, 4 GiB memory, and disposable VirtIO writes. The matched graph starts the same mount, hostname, loopback, serial getty, and three Unix-socket workers. Readiness requires all worker replies and verifies supervisor ancestry before the getty. Boot order alternated over 30 pairs. Both managers were asked to power off after readiness and login. All 60 boots and shutdowns completed successfully. The guest setup serial shows signed Artix packages `s6 2.15.1.1-1`, `s6-rc 0.8.0.2-2`, `execline 2.10.0.0-1`, `skalibs 2.16.0.0-1`, and `s6-linux-init 1.2.0.2-2`.

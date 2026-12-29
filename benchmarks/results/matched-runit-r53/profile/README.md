@@ -1,5 +1,7 @@
 # Three-pair Rynit unit-timing diagnostic
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../../reading-guide.md).
+
 This separate three-pair run enabled `--unit-timings` on the same image as the 30-pair Rynit/runit comparison. It is diagnostic evidence only; it is not combined with or substituted for the main 30-pair measurements.
 
 | Rynit timing (ms) | Median | Range |

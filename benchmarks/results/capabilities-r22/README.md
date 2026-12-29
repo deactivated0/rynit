@@ -1,5 +1,7 @@
 # Service capability enforcement in Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The package build and privileged tests run in the disposable Artix lab. The
 fixture reads all five kernel capability masks after exec and checks real
 ownership changes in a private guest scratch directory. The explicit grants

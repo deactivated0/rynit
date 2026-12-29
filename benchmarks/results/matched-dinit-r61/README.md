@@ -1,5 +1,7 @@
 # Current-source production Rynit and Dinit comparison
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Thirty alternating paired QEMU/KVM boots completed on the same Artix guest image and boot files with no failed attempts. The installed Rynit packages are `0.1.0-61` built without the `vm-reexec-test` feature; Dinit is `0.23.0-1`. The shared workload waits for the console fixture's manager-ready marker, mounted filesystems, loopback, three Unix socket workers, and serial login. Native orderly shutdown was included.
 
 The host was a Ryzen 5 3600 running CachyOS kernel `7.3.4-1-cachyos`; QEMU was 11.1.3 with 4 vCPUs and 4096 MiB. Both runs used the same kernel and initramfs hashes and an identical Artix root image. Host cache eviction was not performed. Full run configuration, disk and boot-file hashes, all 30 pairs, and every serial trace are retained in `raw/`.

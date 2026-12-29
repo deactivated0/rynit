@@ -1,5 +1,7 @@
 # Matched Rynit release LTO profiles
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This study measures portable x86-64 Rynit PID 1 builds from the same source
 using the same host Rust 1.100.0 compiler and LLVM 23.1.5. It compares:
 

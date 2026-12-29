@@ -1,5 +1,7 @@
 # PSI-aware concurrency: idle boot, 30 matched pairs
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This study compares static four-job admission with the opt-in PSI-aware policy
 for the same `schedule-lab.target` workload in Artix KVM, without injected
 background pressure. It is a scheduler-policy study, not a comparison against

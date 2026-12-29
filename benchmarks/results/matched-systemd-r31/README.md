@@ -1,5 +1,7 @@
 # Matched Rynit and systemd comparison
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Scope and setup
 
 Thirty alternated pairs ran on the same isolated Arch Linux x86-64 guest image with 4 vCPUs, 4096 MiB RAM, VirtIO storage/network, mounted filesystems, loopback, three Unix socket workers, serial login, and native shutdown measurement. The comparison used systemd `262.2-1`, Rynit `0.1.0-31`, QEMU `11.1.3`, and the same Artix kernel and initramfs. Systemd requires systemd libraries and userspace, so the root filesystem differs from the Artix comparisons; this distribution difference is material and is retained in the machine-readable configuration. Host CPU was a Ryzen 5 3600 with kernel `7.3.4-1-cachyos`; host caches were uncontrolled. A headless serial console was used for systemd.

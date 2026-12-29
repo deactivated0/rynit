@@ -1,5 +1,7 @@
 # PSI-aware concurrency: memory pressure, 30 matched pairs
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This study compares static four-job admission with the opt-in PSI-aware policy
 for the same `schedule-lab.target` workload in Artix KVM. A single background
 worker allocates and touches 512 MiB in a service cgroup limited by

@@ -1,5 +1,7 @@
 # Rynit 0.1.0-58 versus Dinit: Artix console boot and shutdown
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Scope
 
 This is a 30-pair alternating QEMU/KVM comparison on one persistent, flat Artix image. Both managers used the same Artix root, kernel, initramfs, 4 host-passthrough vCPUs, 4 GiB guest memory, and console workload: mounts, hostname, loopback, three supervised Unix socket workers, serial getty, and the workload-ready marker. Each guest then received its native poweroff command after the login prompt. The test used QEMU 11.1.3, disk cache `none`, and the Ryzen 5 3600 host running CachyOS kernel 7.3.4-1. Host cache state was uncontrolled; no cache eviction was performed.

@@ -1,5 +1,7 @@
 # Re-exec malformed-handoff recovery on Artix
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 **Result: passed.** Separate disposable KVM boots injected a malformed descriptor manifest and an unsupported handoff-envelope version. In both cases the replacement rejected the handoff, the previous PID 1 image resumed from its valid rollback snapshot, the required service and target remained active, and shutdown was orderly. Dinit recovery also reached the serial login prompt on the same image.
 
 ## What the tests exercise

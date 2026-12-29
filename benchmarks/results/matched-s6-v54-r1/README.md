@@ -1,5 +1,7 @@
 # Rynit v54 versus s6, matched Artix console workload
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Thirty alternating pairs completed on the same Artix package image, kernel, initramfs, QEMU configuration, and console workload. Rynit was `0.1.0-54`; the guest installed Artix `s6 2.15.1.1-1`, `s6-rc 0.8.0.2-2`, `execline 2.10.0.0-1`, and `s6-linux-init 1.2.0.2-2`. The VM used four host-passthrough vCPUs and 4 GiB RAM on a Ryzen 5 3600 with CachyOS kernel `7.3.4-1`, under QEMU 11.1.3/KVM. Host cache state was uncontrolled.
 
 ## Results

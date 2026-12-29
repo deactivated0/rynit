@@ -1,5 +1,7 @@
 # Static versus dynamic PID 1 linkage (Artix KVM, r1)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This study evaluates the workspace's dynamic glibc release against a static glibc PIE built from the same source with `-C target-feature=+crt-static`. Rust was 1.100.0 on x86_64. The static executable was manually installed as `/usr/bin/rynit` in a disposable linked Artix QCOW2 overlay; all other binaries, units, kernel, initramfs, and guest configuration came from the same base image. Both images used four KVM vCPUs, 4 GiB RAM, the Ryzen 5 3600 host with CPU passthrough, Artix kernel `7.3.8-artix1-1`, and the same direct `default.target` plus serial-login readiness harness.
 
 ## Thirty-run results

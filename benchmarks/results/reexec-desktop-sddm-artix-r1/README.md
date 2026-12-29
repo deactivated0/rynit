@@ -1,5 +1,7 @@
 # SDDM desktop PID 1 re-execution
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 **Result: passed in three independent Artix KVM snapshot boots.** Each boot re-executed system PID 1 while SDDM, Xorg, an authenticated Wayland session, and its user services were active. This is functional reliability evidence; it is not a boot-speed comparison.
 
 ## Configuration

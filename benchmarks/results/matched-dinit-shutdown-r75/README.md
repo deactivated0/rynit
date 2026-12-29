@@ -1,5 +1,7 @@
 # Current-source Rynit and Dinit boot and shutdown comparison
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Setup
 
 Rynit `0.1.0-37` and Dinit `0.23.0-1` ran the same Artix Linux guest, kernel, initramfs, service graph, four KVM vCPUs, 4 GiB memory and disposable VirtIO writes. The workload started matching mount, hostname, loopback, serial getty and three Unix-socket workers. Readiness required replies from all workers and verified supervisor ancestry. Boot order alternated across 30 pairs. After workload and login readiness, the harness requested native poweroff and measured through the guest kernel poweroff marker.

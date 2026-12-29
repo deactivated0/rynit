@@ -1,5 +1,7 @@
 # Precompiled graph A/B, Artix Rynit 0.1.0-44
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This experiment checks whether loading Rynit's validated binary graph cache reduces manager-to-service-readiness time for a small console graph. Each pair boots the same four-vCPU, 4 GiB Artix image with the same three worker services; boot order alternates. The harness verifies `RYNIT_GRAPH_SOURCE compiled` for the cached variant and the text loader for the other. Thirty pairs completed in each disk layout with no failed attempts.
 
 ## Flattened image (primary)

@@ -1,5 +1,7 @@
 # Rynit graph-load stress with runit reference measurements
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This 30-pair diagnostic boots Rynit `0.1.0-53` and runit `2.3.1-2` on the same flattened Artix root, kernel, initramfs, VirtIO devices, and VM resources. **It is not a fair competitive comparison:** Rynit loads and validates 523 unit definitions (the 11 workload units plus 512 inactive synthetic services), while runit supervises only the workload services and does not parse those Rynit definitions. The Rynit timing therefore includes additional graph-loading work. Use the [11-unit competitive comparison](../matched-runit-flat-11-r53/README.md) for the matched service-set result. The 523-unit timings below are retained to describe this stress setup, not to claim one init is faster. All 30 pairs completed with zero failed boots. Raw serial traces, attempt JSON, paired samples, image hashes, and the staged runit package signature/hash are retained.
 
 | Metric | Rynit median | runit median | Paired Rynit − runit median | 95% median-rank interval |

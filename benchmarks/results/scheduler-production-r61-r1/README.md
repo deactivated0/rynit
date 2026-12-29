@@ -1,5 +1,7 @@
 # Production r61 adaptive-priority study
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 The current production Rynit `0.1.0-61` image completed 30 matched static/adaptive pairs under each of four conditions: idle, CPU, memory, and storage pressure. Each condition used the same 12 GiB QCOW2 base image (`SHA-256 3dcc30aa30d817ce7ccfd05a614fde0b982ac6619f93bc8cd27f0fd23009776f`), Artix kernel and initramfs hashes, four vCPUs, 4096 MiB, and a fixed two-job startup cap. Policy order alternated by pair. Three training boots per condition generated learned startup profiles before evaluation. Host cache eviction was not controlled. The exact 33-layer QCOW2 chain and each layer's SHA-256 digest are recorded in `raw/image-chain.json`.

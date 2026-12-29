@@ -1,5 +1,7 @@
 # PSI-aware concurrency: CPU pressure, 30 matched pairs
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This run measures Rynit's static four-job admission against the opt-in PSI-aware
 admission policy for the same `schedule-lab.target` workload in Artix KVM. It is
 a scheduler-policy study, not a comparison against another init system.

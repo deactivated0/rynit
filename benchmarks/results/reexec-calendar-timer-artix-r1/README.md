@@ -1,5 +1,7 @@
 # Persistent calendar timer across PID 1 re-exec
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Two final Artix Linux x86_64 QEMU/KVM runs verified a persistent `OnCalendar=` timer across successful same-PID Rynit re-execution. Both used the saved Rynit `0.1.0-58` test packages, 4 vCPUs, 4 GiB RAM, host CPU passthrough, and VirtIO storage and networking. The timer fires every five seconds at 250 ms and uses `Persistent=yes`.
 
 The active `Type=exec` client waited for a stable persistent stamp and an unexpired deadline more than 1.5 seconds away, requested `rynctl daemon-reexec`, then verified that the deadline and stamp remained valid through restore. The restored timer fired once afterward and advanced the stamp. The harness accepts up to 150 ms of deadline observation variance. Both runs passed that check, preserved the active timer and client, and shut down with a read-only root, no managed mounts, and QEMU status 0.

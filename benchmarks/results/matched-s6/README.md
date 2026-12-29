@@ -1,5 +1,7 @@
 # Matched Rynit and s6 measurements on Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The comparison boots the same Artix image with Linux `7.3.6-artix1-1`, the
 same initramfs, four host-passthrough vCPUs, 4 GiB RAM and disposable VirtIO
 storage. It compares packaged Rynit `0.1.0-19` with

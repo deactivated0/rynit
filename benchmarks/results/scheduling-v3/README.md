@@ -1,5 +1,7 @@
 # Paired Artix KVM scheduling study
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The same Artix kernel, workload definitions, CPU count, storage, and two-job cap were used for both policies in each pressure condition. Training happened on three separate boots per condition. Each evaluation run then used an independent snapshot from the matched trained image. All 180 measured boots passed the readiness and shutdown checks.
 
 | Pressure | Static median | Adaptive median | Median paired gain | Approximate 95% bootstrap interval | Adaptive faster |

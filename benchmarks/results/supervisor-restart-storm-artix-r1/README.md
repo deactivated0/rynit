@@ -1,5 +1,7 @@
 # Artix service restart-storm stress
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 **Result: passed in five archived Artix KVM snapshot boots.** Each run loaded eight failing service units, let each exhaust the six-restart budget, and kept issuing manager queries until all units reached `failed`. PID 1 kept the same start identity and descriptor count, and each VM powered off cleanly.
 
 ## Configuration

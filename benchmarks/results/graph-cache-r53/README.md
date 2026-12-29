@@ -1,5 +1,7 @@
 # Current Artix graph-cache comparison, Rynit 0.1.0-53
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Thirty alternating paired boots compared the compiled service graph with text configuration loading on one Artix image. Both variants used the same 4-vCPU, 4-GiB VM, kernel, initramfs, 11-unit comparison graph and console readiness workload. All 30 pairs completed; neither variant had a failed attempt. Raw serial traces, diagnostics, attempt JSON, paired samples, full summary, image-chain hashes, and the package archives are retained in this directory.
 
 | Metric | Compiled median | Text median | Paired compiled − text median | 95% median-rank interval |

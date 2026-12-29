@@ -1,5 +1,7 @@
 # Artix restart-storm test under memory pressure
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 **Result: passed in three independent Artix KVM snapshot boots.** Each run started the bounded memory-pressure service and eight failing services together. All eight services exhausted their six-restart budgets while PID 1 answered queries; a positive global memory-PSI stall delta was recorded in every run. PID 1 kept its start identity and descriptor count, and shutdown completed cleanly.
 
 ## Configuration

@@ -1,5 +1,7 @@
 # Current-source comparison: Rynit and systemd
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Thirty alternating paired boots completed with no failed attempts. Rynit 0.1.0-53 ran from an Arch Linux root filesystem with systemd 262.2-1. Both used the same Artix `7.3.8.artix1-1` kernel, initramfs, matched console workload, direct-kernel boot path, 4 vCPUs, 4 GiB RAM, and QEMU 11.1.3 on the Ryzen 5 3600 host. The separate Arch root is required because Artix does not support systemd as an init choice. Host cache state was uncontrolled. Provisioning output records installed package versions; configuration.json records the image, kernel and initramfs hashes. All paired samples and serial traces are retained in raw/.
 
 | Metric | Init | Median | Mean | Min–max | SD | P95 | Paired Rynit minus systemd (95% median-rank interval) |

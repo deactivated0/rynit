@@ -1,5 +1,7 @@
 # Current-source Rynit PID 1 binary size
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This one-build-per-profile check measures stripped x86-64 Rynit binaries from
 source commit `246024d`, built on 2026-12-28 with Rust `1.101.0` and the
 Games2 Zig `cc` wrapper `0.17.1`. `CARGO_PROFILE_RELEASE_STRIP=symbols` was

@@ -1,5 +1,7 @@
 # Current Rynit and systemd comparison, r44 (30 matched pairs)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Setup and limits
 
 Rynit `0.1.0-44` and systemd `262.2-1` completed 30 alternated pairs with no failed boots or shutdowns. The same comparison workload starts the same mount, hostname, loopback, serial getty and three Unix-socket workers; readiness requires real replies from every worker and verifies supervisor ancestry before login. Each guest had four host-passthrough vCPUs, 4 GiB RAM, VirtIO, and the same Artix kernel and initramfs. The systemd side uses an Arch Linux root filesystem because systemd and its system userspace are not installed on the Artix guest. This root-filesystem difference limits direct attribution; do not treat it as a universal init-system ranking.

@@ -1,5 +1,7 @@
 # Extended parser and IPC fuzzing
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Three unprivileged, optimized libFuzzer campaigns ran for 300 seconds each on
 the same Rynit source snapshot. `cargo-fuzz 0.13.2` used the Rust 1.102.0
 nightly toolchain. Its default build enables AddressSanitizer, debug assertions,

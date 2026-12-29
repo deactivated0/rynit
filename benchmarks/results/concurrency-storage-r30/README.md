@@ -1,5 +1,7 @@
 # PSI-aware concurrency: storage pressure, 30 matched pairs
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This study compares static four-job admission with the opt-in PSI-aware policy
 for the same `schedule-lab.target` workload in Artix KVM while a background
 worker performs synchronized filesystem writes. It is a scheduler-policy

@@ -1,5 +1,7 @@
 # Current Rynit and Dinit comparison (30 matched pairs)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Setup
 
 Rynit `0.1.0-37` and Dinit `0.23.0-1` ran the same Artix Linux guest, kernel, initramfs, service graph, four KVM vCPUs, 4 GiB memory and disposable VirtIO writes. The workload starts the same mount, hostname, loopback, serial getty and three Unix-socket workers. The readiness probe checks all worker replies and supervisor ancestry before getty. Boot order alternated across 30 pairs. This run measured workload readiness, login readiness and process memory; it did not measure shutdown.

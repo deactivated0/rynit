@@ -1,5 +1,7 @@
 # Extended sanitizer fuzz gate r1
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Date: 2026-12-18  
 Result: all four campaigns completed successfully; no crash artifacts or sanitizer findings.
 

@@ -1,5 +1,7 @@
 # Paired static versus dynamic PID 1 linkage (Artix KVM, r2)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This alternating-order paired study compared the workspace's portable dynamic glibc Rynit binary with a static glibc PIE built from identical Rust source using `-C target-feature=+crt-static`. The static PID 1 was installed at `/usr/bin/rynit` in a linked QCOW2 overlay whose parent is the dynamic image. The harness verified identical kernel/initramfs hashes and the exact common QCOW2 backing chain before starting. All other guest executables, units, and configuration were identical.
 
 The new `scripts/build.sh static` release option successfully built every binary target in the default Rynit package. Its Rynit binary hash matches the static binary used in this VM study; the default `portable` build remains dynamically linked.

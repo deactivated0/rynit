@@ -1,5 +1,7 @@
 # Optional gaming package, inactive: corrected Artix boot comparison
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This report compares a current Rynit `0.1.0-58` Artix image with `rynit-gaming 0.1.0-21` installed but inactive against a package-free sibling. The corrected images share the exact same core Rynit package state; only the optional gaming package differs. This was a CPU and serial boot-readiness test only. No game, renderer, graphics workload, GPU test, or GPU passthrough was used.
 
 A preliminary 30-pair run reinstalled the three core Rynit packages only in the package-present image. It was excluded from the results and retained with an explanation under [`superseded-preliminary-core-reinstall`](superseded-preliminary-core-reinstall/README.md).

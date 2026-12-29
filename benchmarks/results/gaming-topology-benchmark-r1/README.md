@@ -1,5 +1,7 @@
 # CPU topology policy under synthetic frame contention
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This experiment compares the Ryzen 5 3600's 12-logical-CPU mask (`0-11`) with the opt-in one-thread-per-core mask (`0-5`). A C workload runs one frame-like fixed-iteration CPU loop beside continuously busy worker threads. Each process is constrained with `taskset`; no host service, cgroup, scheduler setting, governor, or boot configuration was changed.
 
 This is a CPU scheduling experiment, not a game, GPU, or FPS test. It does not establish gaming results. It helps assess the risk of automatically restricting a game to one thread per physical core.

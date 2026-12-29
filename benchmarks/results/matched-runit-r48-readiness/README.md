@@ -1,5 +1,7 @@
 # Matched Rynit/runit readiness run (Artix KVM, Rynit 0.1.0-48)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This current-source 30-pair run uses the corrected readiness fixture, which waits for mounts, hostname, loopback setup, three supervised workers, and an active serial getty. Earlier matched data emitted its marker before getty readiness and is not comparable under this criterion.
 
 ## Method

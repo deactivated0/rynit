@@ -1,5 +1,7 @@
 # Current-source parser fuzz campaigns r126
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Completed 2026-12-12 using Rust nightly `1.102.0-nightly (e25a27c33 2026-12-10)` and cargo-fuzz `0.13.2`. These were unprivileged host-side campaigns because QEMU is not installed in this environment. Fuzzer binaries were built with AddressSanitizer and libFuzzer coverage instrumentation; `__asan_init` and sanitizer coverage symbols were present in the resulting binaries. No crash artifacts or sanitizer diagnostics were reported.
 
 The commands used the current `fuzz/` targets and placed Cargo build products under `/tmp/rynit-fuzz-target`:

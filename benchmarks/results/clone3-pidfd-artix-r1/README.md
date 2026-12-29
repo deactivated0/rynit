@@ -1,5 +1,7 @@
 # Atomic pidfd launch microbenchmark in Artix KVM, r1
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 **Result: clone3 was faster in this process-creation microbenchmark. This does not establish a service-start, boot, shutdown, or init-system advantage.**
 
 The Artix guest ran 30 alternating pairs of 1,000 child launches per mode. `clone3(CLONE_PIDFD)` measured a 67.327 µs median per child, compared with 73.766 µs for `fork()` followed by `pidfd_open()`. The paired median difference was −7.101 µs (95% median-rank interval −9.183 to −5.782 µs); clone3 was faster in 29 of 30 pairs. Each timed batch includes process creation, pidfd acquisition, child exit, `waitpid`, and pidfd close. The raw per-pair samples are retained in [`clone3-pairs.csv`](raw/clone3-pairs.csv).

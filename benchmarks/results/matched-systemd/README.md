@@ -1,5 +1,7 @@
 # Matched Rynit and systemd measurements on Arch Linux KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Both variants boot the same standalone Arch Linux root disk, with the same
 Linux `7.3.6-artix1-1` kernel, initramfs and kernel modules copied from the
 Artix lab. They use four host-passthrough vCPUs, 4 GiB RAM and disposable

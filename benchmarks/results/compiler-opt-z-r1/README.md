@@ -1,5 +1,7 @@
 # Compact Rust optimization comparison (`opt-level=z`), Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This is a 30-pair alternating boot comparison between a compact `opt-level=z`
 Rynit binary and the `opt-level=3` Rynit already installed in the reference
 image. It does not compare competing init systems. The guest had 4 vCPUs and

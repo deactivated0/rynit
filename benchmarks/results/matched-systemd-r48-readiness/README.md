@@ -1,5 +1,7 @@
 # Matched Rynit/systemd readiness run (Arch KVM, Rynit 0.1.0-48)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This current-source 30-pair run uses the corrected readiness gate and a dedicated virtual serial port for machine-readable timing records. The gate requires mounts, hostname, loopback setup, all three supervised workers, and an active serial getty. This run supersedes the earlier systemd comparison for readiness figures; the earlier console marker could interleave with getty output.
 
 ## Method and limits

@@ -1,5 +1,7 @@
 # Current Artix graph-cache scale comparison, Rynit 0.1.0-53
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This 30-pair experiment compares text loading with the validated compiled cache for a 523-unit graph: the 11-unit matched console workload plus 512 inactive synthetic services. The current Rynit packages were built and installed inside the Artix guest; the package check passed 141 tests. A second disposable deployment added the scale fixture, and its serial log verifies `Validated 523 units`, compiled 523 units into the cache, and recorded a 189,300-byte cache. Every boot verified that the requested graph source was used. All 30 pairs completed with zero failures.
 
 | Metric | Compiled median | Text median | Paired compiled − text median | 95% median-rank interval |

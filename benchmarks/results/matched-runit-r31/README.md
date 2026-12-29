@@ -1,5 +1,7 @@
 # Matched Rynit and runit comparison
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Scope and setup
 
 Thirty alternated pairs ran on an isolated Artix Linux x86-64 KVM image with 4 vCPUs, 4096 MiB RAM, VirtIO storage/network, the same shared console workload (mounted filesystems, loopback, three Unix socket workers), serial login, and native shutdown measurement. Rynit was `0.1.0-31`; runit was `2.3.1-2`. Both used the same kernel and initramfs and direct-boot comparison harness. The host was a Ryzen 5 3600 with kernel `7.3.4-1-cachyos`; QEMU was `11.1.3`; host caches were uncontrolled.

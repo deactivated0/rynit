@@ -1,5 +1,7 @@
 # Native mount units on Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The Artix `0.1.0-6` packages passed the mount suite on four KVM vCPUs and 4 GiB of memory. The guest formatted a fresh 64 MiB VirtIO scratch disk as ext4, wrote data, restarted the mount, and read the data back. The suite also verified read-only tmpfs, a hardened directory bind, mount dependencies inferred from source and target paths, stopping a dependent service before unmount, busy-filesystem recovery, reload protection for still-owned mounts, and rejection of symlink targets and foreign overmounts. Shutdown completed without forcing and reported zero remaining managed mounts. Mount trace · Mount harness summary
 
 Socket activation, timer and path activation, persistent logging, the ordinary smoke suite, and the Dinit GRUB recovery boot all passed on the same image. During the first ordinary smoke boot, a kernel message split the shutdown marker on the serial console. The harness rejected the line. The corrected parser accepts the shutdown prefix and still requires a measured zero mount count for the mount suite. Socket trace · Timer and path trace · Logging first boot · Logging second boot · Smoke trace · Dinit trace · Original smoke capture

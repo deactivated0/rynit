@@ -1,5 +1,7 @@
 # Current Artix Rynit/runit comparison, flattened 11-unit workload
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Thirty alternating paired boots compared Rynit `0.1.0-53` with runit `2.3.1-2` on the same flattened Artix root, kernel, initramfs, VirtIO devices, VM resources, and 11-unit console workload. The workload required mounts, hostname, loopback, three supervised workers, and serial getty readiness. The image chain contains the flat base and one small disposable overlay. All 30 pairs completed without failure; all raw traces, attempt JSON, paired samples, configuration hashes, and package/build evidence are retained.
 
 | Metric | Rynit median | runit median | Paired Rynit − runit median | 95% median-rank interval |

@@ -1,5 +1,7 @@
 # Live path watches across PID 1 re-exec
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Four independent Artix Linux x86_64 QEMU/KVM boots verified that live inotify path watches survive successful same-PID `rynctl daemon-reexec` on the saved linked image. The feature-gated `0.1.0-58` packages were built inside an Artix guest from current source, then replayed onto the saved Artix base without refreshing the guest system. Tests used 4 vCPUs, 4 GiB RAM, the host CPU model, and the lab's VirtIO storage and network devices.
 
 Before re-exec, the test target starts four active `.path` units. After re-exec, its tracked client verifies PID 1's `/proc/1/stat` start time is unchanged, confirms all four units remain active, then creates the triggering files. `PathExists`, `PathModified`, `PathExistsGlob`, and `DirectoryNotEmpty` each activate their separate oneshot service. All four runs observed every trigger, then shut down without force, with a read-only root, zero managed mounts, and QEMU status 0.

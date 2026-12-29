@@ -1,5 +1,7 @@
 # Current-image synchronous/asynchronous launch comparison
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Thirty alternating paired Artix boots compared the installed Rynit build's synchronous and event-driven asynchronous process-launch modes on the same r53 runit fixture image. The run used Rynit 0.1.0-53, 4 host-passthrough vCPUs, 4 GiB RAM, QEMU 11.1.3, and the Artix 7.3.8-artix1-1 kernel. Host cache state was uncontrolled. All attempts completed. The image-chain hash is in configuration.json; every trace and paired record is retained in raw/.
 
 | Metric | Sync median | Async median | Paired sync minus async (95% median-rank interval) |

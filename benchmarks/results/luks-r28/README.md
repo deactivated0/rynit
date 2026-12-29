@@ -1,5 +1,7 @@
 # Managed LUKS volumes in Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The r28 package unlocked a real LUKS2 volume on a disposable 96 MiB VirtIO
 disk. PID 1 used a compiled graph that included both `/etc/crypttab` and
 `/etc/fstab`. The Artix udev coldplug unit provided the readiness boundary

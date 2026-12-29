@@ -1,5 +1,7 @@
 # Size-focused Rust optimization, Artix KVM, r122
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This 30-pair A/B study compares the packaged portable Rynit build (`opt-level=3`, fat LTO, one codegen unit) with a same-source candidate built using `opt-level=s`, fat LTO, and one codegen unit. The paired runs alternate which build boots first. Both use the same Artix image, Linux kernel, initramfs, four-vCPU/4-GiB VM, and workload (mounts, loopback, and three Unix socket workers). The host was a Ryzen 5 3600 running CachyOS kernel 7.3.4 with QEMU 11.1.3; host cache and background load were uncontrolled. All 30 pairs completed without failed boots.
 
 ## Results

@@ -1,5 +1,7 @@
 # Matched Rynit and OpenRC comparison
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Scope and setup
 
 Thirty alternated pairs ran on a single isolated Artix Linux x86-64 KVM image with 4 vCPUs, 4096 MiB RAM, VirtIO storage/network, and the same shared console workload: mounted filesystems, loopback, three Unix socket workers, and a serial login. Both variants used the same kernel and initramfs, direct boot setup, identical service readiness marker, and native shutdown measurement. OpenRC was `0.64.4-1`; Rynit was `0.1.0-31`. Host CPU was an AMD Ryzen 5 3600, host kernel `7.3.4-1-cachyos`, and QEMU `11.1.3`. Host caches were uncontrolled.

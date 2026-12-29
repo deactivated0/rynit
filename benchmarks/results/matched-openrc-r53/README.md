@@ -1,5 +1,7 @@
 # Current-source Artix comparison: Rynit and OpenRC
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Thirty alternating paired boots completed with no failed attempts. Both guests used the same Artix Linux 7.3.8-artix1-1 userspace, kernel, initramfs, console workload and direct-kernel measurement path. Rynit was 0.1.0-53; OpenRC was 0.64.4-1. The VM had 4 vCPUs and 4 GiB RAM, on QEMU 11.1.3 and the host Ryzen 5 3600. Host cache state was uncontrolled. The full configuration and 47-image QCOW2 chain are recorded in configuration.json. Every serial trace, attempt record, and paired sample is retained in raw/.
 
 | Metric | Init | Median | Mean | Min–max | SD | P95 | Paired Rynit minus OpenRC (95% median-rank interval) |

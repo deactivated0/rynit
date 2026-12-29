@@ -1,5 +1,7 @@
 # Current Rynit and s6 comparison (30 matched pairs)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Setup and integrity
 
 Rynit `0.1.0-31` and s6 `2.15.1.1-1` with s6-rc `0.8.0.2-2` ran the same

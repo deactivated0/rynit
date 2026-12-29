@@ -1,5 +1,7 @@
 # Matched Rynit and runit measurements on Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Both variants boot the same Artix Linux `7.3.6-artix1-1` kernel and initramfs on
 four host-passthrough vCPUs, 4 GiB RAM and disposable VirtIO storage. The
 comparison uses Rynit `0.1.0-19` and the Artix runit `2.3.1-2` package. Guest

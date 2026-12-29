@@ -1,5 +1,7 @@
 # Matched Rynit/systemd boot and shutdown run (Arch KVM, Rynit 0.1.0-48)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This current-source 30-pair run uses the corrected readiness gate and isolated diagnostic serial output. It waits for mounts, hostname, loopback, three supervised workers, and active serial getty, then requests native poweroff. Both managers run on the same Arch root filesystem with the same Artix kernel and initramfs.
 
 ## Method and limits

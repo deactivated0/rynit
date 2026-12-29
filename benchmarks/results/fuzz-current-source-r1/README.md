@@ -1,5 +1,7 @@
 # Current-source fuzz smoke
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This run exercised all seven current fuzz targets from source commit
 `131df60`. The code used libFuzzer coverage instrumentation with
 `--sanitizer none`; it was not an AddressSanitizer or memory-safety run. The

@@ -12,7 +12,7 @@ Rynit can run as system PID 1 or as a per-user service manager. It supervises se
 
 The first table says whether each test VM reached its expected screen or service marker. **That tells us whether the test worked, not how fast it was.** To compare speed, each system needs 30 timed boots with the same services and VM settings. No current-version timed boots are available yet, so the current table does not show a speed winner.
 
-| Init system | Did it reach the test goal? | Timed boots finished (30 needed) | Is there a speed result? |
+| System being tested | Did it reach the expected screen or service? | Timed boots completed (30 needed) | Can this test compare speed? |
 | --- | --- | ---: | --- |
 | systemd | Yes — services and login appeared (Arch VM) | 0 / 30 | No timed result |
 | SysVinit | No — its startup program was not built | 0 / 30 | No timed result |
@@ -31,7 +31,7 @@ A fair speed comparison needs the same service workload, VM resources, and finis
 
 These six times have **not been measured** for any system yet. The startup program is the part that starts and watches services. Times are in milliseconds (ms): 1,000 ms equals one second. A smaller time means that event happened sooner. “Not measured” does not mean zero. See the [plain-language benchmark guide](benchmarks/reading-guide.md) for the terms used in the detailed reports.
 
-| Init system | Kernel starts → startup program starts (ms) | Startup program starts → login prompt appears (ms) | VM starts → login prompt appears (ms) | Login prompt appears → shell is ready (ms) | Service command starts → finishes (ms) | Shutdown requested → VM powers off (ms) |
+| System being tested | Kernel starts → init starts (ms) | Init starts → `login:` appears (ms) | VM powers on → `login:` appears (ms) | `login:` appears → shell can run commands (ms) | Service command starts → command returns (ms) | Shutdown requested → VM is off (ms) |
 |---|---|---|---|---|---|---|
 | Rynit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | Dinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
@@ -48,19 +48,19 @@ These six times have **not been measured** for any system yet. The startup progr
 
 The latest Rynit size check used source commit `11b8d77` and measured the x86-64 startup program after removing debug-only information. In that check, the compact build file was 20.1% smaller than the portable build file. Other systems do not yet have matching file-size or running-memory measurements. MiB is a unit for file and RAM size. RSS counts RAM pages used by a process; PSS fairly splits shared pages between the processes using them.
 
-| System or build | Startup program file size | Timed boots completed | RAM while running |
-|---|---:|---:|---|
-| Rynit portable | 1,762,816 bytes (1.68 MiB) | 0 | Not measured |
-| Rynit compact | 1,408,432 bytes (1.34 MiB) | 0 | Not measured |
-| Dinit | Not measured | 0 | Not measured |
-| systemd (upstream) | Not measured | 0 | Not measured |
-| Liberated systemd | Not measured | 0 | Not measured |
-| OpenRC | Not measured | 0 | Not measured |
-| runit | Not measured | 0 | Not measured |
-| s6 | Not measured | 0 | Not measured |
-| SysVinit | Not measured | 0 | Not measured |
-| BusyBox init | Not measured | 0 | Not measured |
-| GNU Shepherd | Not measured | 0 | Not measured |
+| System or Rynit build | Program file size on disk | RAM used while running |
+|---|---:|---|
+| Rynit portable | 1,762,816 bytes (1.68 MiB) | Not measured |
+| Rynit compact | 1,408,432 bytes (1.34 MiB) | Not measured |
+| Dinit | Not measured | Not measured |
+| systemd (upstream) | Not measured | Not measured |
+| Liberated systemd | Not measured | Not measured |
+| OpenRC | Not measured | Not measured |
+| runit | Not measured | Not measured |
+| s6 | Not measured | Not measured |
+| SysVinit | Not measured | Not measured |
+| BusyBox init | Not measured | Not measured |
+| GNU Shepherd | Not measured | Not measured |
 
 The size results compare two Rynit build profiles only. They do not establish that Rynit is smaller or faster than another init system. No boot time, service latency, RSS, or PSS was measured for those builds. See the [current binary-size report](benchmarks/results/current-binary-size-r2/README.md), [historical matched compiler report](benchmarks/results/compiler-lto-r1/README.md), and [compiler profile details](docs/compiler-profiles.md).
 
@@ -68,7 +68,7 @@ The size results compare two Rynit build profiles only. They do not establish th
 
 These older tests used Rynit `0.1.0-54`. They show the RAM share for each system's service-starting program after the test services were ready. The measurement (PSS) splits shared RAM between the programs using it, so smaller numbers mean a smaller share. Values are in MiB, rounded to two decimal places. These results are from an older Rynit version, not `1.0.0`.
 
-| System compared with Rynit | Rynit startup program RAM (MiB) | Other startup program RAM (MiB) | Full report |
+| System compared with Rynit | RAM used by Rynit's main manager (MiB) | RAM used by the other system's main manager (MiB) | Full report |
 |---|---:|---:|---|
 | Dinit | 1.57 | 2.82 | [Artix console](benchmarks/results/matched-dinit-current-source-r1/README.md) |
 | s6 | 1.57 | 0.55 | [Artix console](benchmarks/results/matched-s6-current-source-r1/README.md) |
@@ -82,7 +82,7 @@ This table compares only the main startup manager's memory. The s6, runit, and O
 
 These older hardware-accelerated tests used Rynit `0.1.0-61` and ran 30 boots for each comparison. “Services ready” means the required test services said they were running. “Login prompt” means the console displayed `login:`. The values are the middle time from each set, in milliseconds; smaller means that event happened sooner. Each row is a separate test, not one overall ranking. These are not measurements of Rynit `1.0.0`. Current speed tests remain at 0 out of 30 for every system.
 
-| System compared with Rynit | Rynit: services ready (ms) | Other system: services ready (ms) | Rynit: login prompt (ms) | Other system: login prompt (ms) | Boots in this comparison |
+| System compared with Rynit | Rynit: required services ready (ms) | Other system: required services ready (ms) | Rynit: `login:` appears (ms) | Other system: `login:` appears (ms) | Repeated boots per system |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | systemd | 9.649 | 222.992 | 2,480.451 | 2,688.393 | 30 |
 | SysVinit | Not measured | Not measured | Not measured | Not measured | 0 |

@@ -1,5 +1,7 @@
 # Logical and physical-core boot job limits in Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Artix r25 adds an optional core-count job cap based on the manager's effective
 affinity and Linux's SMT sibling groups. The default uses available logical
 parallelism. The Rust tests cover sparse CPU masks, malformed and overlapping

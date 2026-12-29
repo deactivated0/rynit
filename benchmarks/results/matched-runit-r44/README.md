@@ -1,5 +1,7 @@
 # Current Rynit and runit comparison, r44 (30 matched pairs)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Setup
 
 Rynit `0.1.0-44` and runit `2.3.1-2` ran the same Artix guest, kernel, initramfs, service graph, four host-passthrough vCPUs, 4 GiB memory, and disposable VirtIO writes. Both start the same mount, hostname, loopback, serial getty, and three Unix-socket workers. Readiness requires worker replies and verifies supervisor ancestry before getty. Boot order alternated over 30 pairs. Both managers were asked to power off after readiness and login; all attempts completed without errors. The primary image was flattened before timing.

@@ -1,5 +1,7 @@
 # Live notification-service re-execution: Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 Three separate QEMU snapshot boots re-executed PID 1 while `Type=exec`, `Type=simple`, and `Type=notify` foreground services were active together. The test used the linked image deployed from the persistent Artix/Dinit base on Games2. PID 1 and every service retained its PID and `/proc` start time in each run. Each service's post-re-exec log marker appeared exactly once, and the notification service's `WATCHDOG=1` datagram was received exactly once by the restored manager.

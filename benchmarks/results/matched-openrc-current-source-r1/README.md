@@ -1,5 +1,7 @@
 # Current-source Rynit versus OpenRC, matched Artix console workload
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Rynit was built from the current repository source inside Artix; the core package check passed 145 tests, and all seven split packages were installed. OpenRC was `0.64.4-1`. The comparison uses the same current-source image chain as the [current-source runit study](../matched-runit-current-source-r1/README.md), with runit installed but inactive. The same Artix kernel `7.3.8-artix1-1`, initramfs, 4 host-passthrough vCPUs, 4 GiB guest memory, and matched console workload were used for both managers. The host was a Ryzen 5 3600 running CachyOS kernel `7.3.4-1` and QEMU 11.1.3/KVM. Host cache state was uncontrolled.
 
 ## Results

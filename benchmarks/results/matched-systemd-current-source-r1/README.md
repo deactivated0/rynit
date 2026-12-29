@@ -1,5 +1,7 @@
 # Current-source Rynit versus systemd, matched console workload
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Rynit was built from the current repository source inside Artix; the core package check passed 145 tests, and all seven split packages were installed. Systemd was `262.2-1` in an Arch Linux root filesystem. Artix does not support systemd as an init choice, so this comparison uses the Arch root with the same Artix kernel `7.3.8-artix1-1` and initramfs for both managers. The host was a Ryzen 5 3600 running CachyOS kernel `7.3.4-1`; QEMU 11.1.3/KVM used four host-passthrough vCPUs and 4 GiB RAM. Host cache state was uncontrolled.
 
 The Arch bootstrap was the pinned `2026.12.01` archive. `vm/fetch-arch-bootstrap.sh` checked SHA-256 `9aae9261f3cbbbec396f73ca0173834f0f451e33679ad753f1a80a0dec7eeb0c` and the configured Arch signing key; the provisioning serial trace is retained in `raw/`.

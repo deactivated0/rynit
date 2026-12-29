@@ -1,5 +1,7 @@
 # Current-source Rynit 0.1.0-58 versus Dinit
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Scope and setup
 
 This is a 30-pair KVM comparison of the standard Rynit release build against Dinit on one Artix guest image. Rynit `0.1.0-58` was built inside Artix with the normal PKGBUILD release profile; the debug-audit build was excluded. All 30 alternating pairs booted both managers successfully. The workload waits for mounts, hostname, loopback, three supervised Unix socket workers, and the serial getty. `manager_to_ready_ms` is measured from manager entry to that workload marker. Login readiness includes serial-console transport.

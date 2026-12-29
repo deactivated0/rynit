@@ -1,5 +1,7 @@
 # Current Rynit and Dinit comparison (30 matched pairs)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Test setup
 
 Rynit `0.1.0-31` and Dinit `0.23.0-1` ran the same Artix Linux guest, kernel,

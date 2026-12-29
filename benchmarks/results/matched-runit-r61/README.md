@@ -1,5 +1,7 @@
 # Current-source Rynit 0.1.0-61 versus runit
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Thirty alternating paired boots completed on the same Artix x86_64 image and boot files, with zero failed attempts. Rynit was the production `0.1.0-61` package built without `vm-reexec-test`; runit was Artix `2.3.1-2` with a valid Artix Buildbot package signature. The matched console workload waits for mounts, hostname, loopback, three supervised Unix-socket workers and the serial getty.
 
 The host was a Ryzen 5 3600 on CachyOS kernel `7.3.4-1-cachyos`, with QEMU 11.1.3/KVM, 4 guest vCPUs, 4096 MiB and `cache=none`. The base, kernel and initramfs hashes match the r61 s6 and OpenRC comparisons. Host caches were uncontrolled. Both manager-ready and login samples have broad distributions; paired intervals that include zero are inconclusive.

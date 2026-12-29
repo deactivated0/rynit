@@ -1,5 +1,7 @@
 # Current-source Rynit versus systemd boot and shutdown
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This is a separate shutdown-enabled 30-pair run using the exact same prepared Arch root, current-source Rynit packages, Artix kernel/initramfs, and console workload as the [systemd boot comparison](../matched-systemd-current-source-r1/README.md). Systemd runs from Arch `262.2-1`; Rynit is `0.1.0-54` built inside Artix. The unavoidable Arch-versus-Artix userspace difference is described in the boot report.
 
 ## Results

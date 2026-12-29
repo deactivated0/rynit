@@ -1,5 +1,7 @@
 # Current-source Rynit PID 1 binary size (r2)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This one-build-per-profile size check used source commit
 `11b8d77fffd76a0f048c43520b7d3129e6128bee` on 2026-12-29. Both x86-64
 Linux ELF binaries were built with Rust `1.101.0`, Zig `0.17.1`, fat LTO,

@@ -1,5 +1,7 @@
 # Current-source Rynit 0.1.0-61 versus systemd
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Thirty alternating paired boots completed with zero failed attempts. The comparison uses systemd `262.2-1` on an Arch root, and production Rynit `0.1.0-61` copied from the Artix build into that same Arch image. Both sides use Artix kernel `7.3.8-artix1-1`, the same initramfs, 4 vCPUs, 4096 MiB guest memory, QEMU 11.1.3/KVM and `cache=none`. The workload waits for mounts, hostname, loopback, three supervised Unix-socket workers and the serial getty. The Arch userspace is the disclosed compatibility difference; this comparison is not an Artix systemd installation.
 
 The host was a Ryzen 5 3600 on CachyOS kernel `7.3.4-1-cachyos`. Host caches were uncontrolled. The first provisioning attempt stopped before any comparison samples because saved boot files were from kernel 7.3.6 while the Artix root had 7.3.8 modules. I exported the matching kernel and initramfs from the guest, confirmed the kernel version, and then provisioned the Arch image successfully. The retained `kernel-export.serial` and successful `provision.serial` document the corrected path.

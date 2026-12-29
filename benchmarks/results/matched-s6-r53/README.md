@@ -1,5 +1,7 @@
 # Current-source Artix comparison: Rynit and s6
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Thirty alternating paired boots completed with no failed attempts. The guests used the same Artix Linux 7.3.8-artix1-1 base, kernel, QEMU settings, console service workload and direct-kernel measurement path. Rynit was 0.1.0-53; the reference used s6-linux-init 1.2.0.2, s6 2.15.1.1 and s6-rc 0.8.0.2. The VM had 4 vCPUs and 4 GiB RAM, on QEMU 11.1.3 and the host's Ryzen 5 3600. Host cache state was uncontrolled. The QCOW2 chain, kernel and initramfs hashes and full configuration are in configuration.json; every per-attempt serial log, diagnostics record and sample is retained in raw/.
 
 | Metric | Init | Median | Mean | Min–max | SD | P95 | Paired Rynit minus s6 (95% median-rank interval) |

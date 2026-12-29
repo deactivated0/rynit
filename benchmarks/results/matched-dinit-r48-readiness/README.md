@@ -1,5 +1,7 @@
 # Matched Rynit/Dinit readiness run (Artix KVM, Rynit 0.1.0-48)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This current-source 30-pair run uses a readiness gate that waits for the three supervised workers, mounts, loopback setup, and an active serial getty before emitting the measurement record. The previous matched-console fixture emitted that record before getty readiness, so its manager-to-ready measurements do not represent this readiness criterion; this run supersedes those readiness figures for the workload.
 
 ## Method

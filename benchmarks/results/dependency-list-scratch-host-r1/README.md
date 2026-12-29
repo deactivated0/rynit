@@ -1,5 +1,7 @@
 # Dependency listing scratch reuse diagnostic
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This native-host study evaluated reusing the manager's existing activation
 scratch buffers in `list-dependencies`, instead of creating a visited bitmap
 and traversal stack for each request. The candidate preserved the 55 KiB

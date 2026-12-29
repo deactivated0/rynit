@@ -1,5 +1,7 @@
 # Artix device and system bus profile on KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The `rynit-artix 0.1.0-2` package passed the VM profile suite. The test queried the system message bus after its readiness notification and again after a supervised restart with a new main PID. Udev created the persistent path for a scratch VirtIO disk, removed the path when the guest removed the device, and restored it on PCI rescan. Shutdown reached a read-only root without forcing services down. The separate Dinit GRUB entry reached its recovery marker and serial login. Profile test · Dinit recovery · Package build
 
 The first package attempt used an unsupported task-limit directive. After correcting that definition, a guest run identified a race between launching udev and contacting its control socket. The revised readiness bridge waits for `READY=1` with the supervised daemon's kernel credentials before allowing coldplug to begin. Package validation failure · Startup race trace

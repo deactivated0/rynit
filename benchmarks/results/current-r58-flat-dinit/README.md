@@ -1,5 +1,7 @@
 # Rynit 0.1.0-58 versus Dinit on a persistent flat Artix image
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Scope and setup
 
 This is a 30-pair, alternating KVM comparison of the standard Rynit 0.1.0-58 release and Dinit 0.23.0-1. Both use the same Artix root image, kernel, initramfs, resources, and matched console workload. The workload waits for mounts, hostname, loopback, three supervised Unix socket workers, and serial getty readiness. `manager_to_ready_ms` measures manager entry through that marker; `login_ready_ms` includes QEMU startup and serial transport.

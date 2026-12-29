@@ -1,5 +1,7 @@
 # Storage startup admission on Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The stock Artix guest ran packaged Rynit `0.1.0-20` on four host-passthrough
 vCPUs, 4 GiB RAM and VirtIO storage. Both variants used the same guest image,
 static critical-path ranks, four overall startup slots and identical

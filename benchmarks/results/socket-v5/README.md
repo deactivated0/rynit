@@ -1,5 +1,7 @@
 # Socket activation on Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The Artix `0.1.0-5` packages passed the native PID 1 suite in the Ryzen 5 3600 KVM guest with four vCPUs, 4 GiB of RAM, and VirtIO storage. The socket suite checked lazy startup, Unix stream and TCP connections, UDP datagrams, descriptor inheritance, a service running as UID 65534, an unprivileged control client, crash recovery, listener restart, and TCP port release after stopping the listener. The image also passed timer and path activation, ordinary smoke, two-boot logging recovery, and a Dinit GRUB recovery boot. Socket trace · Timer and path trace · Smoke trace · Logging first boot · Logging second boot · Dinit trace
 
 The first socket suite timed out after confirming the three transport probes. The test driver had a hard dependency on the listener it stopped during the test, which caused the manager to stop the driver too. The verified image changes the test dependency to `Wants=` and retains the same Rynit packages. Pilot trace · Timeout record

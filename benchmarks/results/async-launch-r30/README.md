@@ -1,5 +1,7 @@
 # Asynchronous service launch, r30
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This run compares synchronous and event-driven exec confirmation in the same Artix KVM image. Both modes use the same Rynit binary, guest kernel, initramfs, three socket workers and service graph. The order alternated across 30 pairs. The launch mode was queried from the live PID 1 over authenticated IPC after the readiness timestamp, then included in the drained workload record. The query therefore does not change the measured manager-to-readiness interval or PID 1 read-call count.
 
 ## Results

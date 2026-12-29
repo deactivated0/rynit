@@ -1,5 +1,7 @@
 # Readiness and watchdog compatibility in Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Rynit r29 and `rynit-compat` 0.1.0-3 ran the guest fixture through the
 `sd_notify` and `sd_watchdog_enabled` functions exported by Artix
 libelogind 257.16-1. The foreground fixture ran as UID 65534 and retained

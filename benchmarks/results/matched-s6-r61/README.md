@@ -1,5 +1,7 @@
 # Current-source Rynit 0.1.0-61 versus s6
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Thirty alternating QEMU/KVM pairs completed on one Artix x86_64 image with zero failed boots. Rynit was the production `0.1.0-61` package built without the VM-only re-exec feature. The s6 side used Artix `s6 2.15.1.1-1`, `s6-rc 0.8.0.2-2`, `execline 2.10.0.0-1`, `skalibs 2.16.0.0-1`, and signed `s6-linux-init 1.2.0.2-2`. The matched workload waits for mounts, hostname, loopback, three supervised Unix-socket workers and the serial getty.
 
 The host was a Ryzen 5 3600 on CachyOS kernel `7.3.4-1-cachyos`, using QEMU 11.1.3/KVM, 4 vCPUs, 4096 MiB guest memory and `cache=none`. Both variants share Artix kernel/initramfs hashes and the same QCOW2 backing chain. Host caches were uncontrolled. The raw configuration and disk-chain hashes are in `raw/configuration.json`.

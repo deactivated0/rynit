@@ -1,5 +1,7 @@
 # Extended parser, IPC, and log-stream fuzzing
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Three libFuzzer campaigns ran for 180 seconds each against a temporary copy of the current locked workspace, using Rust nightly and cargo-fuzz 0.13.2. The campaign was unprivileged on the x86-64 development host running kernel `7.3.4-1-cachyos`; no privileged operations or host configuration changes were made. Source, build output, and generated corpora stayed in `/tmp` while the campaigns ran. The logs, minimized coverage corpora, and added seeds are retained below.
 
 | Target | Seed corpus | Executions | Final coverage / features | Peak RSS | Outcome |

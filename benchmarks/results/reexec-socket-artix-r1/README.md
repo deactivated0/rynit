@@ -1,5 +1,7 @@
 # Socket activation across PID 1 re-exec
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Four independent Artix Linux x86_64 QEMU/KVM boots verified a stable native Unix stream listener across successful same-PID `rynctl daemon-reexec`. The inherited listener descriptor was checked against the compiled socket type, address, blocking flags, and bound-path device/inode and permissions before it was restored. The listener remained active, and a client connected after re-exec; the socket-activated service returned the expected response in every run. The fourth run repeated the documented test command using only the saved image and boot files, with no temporary build-state override.
 
 The test-only `0.1.0-58` core packages were rebuilt inside an Artix guest from the current source with the `vm-reexec-test` feature. Package checks passed. The packages were installed on the saved Artix image without refreshing its package base, keeping the durable linked layer small.

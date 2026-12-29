@@ -1,5 +1,7 @@
 # Service syscall filtering in Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The r23 system and tools packages were built inside the Artix guest. The
 test applies `SeccompProfile=hardened` to services and compares actual kernel
 responses with controls using the same credentials. The controls succeed

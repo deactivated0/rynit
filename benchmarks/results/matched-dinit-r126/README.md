@@ -1,5 +1,7 @@
 # Current-source Rynit and Dinit comparison (30 matched pairs)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Setup
 
 Rynit `0.1.0-53` and Dinit `0.23.0-1` ran one Artix Linux guest image, kernel, initramfs, service graph, four KVM vCPUs and 4 GiB RAM. The workload activates mounts, hostname, loopback, a serial getty, and three supervised Unix-socket workers. The readiness marker waits for the getty and all workers. Boot order alternated within each pair. Each run used disposable QEMU writes. All 30 pairs completed without failed attempts.

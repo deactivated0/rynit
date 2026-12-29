@@ -1,5 +1,7 @@
 # Native automount on Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The `0.1.0-7` split packages passed the automount suite on the Ryzen 5 3600 KVM guest. Starting the automount armed the kernel trigger while the backing filesystem stayed inactive. Concurrent unprivileged readers activated it. The suite held the filesystem busy, waited for idle expiry after releasing it, and remounted it on the next access. It also exercised prompt failure with an unavailable source, a later successful retry, covered-trigger restart, recovery after an external unmount, and stopping a busy trigger. Shutdown completed without forcing and left zero managed mounts. Automount trace · Harness result
 
 The mount, socket, timer and path, persistent logging, ordinary smoke and Dinit recovery suites used the same packaged image. The pilot exercised the initial implementation before the packaged run added external-unmount and busy-stop checks. Mount trace · Socket trace · Timer and path trace · Logging first boot · Logging second boot · Smoke trace · Dinit trace · Pilot trace

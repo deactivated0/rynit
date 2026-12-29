@@ -1,5 +1,7 @@
 # Current-source Artix comparison: Rynit and Dinit
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Thirty alternating paired boots completed with no failed attempts. This used the same Artix test image used for the current runit comparison, with Rynit 0.1.0-53 and Dinit 0.23.0-1. Both managers used the same kernel, initramfs, console workload, direct-kernel measurement path and 4-vCPU/4-GiB QEMU 11.1.3 configuration on the host Ryzen 5 3600. Host cache state was uncontrolled. The 47-image chain hashes and hash-cache counts are in configuration.json; every serial trace, attempt record and paired sample is retained in raw/.
 
 | Metric | Init | Median | Mean | Min–max | SD | P95 | Paired Rynit minus Dinit (95% median-rank interval) |

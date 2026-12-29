@@ -1,5 +1,7 @@
 # ExecReload failure diagnostic
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This disposable Artix TCG run checks whether CPU contention reproduces the
 missing `ExecReload exited with status 1` message from the first package check.
 It exercises prebuilt Rynit release binaries through the user manager. It does

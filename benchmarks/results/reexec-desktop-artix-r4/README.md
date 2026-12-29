@@ -1,5 +1,7 @@
 # Artix desktop service continuity during PID 1 re-execution
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Result
 
 Four independent KVM snapshot boots of the Artix r66 desktop guest reached a headless Labwc/PipeWire session and re-executed Rynit PID 1. All four runs preserved the same active system-service roster, restart counts, and each active service main PID plus Linux process start time. Six system-service processes were active in every run. The test requires NetworkManager, seatd, polkit, system D-Bus, elogind, and udevd; the identity census also includes the serial getty and every other active system service.

@@ -1,5 +1,7 @@
 # Matched Rynit and Dinit measurements on Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Rynit `0.1.0-9` and Dinit `0.23.0-1` booted the same Artix image with the same kernel, initramfs, four vCPUs, 4 GiB RAM and disposable VirtIO storage. Both started identical filesystem, hostname, loopback and serial-getty commands. Three shared Unix socket workers formed a dependency graph with two parallel roots and a dependent service. The common report required valid replies from all three workers and verified that PID 1 had adopted or launched them. Both managers handed off getty only after that readiness record drained from the serial device. [Workload generator](../../../vm/compare_fixture.py) · Guest package and graph verification · Configuration and image hashes
 
 All **30 pairs** completed, with the first manager alternating each pair. The common guest clock starts immediately before executing either manager, following the same guest bootstrap, and stops after querying the last required worker. Login timing starts at QEMU launch. PID 1 memory is read after workload readiness. The host file cache and background activity were uncontrolled. All attempts · Complete metrics · [Paired plot](boot-and-poweroff/distribution.svg)

@@ -1,5 +1,7 @@
 # Current-source Artix VM validation r1
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This is a boot and recovery check, not a competitive performance benchmark.
 The lab's bundled QEMU 11.1.3 built the current workspace in release mode,
 deployed the binaries to a linked QCOW2 derived from the existing

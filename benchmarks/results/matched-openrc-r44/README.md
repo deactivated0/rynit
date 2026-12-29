@@ -1,5 +1,7 @@
 # Current Rynit and OpenRC comparison, r44 (30 matched pairs)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 ## Setup
 
 Rynit `0.1.0-44` and OpenRC `0.64.4-1` ran the same Artix guest, kernel, initramfs, service graph, four host-passthrough vCPUs, 4 GiB memory, and disposable VirtIO writes. The matched graph starts the same mount, hostname, loopback, serial getty, and three Unix-socket workers. Readiness requires actual worker replies and verifies supervisor ancestry before the getty. Boot order alternated over 30 pairs. Both managers were asked to power off after workload readiness and login. All 60 boots and shutdowns completed; every attempt is retained.

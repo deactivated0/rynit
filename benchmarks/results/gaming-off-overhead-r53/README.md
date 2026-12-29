@@ -1,5 +1,7 @@
 # Gaming disabled-mode launch overhead (Artix KVM, r53)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This paired microbenchmark measures the disabled `rynctl gaming run` launch path in Artix KVM. It does not measure in-game performance.
 
 ## Method

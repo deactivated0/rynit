@@ -1,5 +1,7 @@
 # Forking services on Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The `0.1.0-8` core packages passed the forking suite on the Ryzen 5 3600 KVM guest. A double-forking daemon ran as UID 65534, was adopted by PID 1, and released its readiness dependency. The checks covered daemon crash restart and sidecar cleanup, graceful TERM, cleanup on launcher timeout, and rejection of foreign, stale, symlinked and FIFO PID files. A separate fixture served a socket inherited across the launcher-to-daemon handoff. Forking suite trace · Initial pilot
 
 The optional `rynit-migrate 0.1.0-2` package staged equivalent native definitions from Dinit `bgprocess` and systemd `Type=forking` inputs. The guest reloaded the graph without changing the already supervised daemon PID, then started the converted Dinit service and checked its adopted PID. Migration trace

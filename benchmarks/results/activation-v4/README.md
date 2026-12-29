@@ -1,5 +1,7 @@
 # Timer and path activation on Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The Artix `0.1.0-4` packages passed the native PID 1 activation suite in the Ryzen 5 3600 KVM guest with four vCPUs, 4 GiB of RAM and VirtIO storage. The suite checked recurring timers, canceled timers, path watches that attach when missing directories appear, symlink rejection, and UTC calendar timer rearming after a guest clock change. The same image passed ordinary Rynit smoke, two-boot persistent logging recovery, and a Dinit recovery boot. Activation trace · Rynit smoke trace · Logging first boot · Logging second boot · Dinit trace
 
 The direct-kernel console benchmark completed all 30 boots with the static scheduler. The runs used disposable overlays and an uncontrolled host page cache. These measurements describe the minimal guest workload. A P99 estimate would depend on the single slowest observation, so the report gives P95 and includes every observation. Configuration · Summary · All samples · [Boot distribution](boot/distribution.svg)

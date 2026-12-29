@@ -1,5 +1,7 @@
 # Socket activation compatibility in Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The Artix-built `rynit-compat` 0.1.0-2 package passed end-to-end activation
 through libelogind 257.16-1 and its `sd_listen_fds_with_names` ABI. The guest
 queued a Unix connection from an unprivileged client, then checked the names

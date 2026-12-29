@@ -1,5 +1,7 @@
 # Precompiled unit graph in Artix KVM
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The r24 Artix package implements `rynalyze compile` and the optional
 `rynit.graph=compiled` boot path. The same installed manager loads both
 graph representations. [Configuration guide](../../../docs/compiled-graph.md)

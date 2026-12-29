@@ -1,5 +1,7 @@
 # Production r61 pressure-aware concurrency study
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This study compares the default static startup cap with the opt-in PSI-aware concurrency cap on the same production Artix image. The learned priority policy was held static in both arms, so these data isolate concurrency admission. The runs were performed on 2026-12-16–17 and resumed after an interrupted storage profile.
 
 ## Result

@@ -1,5 +1,7 @@
 # Current-source Rynit versus runit, matched Artix console workload
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 The current source tree was built inside an Artix guest from the repository PKGBUILDs. All seven split packages were built and installed; the core PKGBUILD test phase passed 145 tests with zero failures. The guest also installed the signed Artix `runit 2.3.1-2` package and retained Dinit. Rynit was `0.1.0-54`. QEMU 11.1.3/KVM used four host-passthrough vCPUs and 4 GiB RAM on a Ryzen 5 3600 with CachyOS host kernel `7.3.4-1`; the guest booted the same Artix kernel `7.3.8-artix1-1` and initramfs for both managers. Host cache state was uncontrolled.
 
 ## Results

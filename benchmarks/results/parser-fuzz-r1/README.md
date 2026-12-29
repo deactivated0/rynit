@@ -1,5 +1,7 @@
 # Parser fuzzing r1
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Coverage-guided libFuzzer sessions ran against the IPC packet decoder, log stream parsers, and unit parser/graph compiler. The IPC decoder was split into a pure bounded parser used by both PID 1's socket receive path and the fuzz target.
 
 | Target | Time | Executions | Final counters | Result |

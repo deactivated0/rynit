@@ -1,5 +1,7 @@
 # Matched Rynit/Dinit boot and shutdown run (Artix KVM, Rynit 0.1.0-48)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This current-source 30-pair run uses the corrected readiness gate and isolated machine-readable serial channel. The marker follows mounts, hostname, loopback setup, three supervised workers, and active serial getty. It then requests native poweroff and checks that Rynit completes orderly shutdown with the root filesystem read-only and no managed mounts remaining.
 
 ## Method

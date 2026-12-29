@@ -1,5 +1,7 @@
 # Release panic strategy, Artix KVM, r122
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This 30-pair A/B study compares the packaged portable release (`panic=unwind`) with a same-source build using `panic=abort`; both use opt-level 3, fat LTO, and one codegen unit. The pairs alternate which build boots first. Both use the same Artix image, kernel, initramfs, four-vCPU/4-GiB guest, and workload (mounts, loopback, and three Unix socket workers). The host was a Ryzen 5 3600 running CachyOS kernel 7.3.4 with QEMU 11.1.3; host cache and load were uncontrolled. All pairs completed without failed boots.
 
 ## Results

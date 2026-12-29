@@ -1,5 +1,7 @@
 # Current-source Rynit and Dinit comparison
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 Thirty alternating paired boots completed on the same Artix validation image, kernel and QEMU configuration. Rynit was `0.1.0-53`; Dinit was `0.23.0-1`. Both variants completed all pairs. Raw serial logs, attempt records, deployment output, plot and checksums are retained in this directory.
 
 | Metric | Rynit median | Dinit median | Paired Rynit minus Dinit |

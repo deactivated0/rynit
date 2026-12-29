@@ -1,5 +1,7 @@
 # Inactive gaming package boot comparison, r126
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This compares the same Artix/Rynit VM image with `rynit-gaming` installed and with that optional package removed. The gaming socket was not enabled in either image; the tested target was `default.target`. Thirty pairs alternated which image booted first. Each QEMU run used a disposable snapshot overlay, four host-passthrough vCPUs, 4 GiB RAM, VirtIO disk/network, and direct kernel boot. The Artix guest used kernel `7.3.8-artix1-1`; the host was CachyOS kernel `7.3.4-1-cachyos` on a Ryzen 5 3600. QEMU was 11.1.3.
 
 ## Results

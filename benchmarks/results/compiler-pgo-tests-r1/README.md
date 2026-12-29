@@ -1,5 +1,7 @@
 # Test-derived PGO evaluation
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This matched 30-pair Artix KVM study compares the portable fat-LTO Rynit build with a same-source build using LLVM profile-guided optimization trained by the workspace test suite. Boot order alternated in every pair. Both variants used the same Artix kernel, initramfs, service graph, four vCPUs, 4096 MiB, VirtIO disk and QEMU/KVM setup. Host cache and background work were uncontrolled.
 
 ## Result

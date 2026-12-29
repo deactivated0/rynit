@@ -1,5 +1,7 @@
 # Matched Rynit/OpenRC boot and shutdown run (Artix KVM, Rynit 0.1.0-48)
 
+New to these terms? See the [plain-language guide to timing, RAM, and statistics](../../reading-guide.md).
+
 This current-source 30-pair run uses the corrected readiness gate and a dedicated QEMU serial channel for timing records. The gate requires mounts, hostname, loopback setup, three supervised workers, and active serial getty. Native poweroff follows readiness. Rynit runs are checked for orderly shutdown, a read-only root, and no remaining managed mounts.
 
 ## Method
