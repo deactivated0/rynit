@@ -1,0 +1,60 @@
+# Unsafe Rust audit checkpoint (2026-12-29)
+
+## Scope
+
+This checkpoint reviewed explicit unsafe sites in the Rust workspace under
+`crates/`, including production binaries, compatibility helpers, tests, and
+examples. A source inventory found 180 `unsafe {}` blocks and 9 unsafe
+function or extern declarations across 32 of 66 Rust files. This count is a
+navigation aid; it does not measure risk or prove soundness.
+
+The review concentrated on descriptor ownership and raw syscall calls in the
+manager re-exec path, rollback manifest parsing, and adjacent test helpers.
+Other unsafe call chains remain subject to ongoing review.
+
+## Changes in this checkpoint
+
+- Replaced the rollback parser's `libc::fstat` calls and manually initialized
+  `libc::stat` output with safe `rustix::fs::fstat` calls.
+- In manager re-exec, transferred each validated manifest descriptor directly
+  into one `OwnedFd`. The manifest rejects duplicate raw descriptor numbers;
+  the nearby safety comment records that ownership invariant.
+- Replaced test-only `libc::pipe2`, `OwnedFd::from_raw_fd`, `read`, and `write`
+  calls with Rustix's safe pipe and I/O APIs.
+- Added local safety explanations where Clippy found that a comment was not
+  close enough to the unsafe operation for the lint to recognize it.
+
+These changes reduced the inventory from 193 to 180 unsafe blocks. No runtime
+speed or boot-time improvement is claimed.
+
+## Validation
+
+- `cargo fmt --all -- --check` passed.
+- Workspace Clippy passed for all targets and all features with both
+  `clippy::undocumented_unsafe_blocks` and `unsafe_op_in_unsafe_fn` denied.
+  These are now inherited as workspace lint settings by all four Rust crates.
+- The serial workspace test suite passed 429 tests with default features.
+- The serial all-feature workspace test suite passed 430 tests. It was run
+  with `-C profile-generate` because the `pgo-dump` feature needs LLVM's
+  profile runtime. A temporary Games2-local linker shim adapted Rust's
+  undefined-symbol argument for the bundled Zig driver; the shim and profile
+  output are outside the repository.
+- The portable optimized workspace release build passed. Zig/lld printed its
+  existing warning that linker optimization setting `1` is deprecated and
+  ignored.
+- The manager fd-exhaustion integration test passed on its own, and the full
+  suites include the `ExecReload` failure/deadline regression, which passed.
+
+An initial all-feature test link without profile instrumentation failed before
+running tests because `pgo-dump` referenced `__llvm_profile_write_file`. A
+profile-instrumented rerun with the linker shim completed successfully. This
+was a test-command configuration issue, not a failing Rynit test.
+
+## Limits
+
+These checks verify that unsafe blocks have local safety comments and that
+unsafe operations are not implicitly allowed inside unsafe functions. They do
+not prove pointer validity, aliasing, lifetime, syscall semantics, or every
+cross-function descriptor invariant. The complete semantic unsafe call-chain
+review remains open. No VM boot, KVM timing run, GPU test, or game test was
+performed for this checkpoint.

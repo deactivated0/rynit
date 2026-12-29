@@ -90,10 +90,11 @@ impl HandoffInput {
                 ));
             }
             set_raw_cloexec(raw)?;
-            // SAFETY: set_raw_cloexec verified that this inherited descriptor
-            // is open, and the validated manifest uniquely identifies it.
-            let borrowed = unsafe { BorrowedFd::borrow_raw(raw) };
-            let owned = unsafe { OwnedFd::from_raw_fd(borrowed.as_raw_fd()) };
+            // SAFETY: set_raw_cloexec verified the inherited descriptor is
+            // open. The sealed manifest was validated before this loop and
+            // rejects duplicate descriptor numbers, so ownership transfers
+            // exactly once to this OwnedFd.
+            let owned = unsafe { OwnedFd::from_raw_fd(raw) };
             entries.push((*entry, owned));
         }
 

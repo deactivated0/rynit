@@ -89,6 +89,8 @@ fn notify_ready() -> Result<(), Box<dyn std::error::Error>> {
     if notifier < 3 || unsafe { libc::fcntl(notifier, libc::F_GETFD) } < 0 {
         return Err("invalid notification descriptor".into());
     }
+    // SAFETY: F_GETFD above verified that the inherited notification
+    // descriptor is open, and this borrow does not outlive the function.
     let notifier = unsafe { BorrowedFd::borrow_raw(notifier) };
     net::send(notifier, b"READY=1", SendFlags::NOSIGNAL)?;
     Ok(())

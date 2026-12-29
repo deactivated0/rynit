@@ -1580,12 +1580,11 @@ fn options(started: Instant) -> io::Result<Option<Options>> {
     }
     let config_fd = if let Some(fd) = config_fd {
         use std::os::fd::{FromRawFd, OwnedFd};
-        // SAFETY: F_GETFD checks the inherited slot before adoption.
-        if Some(fd) == handoff_fd
-            || Some(fd) == reexec_client_fd
-            || Some(fd) == rollback_fd
-            || unsafe { libc::fcntl(fd, libc::F_GETFD) } < 0
-        {
+        if Some(fd) == handoff_fd || Some(fd) == reexec_client_fd || Some(fd) == rollback_fd || {
+            // SAFETY: fd is an inherited raw descriptor number. F_GETFD
+            // reads its flags and does not dereference the caller's memory.
+            (unsafe { libc::fcntl(fd, libc::F_GETFD) }) < 0
+        } {
             return Err(invalid("invalid inherited configuration slot".into()));
         }
         // SAFETY: PID 1 supplies a distinct sealed configuration slot in its

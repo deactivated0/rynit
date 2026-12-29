@@ -4,6 +4,9 @@ version = "1.0.0"
 edition = "2024"
 license = "MIT"
 
+[lints]
+workspace = true
+
 [dependencies]
 libc = "0.2"
 rustix = { version = "1.1", features = ["event", "process", "time"] }

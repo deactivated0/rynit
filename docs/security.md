@@ -40,6 +40,13 @@ contract for unsafe functions, describing its pointer, lifetime, ABI, or
 process-state invariant. Review those comments with any change to the call or
 its surrounding ownership flow.
 
+The 2026-12-29 source inventory counted 180 unsafe blocks and 9 unsafe
+function/extern declarations across 32 Rust files. All-target, all-feature
+Clippy passes with undocumented unsafe blocks and unsafe operations inside
+unsafe functions denied. The [audit checkpoint](unsafe-audit-20261229.md)
+records the inventory, descriptor-ownership changes, and limits; these static
+checks document invariants but do not prove the code sound.
+
 - `BorrowedFd` values created from raw numbers must refer to an open descriptor
   held by another owner for the entire borrow. `OwnedFd::from_raw_fd` is used
   only for a newly returned unique descriptor or an explicit ownership

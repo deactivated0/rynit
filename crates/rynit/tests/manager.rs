@@ -1941,6 +1941,7 @@ fn control_listener_backs_off_instead_of_spinning_on_fd_exhaustion() {
     clients.push(queued);
     std::thread::sleep(Duration::from_millis(50));
 
+    // SAFETY: sysconf reads a process-wide constant and does not dereference pointers.
     let ticks_per_second = unsafe { libc::sysconf(libc::_SC_CLK_TCK) };
     assert!(ticks_per_second > 0);
     let before = process_cpu_ticks(pid);

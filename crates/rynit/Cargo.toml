@@ -5,6 +5,9 @@ edition = "2024"
 license = "MIT"
 description = "An event-driven Linux init and service supervisor"
 
+[lints]
+workspace = true
+
 [features]
 pgo-dump = []
 fuzzing = []

@@ -5,6 +5,7 @@
 //! subset; other states are rejected until their descriptor and lifecycle
 //! restoration is implemented.
 
+use rustix::fs::fstat;
 use rustix::io::{FdFlags, fcntl_getfd, fcntl_setfd};
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
@@ -253,20 +254,16 @@ pub unsafe fn read_rollback_info(manifest_fd: i32) -> io::Result<RollbackInfo> {
     if manifest_fd < 3 {
         return Err(invalid("rollback manifest descriptor is invalid"));
     }
+    // SAFETY: the caller's contract requires this inherited manifest
+    // descriptor to be open and exclusively transferred for startup.
+    let manifest_borrowed = unsafe { BorrowedFd::borrow_raw(manifest_fd) };
     // Bound the size before using the generic sealed-memfd reader, which also
     // supports the much larger manager-state snapshot format.
-    // SAFETY: zero is a valid initial value for stat and fstat writes it.
-    let mut stat: libc::stat = unsafe { std::mem::zeroed() };
-    if unsafe { libc::fstat(manifest_fd, &mut stat) } == -1 {
-        return Err(io::Error::last_os_error());
-    }
+    let stat = fstat(manifest_borrowed)?;
     let max_bytes = ROLLBACK_HEADER_LEN + MAX_ENTRIES * ROLLBACK_ENTRY_LEN;
     if stat.st_size < ROLLBACK_HEADER_LEN as i64 || stat.st_size as u128 > max_bytes as u128 {
         return Err(invalid("rollback manifest length is out of bounds"));
     }
-    // SAFETY: fstat confirmed the descriptor is open and the reader only uses
-    // pread on this same descriptor without changing its offset.
-    let manifest_borrowed = unsafe { BorrowedFd::borrow_raw(manifest_fd) };
     let payload = read_sealed_memfd(manifest_borrowed)?;
     if payload.len() < ROLLBACK_HEADER_LEN
         || &payload[..8] != ROLLBACK_MAGIC
@@ -436,12 +433,7 @@ pub fn sealed_memfd(payload: &[u8]) -> io::Result<OwnedFd> {
 /// offset. The size is checked before allocating, and short reads are rejected
 /// so a concurrently corrupted or substituted object cannot be accepted.
 pub fn read_sealed_memfd(fd: BorrowedFd<'_>) -> io::Result<Vec<u8>> {
-    // SAFETY: zero is a valid initial value for `stat`, and fstat writes it on
-    // success for this borrowed live descriptor.
-    let mut stat: libc::stat = unsafe { std::mem::zeroed() };
-    if unsafe { libc::fstat(fd.as_raw_fd(), &mut stat) } == -1 {
-        return Err(io::Error::last_os_error());
-    }
+    let stat = fstat(fd)?;
     if stat.st_size <= 0 || stat.st_size as u128 > MAX_HANDOFF_BYTES as u128 {
         return Err(invalid("handoff payload length is out of bounds"));
     }
@@ -5156,16 +5148,8 @@ mod tests {
 
     #[test]
     fn rollback_bundle_restores_replaced_descriptor_numbers() {
-        let mut pipe = [-1; 2];
-        // SAFETY: pipe writes two owned descriptor numbers into this array.
-        assert_eq!(
-            unsafe { libc::pipe2(pipe.as_mut_ptr(), libc::O_CLOEXEC) },
-            0
-        );
-        // SAFETY: pipe2 returned two new descriptors owned by this test.
-        let read_end = unsafe { OwnedFd::from_raw_fd(pipe[0]) };
-        // SAFETY: pipe2 returned two new descriptors owned by this test.
-        let write_end = unsafe { OwnedFd::from_raw_fd(pipe[1]) };
+        let (read_end, write_end) =
+            rustix::pipe::pipe_with(rustix::pipe::PipeFlags::CLOEXEC).unwrap();
         let original = read_end.as_raw_fd();
         let bundle = create_rollback_bundle(&[original]).unwrap();
         // SAFETY: forget the original owners before adopting the entire bundle.
@@ -5186,39 +5170,16 @@ mod tests {
         unsafe { restore_rollback_descriptors(&info) }.unwrap();
         assert!(!fcntl_getfd(&restored).unwrap().contains(FdFlags::CLOEXEC));
         let value = [0x53u8];
-        // SAFETY: write_end is a live pipe descriptor and value is readable.
-        assert_eq!(
-            unsafe { libc::write(write_end.as_raw_fd(), value.as_ptr().cast(), value.len(),) },
-            1
-        );
+        assert_eq!(rustix::io::write(&write_end, &value).unwrap(), 1);
         let mut received = [0u8; 1];
-        // SAFETY: restored is the pipe's read descriptor and received is
-        // writable for the requested single byte.
-        assert_eq!(
-            unsafe {
-                libc::read(
-                    restored.as_raw_fd(),
-                    received.as_mut_ptr().cast(),
-                    received.len(),
-                )
-            },
-            1
-        );
+        assert_eq!(rustix::io::read(&restored, &mut received).unwrap(), 1);
         assert_eq!(received, value);
     }
 
     #[test]
     fn rollback_manifest_rejects_unsealed_and_malformed_payloads() {
-        let mut pipe = [-1; 2];
-        // SAFETY: pipe writes two owned descriptor numbers into this array.
-        assert_eq!(
-            unsafe { libc::pipe2(pipe.as_mut_ptr(), libc::O_CLOEXEC) },
-            0
-        );
-        // SAFETY: pipe2 returned two new descriptors owned by this test.
-        let read_end = unsafe { OwnedFd::from_raw_fd(pipe[0]) };
-        // SAFETY: pipe2 returned two new descriptors owned by this test.
-        let _write_end = unsafe { OwnedFd::from_raw_fd(pipe[1]) };
+        let (read_end, _write_end) =
+            rustix::pipe::pipe_with(rustix::pipe::PipeFlags::CLOEXEC).unwrap();
         let mut malformed = Vec::new();
         malformed.extend_from_slice(ROLLBACK_MAGIC);
         malformed.extend_from_slice(&ROLLBACK_VERSION.to_le_bytes());

@@ -4,6 +4,9 @@ version = "1.0.0"
 edition = "2024"
 license = "MIT"
 
+[lints]
+workspace = true
+
 [dependencies]
 rynit = { path = "../rynit" }
 libc = "0.2"
