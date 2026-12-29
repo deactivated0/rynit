@@ -7,6 +7,7 @@ use crate::{config, ipc, logs::Filter, scheduler};
 use rustix::event::epoll::EventFlags as E;
 use rustix::fd::{AsRawFd, OwnedFd};
 use rustix::net::{self, SocketAddrUnix, SocketFlags};
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::fs::{self, File, OpenOptions};
 use std::io;
@@ -353,12 +354,8 @@ impl Manager {
                 "reload would remove the configured default target",
             ));
         }
-        let positions: Vec<_> = self
-            .graph
-            .units
-            .iter()
-            .map(|unit| next.lookup(&unit.name))
-            .collect();
+        let mut positions = super::try_vec_with_capacity(self.graph.units.len())?;
+        positions.extend(self.graph.units.iter().map(|unit| next.lookup(&unit.name)));
         let target = positions[self.target]
             .ok_or_else(|| io::Error::other("reload would remove the boot target"))?;
         if let Some(job) = &self.isolation {
@@ -404,10 +401,65 @@ impl Manager {
             }
         }
 
-        let mut states: Vec<super::Service> = (0..next.units.len())
-            .map(|_| super::Service::default())
-            .collect();
         let next_unit_count = next.units.len();
+        let mut states = super::try_vec_with_capacity(next_unit_count)?;
+        states.resize_with(next_unit_count, super::Service::default);
+        let dependencies = super::try_vec_with_capacity(next_unit_count)?;
+
+        let mut process_capacity = 0;
+        let mut source_capacity = MAX_CLIENTS;
+        let mut storage_capacity = 0;
+        for unit in &next.units {
+            process_capacity += usize::from(unit.kind.is_service() || unit.kind.is_storage_job());
+            source_capacity += super::source_capacity_for_unit(
+                unit,
+                self.async_launch,
+                self.system && self.cgroup_root.is_some(),
+            );
+            storage_capacity += usize::from(
+                self.storage_jobs.is_some() && (unit.storage_startup || unit.kind.is_storage_job()),
+            );
+        }
+
+        // Preflight graph-sized event-loop state before replacing the live
+        // graph. Reload can grow a graph beyond its startup size, so its next
+        // activation and scheduling burst must not trigger infallible growth.
+        self.activation_seen
+            .try_reserve(next_unit_count.saturating_sub(self.activation_seen.len()))
+            .map_err(io::Error::other)?;
+        self.activation_selected
+            .try_reserve(next_unit_count.saturating_sub(self.activation_selected.len()))
+            .map_err(io::Error::other)?;
+        self.loss_stack
+            .try_reserve(next_unit_count.saturating_sub(self.loss_stack.len()))
+            .map_err(io::Error::other)?;
+        self.ready
+            .try_reserve(next_unit_count.saturating_sub(self.ready.len()))
+            .map_err(io::Error::other)?;
+        self.storage_ready
+            .try_reserve(storage_capacity.saturating_sub(self.storage_ready.len()))
+            .map_err(io::Error::other)?;
+
+        self.pids
+            .try_reserve(process_capacity.saturating_sub(self.pids.len()))
+            .map_err(io::Error::other)?;
+        self.sources
+            .try_reserve(source_capacity.saturating_sub(self.sources.len()))
+            .map_err(io::Error::other)?;
+
+        let mut mounts = BTreeMap::new();
+        for (&old, &identity) in &self.mounts {
+            if let Some(new) = positions[old] {
+                mounts.insert(new, identity);
+            }
+        }
+        let mut pending_unmounts = BTreeSet::new();
+        for &old in &self.pending_unmounts {
+            if let Some(new) = positions[old] {
+                pending_unmounts.insert(new);
+            }
+        }
+
         let masked_units = super::mask_index(&next, &self.boot_config.masked)?;
         self.deadlines.prepare_capacity(next_unit_count)?;
         self.reload_deadlines.prepare_capacity(next_unit_count)?;
@@ -430,14 +482,8 @@ impl Manager {
                 *index = new;
             }
         }
-        self.mounts = std::mem::take(&mut self.mounts)
-            .into_iter()
-            .filter_map(|(old, identity)| positions[old].map(|new| (new, identity)))
-            .collect();
-        self.pending_unmounts = std::mem::take(&mut self.pending_unmounts)
-            .into_iter()
-            .filter_map(|old| positions[old])
-            .collect();
+        self.mounts = mounts;
+        self.pending_unmounts = pending_unmounts;
         self.sources.retain(|_, source| {
             let index = match source {
                 Source::Log(reader) => &mut reader.unit,
@@ -476,6 +522,7 @@ impl Manager {
         self.graph = next;
         self.masked_units = masked_units;
         self.states = states;
+        self.dependencies = dependencies;
         self.activation_seen.resize(self.states.len(), false);
         self.activation_seen.fill(false);
         self.activation_selected.clear();
