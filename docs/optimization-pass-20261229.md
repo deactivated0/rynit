@@ -80,3 +80,29 @@ the second preflight fails. The full workspace suite passes 407 tests,
 including 57 manager integration tests; formatting and strict Clippy pass.
 This proves the allocation property and reload behavior, not a timing gain.
 KVM timing remains unavailable because this account cannot access `/dev/kvm`.
+
+## Fallible manager startup reservations
+
+Manager initialization now uses fallible reservation for its unit-indexed
+state and dependency vectors, adaptive boot-duration storage, mask index,
+ready heaps, PID and source maps, and the reusable epoll event buffer. The
+mask index reserves enough capacity for every graph unit while keeping its
+logical length trimmed to the highest masked unit. With the 4,096-unit graph
+limit, it requests 512 bytes of mask capacity on x86-64; the allocator may
+round that up. Reservation errors propagate through manager startup rather
+than relying on infallible capacity constructors for these structures.
+
+During reload, the new mask index is built against the candidate graph before
+the current graph is replaced. Deadline queues separately preflight both
+capacities before either queue is reset. This reduces avoidable allocation
+panics and preserves the current graph and live deadline entries if those
+preflight reservations fail. `scheduler::boot_units` and dynamically growing
+standard-library maps/sets still have allocations outside this bounded
+reservation path; this change is not a complete OOM-proofing claim.
+
+The new impossible-capacity test passed, the mask-index test verifies the
+reserved capacity, all 408 workspace tests passed (including 57 manager
+integration tests), and strict Clippy and formatting passed. No RSS or
+startup-latency comparison has been measured, and no performance improvement
+is claimed. Current KVM timing is unavailable because the account cannot
+access `/dev/kvm`.
