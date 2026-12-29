@@ -50,8 +50,19 @@ if (( trace )); then
     stty -F /dev/ttyS1 115200 raw -echo clocal
     mount -t tracefs tracefs /sys/kernel/tracing
     trace_dir=/sys/kernel/tracing
+    if [[ $manager == rynit ]]; then
+        # The trace is streamed through a serial chardev and can take longer
+        # than an ordinary service start. Keep this diagnostic-only oneshot
+        # deadline above the export time so tracing does not look like a boot
+        # readiness failure.
+        sed -i 's/^TimeoutStartSec=30s$/TimeoutStartSec=300s/' \
+            /etc/rynit/system/ready.service
+    fi
     echo 0 > "$trace_dir/tracing_on"
-    echo 4096 > "$trace_dir/buffer_size_kb"
+    # Trace-only runs can generate hundreds of thousands of PID 1 syscall
+    # events while starting the guest workload. Reserve 64 MiB per vCPU so
+    # the diagnostic can report a complete trace instead of failing on loss.
+    echo 65536 > "$trace_dir/buffer_size_kb"
     echo mono > "$trace_dir/trace_clock"
     echo 1 > "$trace_dir/set_event_pid"
     echo 1 > "$trace_dir/events/raw_syscalls/sys_enter/enable"

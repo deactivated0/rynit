@@ -804,3 +804,40 @@ performance measurements. No GPU or gaming performance test was run.
 The immutable supplementary-group list is now shared between unit clones and child pre-exec closures. Empty lists allocate nothing; nonempty launch paths clone an `Arc` rather than copy the group array. This saves 8 inline bytes per unit on x86_64 and removes a configured-group vector allocation from each start/restart. The legacy graph-cache bytes remain unchanged and are checked byte-for-byte. This changes the Rust field type from `Vec<u32>` to `SupplementaryGroups`; direct assignment callers need `.into()`. The 246 library tests include a regression for no-allocation empty storage and shared clone identity. Manager and CLI tests, workspace target checks, strict Clippy, formatting, both release builds, and the Artix TCG smoke passed. The VM verified effective groups in a running service and clean shutdown. No speedup is claimed from measurements.
 
 Evidence: verification log, smoke report, QCOW2 check, and overlay.
+
+## Current continuation checkpoint (2026-12-29)
+
+The Rynit `1.0.0-3` package and Dinit `0.23.0-1` completed 30 alternating
+KVM pairs on an Artix console workload. The public README and benchmark guide
+now show the medians in plain language; the detailed report includes full
+distributions, paired median-rank intervals, sanitized numeric samples, and
+the direct-kernel/host limitations. This is a release-package baseline built
+from `e537c75`, not an exact build of current HEAD. Dinit reached this fixture's
+service-ready marker sooner. Rynit's shutdown and PID 1 memory measurements
+were lower; the complete boot-to-login interval did not establish a winner.
+
+The current `exec_reload_reports_failure_and_enforces_the_service_deadline`
+test passed in both the host runner and a targeted Artix KVM guest (1 passed,
+59 filtered). Its 500 ms deadline and assertions were retained. The original
+package-check failure still has no captured stderr, so its root cause is
+unconfirmed. The VM harness now exposes this test as a targeted
+`--manager-test` option so a future failure can be reproduced in Artix without
+running every package check.
+
+A one-pair trace-only Artix KVM run verified the loss-checked gzip trace
+transport end to end: a 55.5 MiB Rynit trace arrived intact in a 1.5 MiB
+payload, and all trace transport/statistics tests passed. This intrusive run
+recorded 310,838 `epoll_pwait` calls during the roughly 1.75-second readiness
+interval. That count is a profiling lead, not a boot-time result; the event
+source and cause still need to be isolated before changing the manager.
+The full raw trace remains in the ignored Games2 run directory.
+
+Next, identify the event source behind the repeated `epoll_pwait` calls, then
+determine whether the current 79 ms Rynit/Dinit service-readiness gap is in
+manager scheduling or the shared mount/network workload. Keep any optimization
+only after a matched before/after KVM run. The compared package predates later
+code changes, so an exact-HEAD rerun is still needed after the measured change.
+
+No GPU or passthrough test was run. Build, VM, benchmark, and cache files
+remain under Games2; the temporary `/dev/kvm` ACL was removed after the guest
+run.

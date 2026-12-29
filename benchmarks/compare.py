@@ -2,6 +2,8 @@
 """Compare PID 1 on one Artix image using a shared console workload."""
 
 import argparse
+import gzip
+import io
 import json
 from math import comb
 import os
@@ -34,6 +36,42 @@ PERF_RECORD = re.compile(
     r"context-switches=(\d+) page-faults=(\d+)$"
 )
 PERF_ERROR = re.compile(r"^RYNIT_COMPARE_PERF_ERROR (.+)$")
+
+
+def extract_syscall_trace(serial: bytes) -> tuple[bytes, bytes]:
+    """Decode the size-framed gzip trace and return its remaining serial data."""
+    loss_marker = b"RYNIT_TRACE_LOSS=0\n"
+    if serial.count(loss_marker) != 1:
+        raise ValueError("missing or duplicate loss-checked syscall trace marker")
+    size_marker = b"RYNIT_TRACE_GZIP_BYTES="
+    if serial.count(size_marker) != 1:
+        raise ValueError("missing or duplicate syscall trace byte count")
+    size_start = serial.find(size_marker) + len(size_marker)
+    line_end = serial.find(b"\n", size_start)
+    if line_end < 0:
+        raise ValueError("syscall trace byte count is incomplete")
+    try:
+        compressed_size = int(serial[size_start:line_end])
+    except ValueError as error:
+        raise ValueError("syscall trace byte count is invalid") from error
+    if not 0 < compressed_size <= 256 * 1024 * 1024:
+        raise ValueError("syscall trace compressed size is outside the limit")
+    payload_start = line_end + 1
+    payload_end = payload_start + compressed_size
+    complete_marker = b"\nRYNIT_TRACE_GZIP_COMPLETE\n"
+    if not serial.startswith(complete_marker, payload_end):
+        raise ValueError("compressed syscall trace is truncated or incomplete")
+    try:
+        expanded = bytearray()
+        with gzip.GzipFile(fileobj=io.BytesIO(serial[payload_start:payload_end])) as stream:
+            while chunk := stream.read(1024 * 1024):
+                if len(expanded) + len(chunk) > 512 * 1024 * 1024:
+                    raise ValueError("expanded syscall trace exceeds the size limit")
+                expanded.extend(chunk)
+    except (OSError, EOFError) as error:
+        raise ValueError(f"could not decompress syscall trace: {error}") from error
+    remainder_start = payload_end + len(complete_marker)
+    return bytes(expanded), serial[remainder_start:]
 
 
 def qemu_disk_cache_mode():
@@ -195,7 +233,7 @@ def capture(options, label, log, signal_path=None):
     manager = "rynit" if options.builds or options.graph_cache or options.launch else label
     command = lab.qemu(options.image, options.memory, options.cpus, snapshot=True)
     extra = f"rynit.compare={manager} rynit.target=compare.target"
-    diagnostics = log.with_suffix(".trace" if options.trace else ".diagnostics")
+    diagnostics = log.with_suffix(".trace.raw" if options.trace else ".diagnostics")
     if options.trace:
         extra += " rynit.compare_trace=1"
     if options.unit_timings:
@@ -266,6 +304,14 @@ def capture(options, label, log, signal_path=None):
     try:
         console = log.read_bytes()
         diagnostic_output = diagnostics.read_bytes()
+        if options.trace:
+            trace_output, diagnostic_output = extract_syscall_trace(diagnostic_output)
+            trace_path = log.with_suffix(".trace")
+            serial_path = log.with_suffix(".serial")
+            trace_path.write_bytes(b"RYNIT_TRACE_LOSS=0\n" + trace_output + b"\nRYNIT_TRACE_COMPLETE\n")
+            serial_path.write_bytes(diagnostic_output)
+            report["syscall_trace_file"] = str(trace_path)
+            report["trace_serial_file"] = str(serial_path)
         report.update(read_ready(diagnostic_output, manager))
         if options.perf_counters:
             report.update(read_perf_counters(diagnostic_output))
@@ -284,11 +330,6 @@ def capture(options, label, log, signal_path=None):
         if options.launch:
             if report.get("launch_mode") != label:
                 raise ValueError("unexpected manager launch mode")
-        if options.trace:
-            data = diagnostics.read_text(errors="replace")
-            trace_start = data.find("RYNIT_TRACE_LOSS=0\n")
-            if trace_start < 0 or "RYNIT_TRACE_COMPLETE" not in data[trace_start:]:
-                raise ValueError("missing or incomplete loss-checked syscall trace")
         if options.trace_paths:
             data = log.with_suffix(".paths").read_text(errors="replace")
             if not re.search(r"RYNIT_COMPARE_PATH_TRACE_ATTACHED\s+pid=\s*[1-9]\d*", data):

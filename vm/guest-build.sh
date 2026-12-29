@@ -86,6 +86,7 @@ if [[ -f "$seed/manager-tests" ]]; then
     fi
     for manager_test in "${manager_tests[@]}"; do
         case "$manager_test" in
+            exec_reload_reports_failure_and_enforces_the_service_deadline|\
             dependency_listing_includes_its_marker_within_the_byte_limit|\
             restart_budget_resets_after_a_stable_run) ;;
             *)

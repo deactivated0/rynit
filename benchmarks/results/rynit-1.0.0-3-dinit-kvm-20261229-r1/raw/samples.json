@@ -1,0 +1,1022 @@
+[
+  {
+    "pair": 1,
+    "order": [
+      "rynit",
+      "dinit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 7236607754,
+      "pid1_dispatch_host_ms": 9270.209865,
+      "manager_to_ready_ms": 1241.230331,
+      "login_ready_ms": 11677.222501,
+      "poweroff_ms": 219.04804700000022,
+      "pid1_rss_kib": 3472,
+      "pid1_pss_kib": 2016,
+      "pid1_read_calls": 2195,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 7112615371,
+      "pid1_dispatch_host_ms": 9277.886064,
+      "manager_to_ready_ms": 1130.750188,
+      "login_ready_ms": 11394.402231,
+      "poweroff_ms": 2336.134610000001,
+      "pid1_rss_kib": 4268,
+      "pid1_pss_kib": 3002,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 2,
+    "order": [
+      "dinit",
+      "rynit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6619686978,
+      "pid1_dispatch_host_ms": 8720.623462,
+      "manager_to_ready_ms": 1237.760442,
+      "login_ready_ms": 10979.773883,
+      "poweroff_ms": 169.41774299999997,
+      "pid1_rss_kib": 3348,
+      "pid1_pss_kib": 1892,
+      "pid1_read_calls": 2194,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 7563194954,
+      "pid1_dispatch_host_ms": 9786.243213,
+      "manager_to_ready_ms": 1196.744803,
+      "login_ready_ms": 12561.632032,
+      "poweroff_ms": 2067.8438349999997,
+      "pid1_rss_kib": 4296,
+      "pid1_pss_kib": 3003,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 3,
+    "order": [
+      "rynit",
+      "dinit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6750559250,
+      "pid1_dispatch_host_ms": 8961.10196,
+      "manager_to_ready_ms": 1284.0693,
+      "login_ready_ms": 11818.721374,
+      "poweroff_ms": 281.243097999999,
+      "pid1_rss_kib": 3604,
+      "pid1_pss_kib": 2148,
+      "pid1_read_calls": 2195,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 6661601691,
+      "pid1_dispatch_host_ms": 8799.184202,
+      "manager_to_ready_ms": 1130.972395,
+      "login_ready_ms": 11014.624878,
+      "poweroff_ms": 1739.5501540000005,
+      "pid1_rss_kib": 4300,
+      "pid1_pss_kib": 3007,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 4,
+    "order": [
+      "dinit",
+      "rynit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6721586631,
+      "pid1_dispatch_host_ms": 9032.143107,
+      "manager_to_ready_ms": 1290.034891,
+      "login_ready_ms": 11813.181099,
+      "poweroff_ms": 295.71205700000064,
+      "pid1_rss_kib": 3344,
+      "pid1_pss_kib": 1888,
+      "pid1_read_calls": 2194,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 6729798253,
+      "pid1_dispatch_host_ms": 9005.898053,
+      "manager_to_ready_ms": 1201.868254,
+      "login_ready_ms": 11541.389471,
+      "poweroff_ms": 2284.221861,
+      "pid1_rss_kib": 4304,
+      "pid1_pss_kib": 3011,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 5,
+    "order": [
+      "rynit",
+      "dinit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6280659518,
+      "pid1_dispatch_host_ms": 8486.451138,
+      "manager_to_ready_ms": 1230.163581,
+      "login_ready_ms": 11219.177295,
+      "poweroff_ms": 327.6137369999997,
+      "pid1_rss_kib": 3468,
+      "pid1_pss_kib": 2012,
+      "pid1_read_calls": 2195,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 7028041546,
+      "pid1_dispatch_host_ms": 9249.30746,
+      "manager_to_ready_ms": 1208.298336,
+      "login_ready_ms": 11398.766058,
+      "poweroff_ms": 2209.6558750000004,
+      "pid1_rss_kib": 4304,
+      "pid1_pss_kib": 3011,
+      "pid1_read_calls": 2161,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 6,
+    "order": [
+      "dinit",
+      "rynit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6863785842,
+      "pid1_dispatch_host_ms": 9042.775955,
+      "manager_to_ready_ms": 1204.881376,
+      "login_ready_ms": 11917.856454,
+      "poweroff_ms": 334.4953459999997,
+      "pid1_rss_kib": 3412,
+      "pid1_pss_kib": 1956,
+      "pid1_read_calls": 2197,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 6966732786,
+      "pid1_dispatch_host_ms": 9591.547998,
+      "manager_to_ready_ms": 1306.506238,
+      "login_ready_ms": 12147.768731,
+      "poweroff_ms": 1871.3377529999998,
+      "pid1_rss_kib": 4296,
+      "pid1_pss_kib": 3002,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 7,
+    "order": [
+      "rynit",
+      "dinit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6357661939,
+      "pid1_dispatch_host_ms": 8443.889437,
+      "manager_to_ready_ms": 1287.38567,
+      "login_ready_ms": 11796.397203,
+      "poweroff_ms": 272.7425779999994,
+      "pid1_rss_kib": 3344,
+      "pid1_pss_kib": 1888,
+      "pid1_read_calls": 2195,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 7316668396,
+      "pid1_dispatch_host_ms": 9370.326923,
+      "manager_to_ready_ms": 1097.808676,
+      "login_ready_ms": 11739.250382,
+      "poweroff_ms": 2276.410624,
+      "pid1_rss_kib": 4296,
+      "pid1_pss_kib": 3003,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 8,
+    "order": [
+      "dinit",
+      "rynit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6487661146,
+      "pid1_dispatch_host_ms": 8473.324554,
+      "manager_to_ready_ms": 1228.247077,
+      "login_ready_ms": 11363.274975,
+      "poweroff_ms": 351.06531500000165,
+      "pid1_rss_kib": 3532,
+      "pid1_pss_kib": 2076,
+      "pid1_read_calls": 2195,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 7970735980,
+      "pid1_dispatch_host_ms": 10181.121129,
+      "manager_to_ready_ms": 1097.485519,
+      "login_ready_ms": 13583.783727,
+      "poweroff_ms": 2574.242655,
+      "pid1_rss_kib": 4300,
+      "pid1_pss_kib": 3008,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 9,
+    "order": [
+      "rynit",
+      "dinit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6549685249,
+      "pid1_dispatch_host_ms": 8747.89466,
+      "manager_to_ready_ms": 1257.391997,
+      "login_ready_ms": 11656.104786,
+      "poweroff_ms": 334.26713199999904,
+      "pid1_rss_kib": 3476,
+      "pid1_pss_kib": 2020,
+      "pid1_read_calls": 2196,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 7147182111,
+      "pid1_dispatch_host_ms": 9300.77408,
+      "manager_to_ready_ms": 1177.191444,
+      "login_ready_ms": 11384.064746,
+      "poweroff_ms": 1557.264697999999,
+      "pid1_rss_kib": 4272,
+      "pid1_pss_kib": 2979,
+      "pid1_read_calls": 2161,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 10,
+    "order": [
+      "dinit",
+      "rynit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6557637844,
+      "pid1_dispatch_host_ms": 8773.942948,
+      "manager_to_ready_ms": 1270.337832,
+      "login_ready_ms": 11191.868526,
+      "poweroff_ms": 340.14453799999865,
+      "pid1_rss_kib": 3348,
+      "pid1_pss_kib": 1892,
+      "pid1_read_calls": 2195,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 7759698080,
+      "pid1_dispatch_host_ms": 9993.74301,
+      "manager_to_ready_ms": 1109.129652,
+      "login_ready_ms": 12100.533114,
+      "poweroff_ms": 2258.7771699999994,
+      "pid1_rss_kib": 4300,
+      "pid1_pss_kib": 3007,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 11,
+    "order": [
+      "rynit",
+      "dinit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6275675499,
+      "pid1_dispatch_host_ms": 8565.141955,
+      "manager_to_ready_ms": 1195.689264,
+      "login_ready_ms": 11080.227793,
+      "poweroff_ms": 329.3994160000002,
+      "pid1_rss_kib": 3536,
+      "pid1_pss_kib": 2080,
+      "pid1_read_calls": 2194,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 7189368974,
+      "pid1_dispatch_host_ms": 9712.065015,
+      "manager_to_ready_ms": 1173.913686,
+      "login_ready_ms": 11839.562423,
+      "poweroff_ms": 2004.6468590000004,
+      "pid1_rss_kib": 4300,
+      "pid1_pss_kib": 3007,
+      "pid1_read_calls": 2161,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 12,
+    "order": [
+      "dinit",
+      "rynit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6245554195,
+      "pid1_dispatch_host_ms": 8486.335799,
+      "manager_to_ready_ms": 1197.444847,
+      "login_ready_ms": 10860.166307,
+      "poweroff_ms": 307.11558199999854,
+      "pid1_rss_kib": 3536,
+      "pid1_pss_kib": 2080,
+      "pid1_read_calls": 2194,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 7287613911,
+      "pid1_dispatch_host_ms": 9616.440146,
+      "manager_to_ready_ms": 1129.943636,
+      "login_ready_ms": 12084.231115,
+      "poweroff_ms": 1753.537085,
+      "pid1_rss_kib": 4304,
+      "pid1_pss_kib": 3011,
+      "pid1_read_calls": 2161,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 13,
+    "order": [
+      "rynit",
+      "dinit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6602741301,
+      "pid1_dispatch_host_ms": 8775.077688,
+      "manager_to_ready_ms": 1252.880875,
+      "login_ready_ms": 11248.630314,
+      "poweroff_ms": 336.5571810000001,
+      "pid1_rss_kib": 3536,
+      "pid1_pss_kib": 2080,
+      "pid1_read_calls": 2194,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 6542223439,
+      "pid1_dispatch_host_ms": 8829.960491,
+      "manager_to_ready_ms": 1265.614511,
+      "login_ready_ms": 11827.16735,
+      "poweroff_ms": 1887.622057999999,
+      "pid1_rss_kib": 4296,
+      "pid1_pss_kib": 3006,
+      "pid1_read_calls": 2161,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 14,
+    "order": [
+      "dinit",
+      "rynit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6533657842,
+      "pid1_dispatch_host_ms": 9188.883511,
+      "manager_to_ready_ms": 1252.966596,
+      "login_ready_ms": 11767.261648,
+      "poweroff_ms": 336.81675499999983,
+      "pid1_rss_kib": 3536,
+      "pid1_pss_kib": 2080,
+      "pid1_read_calls": 2194,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 6833146726,
+      "pid1_dispatch_host_ms": 9103.835815,
+      "manager_to_ready_ms": 1241.231904,
+      "login_ready_ms": 11307.80733,
+      "poweroff_ms": 2148.8858869999985,
+      "pid1_rss_kib": 4292,
+      "pid1_pss_kib": 2999,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 15,
+    "order": [
+      "rynit",
+      "dinit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6369714361,
+      "pid1_dispatch_host_ms": 8574.980471,
+      "manager_to_ready_ms": 1258.983372,
+      "login_ready_ms": 11087.077431,
+      "poweroff_ms": 321.78622499999983,
+      "pid1_rss_kib": 3536,
+      "pid1_pss_kib": 2080,
+      "pid1_read_calls": 2194,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 6620614229,
+      "pid1_dispatch_host_ms": 8814.354958,
+      "manager_to_ready_ms": 1295.852623,
+      "login_ready_ms": 11932.705548,
+      "poweroff_ms": 1626.8530800000008,
+      "pid1_rss_kib": 4296,
+      "pid1_pss_kib": 3003,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 16,
+    "order": [
+      "dinit",
+      "rynit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6188622821,
+      "pid1_dispatch_host_ms": 8777.314887,
+      "manager_to_ready_ms": 1319.319182,
+      "login_ready_ms": 11612.741891,
+      "poweroff_ms": 334.2804269999997,
+      "pid1_rss_kib": 3532,
+      "pid1_pss_kib": 2076,
+      "pid1_read_calls": 2196,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 6980278979,
+      "pid1_dispatch_host_ms": 9212.947293,
+      "manager_to_ready_ms": 1211.73886,
+      "login_ready_ms": 11594.471676,
+      "poweroff_ms": 2286.014623000001,
+      "pid1_rss_kib": 4296,
+      "pid1_pss_kib": 3003,
+      "pid1_read_calls": 2161,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 17,
+    "order": [
+      "rynit",
+      "dinit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6590663938,
+      "pid1_dispatch_host_ms": 8852.351929,
+      "manager_to_ready_ms": 1208.402472,
+      "login_ready_ms": 11280.672903,
+      "poweroff_ms": 374.6974449999998,
+      "pid1_rss_kib": 3476,
+      "pid1_pss_kib": 2021,
+      "pid1_read_calls": 2195,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 6905800173,
+      "pid1_dispatch_host_ms": 9143.834637,
+      "manager_to_ready_ms": 1153.099482,
+      "login_ready_ms": 11547.316854,
+      "poweroff_ms": 1692.2468379999991,
+      "pid1_rss_kib": 4300,
+      "pid1_pss_kib": 3007,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 18,
+    "order": [
+      "dinit",
+      "rynit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 7433585781,
+      "pid1_dispatch_host_ms": 9637.435157,
+      "manager_to_ready_ms": 1289.37369,
+      "login_ready_ms": 12759.252255,
+      "poweroff_ms": 361.04385700000057,
+      "pid1_rss_kib": 3528,
+      "pid1_pss_kib": 2072,
+      "pid1_read_calls": 2194,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 6982642102,
+      "pid1_dispatch_host_ms": 9515.486855,
+      "manager_to_ready_ms": 1211.251515,
+      "login_ready_ms": 11676.198962,
+      "poweroff_ms": 1791.3853550000003,
+      "pid1_rss_kib": 4308,
+      "pid1_pss_kib": 3018,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 19,
+    "order": [
+      "rynit",
+      "dinit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6734687919,
+      "pid1_dispatch_host_ms": 8990.581029,
+      "manager_to_ready_ms": 1273.521344,
+      "login_ready_ms": 12079.217011,
+      "poweroff_ms": 354.5326030000015,
+      "pid1_rss_kib": 3344,
+      "pid1_pss_kib": 1888,
+      "pid1_read_calls": 2195,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 7075321553,
+      "pid1_dispatch_host_ms": 9293.252503,
+      "manager_to_ready_ms": 1153.637711,
+      "login_ready_ms": 11741.559878,
+      "poweroff_ms": 2046.773530999999,
+      "pid1_rss_kib": 4300,
+      "pid1_pss_kib": 3007,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 20,
+    "order": [
+      "dinit",
+      "rynit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6694635976,
+      "pid1_dispatch_host_ms": 8827.554952,
+      "manager_to_ready_ms": 1358.686088,
+      "login_ready_ms": 11845.753416,
+      "poweroff_ms": 340.8300130000007,
+      "pid1_rss_kib": 3348,
+      "pid1_pss_kib": 1892,
+      "pid1_read_calls": 2194,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 6804329627,
+      "pid1_dispatch_host_ms": 9033.801183,
+      "manager_to_ready_ms": 1195.761459,
+      "login_ready_ms": 12072.542969,
+      "poweroff_ms": 2559.4902760000004,
+      "pid1_rss_kib": 4308,
+      "pid1_pss_kib": 3015,
+      "pid1_read_calls": 2161,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 21,
+    "order": [
+      "rynit",
+      "dinit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6718606563,
+      "pid1_dispatch_host_ms": 8840.351579,
+      "manager_to_ready_ms": 1230.329632,
+      "login_ready_ms": 11242.775491,
+      "poweroff_ms": 329.15262599999915,
+      "pid1_rss_kib": 3532,
+      "pid1_pss_kib": 2076,
+      "pid1_read_calls": 2195,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 6989517163,
+      "pid1_dispatch_host_ms": 9473.143611,
+      "manager_to_ready_ms": 1167.221122,
+      "login_ready_ms": 11602.191941,
+      "poweroff_ms": 1538.2572810000001,
+      "pid1_rss_kib": 4296,
+      "pid1_pss_kib": 3003,
+      "pid1_read_calls": 2161,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 22,
+    "order": [
+      "dinit",
+      "rynit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6751617590,
+      "pid1_dispatch_host_ms": 9029.169638,
+      "manager_to_ready_ms": 1225.941431,
+      "login_ready_ms": 11282.27368,
+      "poweroff_ms": 323.72616800000105,
+      "pid1_rss_kib": 3600,
+      "pid1_pss_kib": 2144,
+      "pid1_read_calls": 2195,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 6880352063,
+      "pid1_dispatch_host_ms": 9070.185145,
+      "manager_to_ready_ms": 1130.558118,
+      "login_ready_ms": 11540.079418,
+      "poweroff_ms": 2038.947134,
+      "pid1_rss_kib": 4304,
+      "pid1_pss_kib": 3011,
+      "pid1_read_calls": 2161,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 23,
+    "order": [
+      "rynit",
+      "dinit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6966609497,
+      "pid1_dispatch_host_ms": 9197.074101,
+      "manager_to_ready_ms": 1275.165007,
+      "login_ready_ms": 11642.884043,
+      "poweroff_ms": 348.47861100000046,
+      "pid1_rss_kib": 3412,
+      "pid1_pss_kib": 1956,
+      "pid1_read_calls": 2195,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 7485234726,
+      "pid1_dispatch_host_ms": 9724.674615,
+      "manager_to_ready_ms": 1174.88615,
+      "login_ready_ms": 12117.882656,
+      "poweroff_ms": 2038.1972770000011,
+      "pid1_rss_kib": 4300,
+      "pid1_pss_kib": 3007,
+      "pid1_read_calls": 2161,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 24,
+    "order": [
+      "dinit",
+      "rynit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6556664375,
+      "pid1_dispatch_host_ms": 8703.966769,
+      "manager_to_ready_ms": 1220.778977,
+      "login_ready_ms": 11424.10679,
+      "poweroff_ms": 349.8811710000009,
+      "pid1_rss_kib": 3408,
+      "pid1_pss_kib": 1953,
+      "pid1_read_calls": 2195,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 7612046080,
+      "pid1_dispatch_host_ms": 9816.208227,
+      "manager_to_ready_ms": 1130.988265,
+      "login_ready_ms": 12373.90494,
+      "poweroff_ms": 2070.3090470000006,
+      "pid1_rss_kib": 4304,
+      "pid1_pss_kib": 3011,
+      "pid1_read_calls": 2161,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 25,
+    "order": [
+      "rynit",
+      "dinit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 7836627290,
+      "pid1_dispatch_host_ms": 10355.603762,
+      "manager_to_ready_ms": 1263.663431,
+      "login_ready_ms": 12862.113808,
+      "poweroff_ms": 408.3931699999994,
+      "pid1_rss_kib": 3476,
+      "pid1_pss_kib": 2020,
+      "pid1_read_calls": 2195,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 6674822576,
+      "pid1_dispatch_host_ms": 8931.497292,
+      "manager_to_ready_ms": 1129.912487,
+      "login_ready_ms": 11346.241975,
+      "poweroff_ms": 1623.3985549999998,
+      "pid1_rss_kib": 4292,
+      "pid1_pss_kib": 2999,
+      "pid1_read_calls": 2161,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 26,
+    "order": [
+      "dinit",
+      "rynit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6674596180,
+      "pid1_dispatch_host_ms": 8852.067748,
+      "manager_to_ready_ms": 1241.103904,
+      "login_ready_ms": 11782.532103,
+      "poweroff_ms": 365.11307300000044,
+      "pid1_rss_kib": 3532,
+      "pid1_pss_kib": 2076,
+      "pid1_read_calls": 2195,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 6743611411,
+      "pid1_dispatch_host_ms": 8925.11272,
+      "manager_to_ready_ms": 1168.586854,
+      "login_ready_ms": 11162.935627,
+      "poweroff_ms": 1757.419025000001,
+      "pid1_rss_kib": 4276,
+      "pid1_pss_kib": 2983,
+      "pid1_read_calls": 2161,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 27,
+    "order": [
+      "rynit",
+      "dinit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6323683545,
+      "pid1_dispatch_host_ms": 8551.046266,
+      "manager_to_ready_ms": 1268.348751,
+      "login_ready_ms": 11013.169668,
+      "poweroff_ms": 309.38193599999977,
+      "pid1_rss_kib": 3540,
+      "pid1_pss_kib": 2084,
+      "pid1_read_calls": 2197,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 7902228766,
+      "pid1_dispatch_host_ms": 10074.34496,
+      "manager_to_ready_ms": 1229.353402,
+      "login_ready_ms": 12960.640728,
+      "poweroff_ms": 1636.3899000000001,
+      "pid1_rss_kib": 4300,
+      "pid1_pss_kib": 3007,
+      "pid1_read_calls": 2161,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 28,
+    "order": [
+      "dinit",
+      "rynit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6587675793,
+      "pid1_dispatch_host_ms": 8808.468075,
+      "manager_to_ready_ms": 1280.465349,
+      "login_ready_ms": 11133.356622,
+      "poweroff_ms": 329.25558399999863,
+      "pid1_rss_kib": 3468,
+      "pid1_pss_kib": 2012,
+      "pid1_read_calls": 2194,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 7022799990,
+      "pid1_dispatch_host_ms": 9199.500414,
+      "manager_to_ready_ms": 1200.694663,
+      "login_ready_ms": 11447.588259,
+      "poweroff_ms": 1581.336983000001,
+      "pid1_rss_kib": 4296,
+      "pid1_pss_kib": 3003,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 29,
+    "order": [
+      "rynit",
+      "dinit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 6470693505,
+      "pid1_dispatch_host_ms": 8666.163322,
+      "manager_to_ready_ms": 1230.939407,
+      "login_ready_ms": 11068.49321,
+      "poweroff_ms": 299.6263680000011,
+      "pid1_rss_kib": 3536,
+      "pid1_pss_kib": 2080,
+      "pid1_read_calls": 2195,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 7104581334,
+      "pid1_dispatch_host_ms": 9202.166339,
+      "manager_to_ready_ms": 1173.409711,
+      "login_ready_ms": 11560.07171,
+      "poweroff_ms": 1471.753381999999,
+      "pid1_rss_kib": 4284,
+      "pid1_pss_kib": 2991,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  },
+  {
+    "pair": 30,
+    "order": [
+      "dinit",
+      "rynit"
+    ],
+    "rynit": {
+      "pid1_dispatch_guest_boottime_ns": 7002559803,
+      "pid1_dispatch_host_ms": 9394.897573,
+      "manager_to_ready_ms": 1241.259716,
+      "login_ready_ms": 12032.845717,
+      "poweroff_ms": 386.8666809999995,
+      "pid1_rss_kib": 3412,
+      "pid1_pss_kib": 1956,
+      "pid1_read_calls": 2194,
+      "shutdown_forced": false,
+      "shutdown_root_read_only": true,
+      "managed_mounts_remaining": 0,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    },
+    "dinit": {
+      "pid1_dispatch_guest_boottime_ns": 6823335487,
+      "pid1_dispatch_host_ms": 9118.387214,
+      "manager_to_ready_ms": 1206.698204,
+      "login_ready_ms": 11256.695324,
+      "poweroff_ms": 1618.9660660000009,
+      "pid1_rss_kib": 4304,
+      "pid1_pss_kib": 3011,
+      "pid1_read_calls": 2160,
+      "qemu_status": 0,
+      "pid1_build": "installed"
+    }
+  }
+]

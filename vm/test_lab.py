@@ -961,6 +961,7 @@ class RootPartitionTests(unittest.TestCase):
         self.assertEqual(
             MANAGER_TEST_FILTERS,
             (
+                "exec_reload_reports_failure_and_enforces_the_service_deadline",
                 "dependency_listing_includes_its_marker_within_the_byte_limit",
                 "restart_budget_resets_after_a_stable_run",
             ),

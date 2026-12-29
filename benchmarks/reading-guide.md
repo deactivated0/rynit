@@ -19,6 +19,7 @@ This guide explains the labels used in the project README, the benchmark overvie
 | Kernel starts → init starts | Time from the Linux kernel beginning work until the program that starts services begins. |
 | Init starts → `login:` appears | Time spent after the init program starts until the console shows a login prompt. |
 | VM powers on → `login:` appears | Time from starting the virtual machine until its console shows the login prompt. |
+| QEMU starts → `login:` appears | Time from the benchmark harness launching QEMU until the guest shows the login prompt. If QEMU loads the kernel directly, this does not include firmware or bootloader time. |
 | `login:` appears → shell can run commands | Time from the prompt appearing until a user has logged in and can run a command. |
 | Services ready / target ready | Time until the services selected for that test report that they are ready. This does not automatically mean a user can log in or that a desktop is ready. |
 | Desktop ready | Time until the desktop components named by that test report are running and usable for its checks. |

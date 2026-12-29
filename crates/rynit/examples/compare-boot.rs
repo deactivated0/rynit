@@ -1,15 +1,16 @@
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use rustix::fs::inotify::{self, CreateFlags, WatchFlags};
 use rustix::time::{ClockId, clock_gettime};
-use std::fs::{self, OpenOptions};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::fd::{AsFd, AsRawFd, BorrowedFd};
 use std::os::linux::net::SocketAddrExt;
 use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::net::{SocketAddr, UnixDatagram, UnixListener, UnixStream};
 use std::os::unix::process::CommandExt;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 const RUNTIME: &str = "/run/rynit-compare";
@@ -448,13 +449,41 @@ fn export_trace() -> io::Result<()> {
                 .and_then(|value| value.trim().parse().ok())
                 .ok_or_else(|| invalid("missing ftrace loss counter"))?;
             if value != 0 {
-                return Err(invalid("ftrace buffer lost events"));
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!(
+                        "ftrace buffer lost events: {name} {}={value}",
+                        field.trim_end_matches(':')
+                    ),
+                ));
             }
         }
     }
     serial.write_all(b"RYNIT_TRACE_LOSS=0\n")?;
-    io::copy(&mut fs::File::open(trace.join("trace"))?, &mut serial)?;
-    serial.write_all(b"\nRYNIT_TRACE_COMPLETE\n")?;
+    let compressed_path = Path::new(RUNTIME).join("syscall-trace.gz");
+    let compressed_output = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&compressed_path)?;
+    let status = Command::new("/usr/bin/gzip")
+        .args(["-1", "-c"])
+        .stdin(Stdio::from(File::open(trace.join("trace"))?))
+        .stdout(Stdio::from(compressed_output))
+        .status()?;
+    if !status.success() {
+        let _ = fs::remove_file(&compressed_path);
+        return Err(invalid("gzip syscall trace compression failed"));
+    }
+    let mut compressed = File::open(&compressed_path)?;
+    let compressed_bytes = compressed.metadata()?.len();
+    writeln!(serial, "RYNIT_TRACE_GZIP_BYTES={compressed_bytes}")?;
+    let copied = io::copy(&mut compressed, &mut serial)?;
+    fs::remove_file(&compressed_path)?;
+    if copied != compressed_bytes {
+        return Err(invalid("compressed syscall trace was truncated"));
+    }
+    serial.write_all(b"\nRYNIT_TRACE_GZIP_COMPLETE\n")?;
     // SAFETY: serial owns the open trace-output TTY descriptor.
     if unsafe { libc::tcdrain(serial.as_raw_fd()) } != 0 {
         return Err(io::Error::last_os_error());
@@ -694,7 +723,14 @@ fn report() -> io::Result<()> {
         .split_ascii_whitespace()
         .any(|part| part == "rynit.compare_trace=1")
     {
-        export_trace()?;
+        if let Err(error) = export_trace() {
+            if let Ok(path) = diagnostics_tty()
+                && let Ok(mut serial) = OpenOptions::new().write(true).open(path)
+            {
+                let _ = writeln!(serial, "RYNIT_TRACE_EXPORT_ERROR {error}");
+            }
+            return Err(error);
+        }
     }
     let (rss, pss) = process_memory(Path::new("/proc/1"))?;
     let (supervisor_rss, supervisor_pss, supervisor_count) =

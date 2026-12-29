@@ -10,31 +10,31 @@ Rynit can run as system PID 1 or as a per-user service manager. It supervises se
 
 ## Linux init systems and benchmark scope
 
-The first table says whether each test VM reached its expected screen or service marker. **That tells us whether the test worked, not how fast it was.** To compare speed, each system needs 30 timed boots with the same services and VM settings. No current-version timed boots are available yet, so the current table does not show a speed winner.
+The first table says whether each test VM reached its expected screen or service marker. **That tells us whether the test worked, not how fast it was.** A current Rynit 1.0.0-3 versus Dinit 0.23.0-1 comparison completed 30 alternating KVM pairs on the same Artix console workload. Other current-version comparisons still have no timed samples. This single workload does not establish an overall speed winner.
 
 | System being tested | Did it reach the expected screen or service? | Timed boots completed (30 needed) | Can this test compare speed? |
 | --- | --- | ---: | --- |
-| systemd | Yes — services and login appeared (Arch VM) | 0 / 30 | No timed result |
+| systemd | Yes — services and login appeared (Arch VM) | 0 / 30 | No current timed result |
 | SysVinit | No — its startup program was not built | 0 / 30 | No timed result |
 | OpenRC | Yes — services and login appeared (Artix VM) | 0 / 30 | No timed result |
 | runit | Yes — services and login appeared (Artix VM) | 0 / 30 | No timed result |
 | s6 and s6-rc | Yes — services and login appeared (Artix VM) | 0 / 30 | No timed result |
-| Dinit | Yes — services and login appeared (Artix VM) | 0 / 30 | No timed result |
+| Dinit | Yes — services and login appeared (Artix VM) | 30 / 30 | Matched console timing available; see [report](benchmarks/results/rynit-1.0.0-3-dinit-kvm-20261229-r1/README.md) |
 | BusyBox init | Yes — init, services, and login appeared (Arch VM) | 0 / 30 | No timed result |
 | GNU Shepherd | No — its service setup was not ready to run | 0 / 30 | No timed result |
 | Finit | Yes — two checks reached the service and login markers (Arch VM) | 0 / 30 | No timed result |
-| Rynit | Yes — login, recovery, and logging checks passed. [Details](benchmarks/results/manager-large-graph-tcg-r1/README.md) | 0 / 30 | No timed result |
+| Rynit | Yes — login, recovery, and logging checks passed. [Details](benchmarks/results/manager-large-graph-tcg-r1/README.md) | 30 / 30 | Matched console timing available; see [report](benchmarks/results/rynit-1.0.0-3-dinit-kvm-20261229-r1/README.md) |
 
-A fair speed comparison needs the same service workload, VM resources, and finish point. This account cannot access hardware-accelerated KVM, so the current comparison has no valid timed boots and no speed ranking. See the [full scope report](benchmarks/results/linux-init-console-scope-r1/README.md) and [machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
+A fair speed comparison needs the same service workload, VM resources, and finish point. The current KVM result compares Rynit with Dinit only. It used direct kernel launch, so it excludes firmware and bootloader time; it ran on a Ryzen 5 3600 host with a 7.4.0-lfs-x86_64 host kernel, not the target CachyOS kernel. See the [current paired report](benchmarks/results/rynit-1.0.0-3-dinit-kvm-20261229-r1/README.md), the [full scope report](benchmarks/results/linux-init-console-scope-r1/README.md), and its [historical machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
 
 ### Boot, login, command, and shutdown times
 
-These six times have **not been measured** for any system yet. The startup program is the part that starts and watches services. Times are in milliseconds (ms): 1,000 ms equals one second. A smaller time means that event happened sooner. “Not measured” does not mean zero. See the [plain-language benchmark guide](benchmarks/reading-guide.md) for the terms used in the detailed reports.
+The numbers below are medians from 30 paired KVM boots for Rynit and Dinit. Other systems remain “Not measured.” The startup program is the part that starts and watches services. Times are in milliseconds (ms): 1,000 ms equals one second. A smaller time means that event happened sooner. “Not measured” does not mean zero. The VM was started with a direct kernel command, so the third column starts when QEMU launches and excludes firmware and bootloader time. See the [plain-language benchmark guide](benchmarks/reading-guide.md) and the [full paired report](benchmarks/results/rynit-1.0.0-3-dinit-kvm-20261229-r1/README.md).
 
-| System being tested | Kernel starts → init starts (ms) | Init starts → `login:` appears (ms) | VM powers on → `login:` appears (ms) | `login:` appears → shell can run commands (ms) | Service command starts → command returns (ms) | Shutdown requested → VM is off (ms) |
+| System being tested | Kernel starts → init starts (ms) | Init starts → `login:` appears (ms) | QEMU starts → `login:` appears (ms) | `login:` appears → shell can run commands (ms) | Service command starts → command returns (ms) | Shutdown requested → VM is off (ms) |
 |---|---|---|---|---|---|---|
-| Rynit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| Dinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
+| Rynit 1.0.0-3 | 6,596.7 | 2,546.7 | 11,518.4 | Not measured | Not measured | 334.3 |
+| Dinit 0.23.0-1 | 7,006.2 | 2,387.4 | 11,639.2 | Not measured | Not measured | 1,946.1 |
 | systemd (upstream) | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | Liberated systemd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | OpenRC | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
@@ -62,7 +62,7 @@ The latest Rynit size check used source commit `11b8d77` and measured the x86-64
 | BusyBox init | Not measured | Not measured |
 | GNU Shepherd | Not measured | Not measured |
 
-The size results compare two Rynit build profiles only. They do not establish that Rynit is smaller or faster than another init system. No boot time, service latency, RSS, or PSS was measured for those builds. See the [current binary-size report](benchmarks/results/current-binary-size-r2/README.md), [historical matched compiler report](benchmarks/results/compiler-lto-r1/README.md), and [compiler profile details](docs/compiler-profiles.md).
+The size results compare two Rynit build profiles only. They do not establish that Rynit is smaller or faster than another init system. A separate current Rynit/Dinit run measured PID 1 RSS and PSS; its results and limits are in the [current paired report](benchmarks/results/rynit-1.0.0-3-dinit-kvm-20261229-r1/README.md). See the [current binary-size report](benchmarks/results/current-binary-size-r2/README.md), [historical matched compiler report](benchmarks/results/compiler-lto-r1/README.md), and [compiler profile details](docs/compiler-profiles.md).
 
 ### Older init-manager memory results
 
@@ -80,7 +80,7 @@ This table compares only the main startup manager's memory. The s6, runit, and O
 
 ### Historical boot-speed context
 
-These older hardware-accelerated tests used Rynit `0.1.0-61` and ran 30 boots for each comparison. “Services ready” means the required test services said they were running. “Login prompt” means the console displayed `login:`. The values are the middle time from each set, in milliseconds; smaller means that event happened sooner. Each row is a separate test, not one overall ranking. These are not measurements of Rynit `1.0.0`. Current speed tests remain at 0 out of 30 for every system.
+These older hardware-accelerated tests used Rynit `0.1.0-61` and ran 30 boots for each comparison. “Services ready” means the required test services said they were running. “Login prompt” means the console displayed `login:`. The values are the middle time from each set, in milliseconds; smaller means that event happened sooner. Each row is a separate test, not one overall ranking. These are not measurements of Rynit `1.0.0`. The current Rynit/Dinit comparison is reported separately above; other current-version comparisons remain unmeasured.
 
 | System compared with Rynit | Rynit: required services ready (ms) | Other system: required services ready (ms) | Rynit: `login:` appears (ms) | Other system: `login:` appears (ms) | Repeated boots per system |
 | --- | ---: | ---: | ---: | ---: | ---: |
