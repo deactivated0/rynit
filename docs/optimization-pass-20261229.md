@@ -41,3 +41,19 @@ The early scanner retains the buffered reader and the largest line scanned.
 The shutdown scanner retains at most 4 MiB of mountinfo plus its path index.
 The timing and aggregate memory effect still need measurement in the normal
 benchmark environment. Keep performance claims tied to later measurements.
+
+## Dependency listing response bound
+
+The `list-dependencies` response limit is 55 KiB. The previous code checked
+the accumulated text only after appending a row and then appended a truncation
+marker, so a large graph could exceed the documented limit by one row plus
+the marker. The manager now removes the row that would leave insufficient
+space and includes the marker inside the 55 KiB bound.
+
+A manager integration test reloads a 1,025-unit dependency chain and verifies
+that the listing ends with the truncation marker and is no larger than
+55 KiB. The focused regression passed; all workspace test targets passed
+(including 56 manager integration tests), formatting passed, and strict
+workspace Clippy passed. This is a correctness and bounded-output change; no
+latency or allocation improvement is claimed. KVM boot timing remains
+unavailable because this account cannot access `/dev/kvm`.
