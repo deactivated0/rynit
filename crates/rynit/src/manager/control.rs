@@ -13,6 +13,9 @@ use std::io;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::time::{Duration, Instant};
 
+const DEPENDENCY_OUTPUT_LIMIT: usize = 55 * 1024;
+const DEPENDENCY_LIMIT_MARKER: &str = "… listing limited\n";
+
 pub(super) fn bind(user: bool, uid: u32) -> io::Result<(OwnedFd, File, SocketPath)> {
     let dir = ipc::runtime_dir(user)?;
     match fs::DirBuilder::new().mode(0o700).create(&dir) {
@@ -1299,6 +1302,7 @@ impl Manager {
         queued[root] = true;
         let mut todo = vec![(root, 0)];
         while let Some((id, depth)) = todo.pop() {
+            let row_start = out.len();
             let _ = writeln!(
                 out,
                 "{:indent$}{} ({})",
@@ -1307,8 +1311,9 @@ impl Manager {
                 self.states[id].phase.name(),
                 indent = depth * 2
             );
-            if out.len() > 55 * 1024 {
-                out.push_str("… listing limited\n");
+            if out.len() + DEPENDENCY_LIMIT_MARKER.len() > DEPENDENCY_OUTPUT_LIMIT {
+                out.truncate(row_start);
+                out.push_str(DEPENDENCY_LIMIT_MARKER);
                 break;
             }
             for &dep in self.graph.requires[id]
