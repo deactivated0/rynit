@@ -802,15 +802,8 @@ fn run_vm_reexec_test_client() -> i32 {
     } else {
         None
     };
-    // SAFETY: this VM-only client targets the numeric main PID it just read
-    // from the authenticated manager; the test unit installs this handler
-    // before writing its before marker, and the process identity is checked
-    // again immediately after the handoff.
-    if unsafe { libc::kill(service_pid_after as i32, libc::SIGUSR1) } == -1 {
-        return fail(
-            "service-log-signal",
-            &io::Error::last_os_error().to_string(),
-        );
+    if let Err(error) = signal_vm_reexec_service(service_pid_after) {
+        return fail("service-log-signal", &error.to_string());
     }
     let service_log_after_count =
         match wait_for_service_log("reexec-live.service", "RYNIT_LIVE_LOG_AFTER") {
@@ -821,13 +814,8 @@ fn run_vm_reexec_test_client() -> i32 {
         return fail("service-log-after", "service log marker was duplicated");
     }
     let secondary_log_after_count = if let Some((pid_before, _, _, _)) = secondary_after {
-        // SAFETY: this VM-only client targets the unchanged main PID it read
-        // from the authenticated manager and revalidated after handoff.
-        if unsafe { libc::kill(pid_before as i32, libc::SIGUSR1) } == -1 {
-            return fail(
-                "secondary-service-log-signal",
-                &io::Error::last_os_error().to_string(),
-            );
+        if let Err(error) = signal_vm_reexec_service(pid_before) {
+            return fail("secondary-service-log-signal", &error.to_string());
         }
         let count =
             match wait_for_service_log("reexec-live-simple.service", "RYNIT_MULTI_LOG_AFTER") {
@@ -853,13 +841,8 @@ fn run_vm_reexec_test_client() -> i32 {
         None
     };
     let notify_log_after_count = if let Some((pid, _, _, _)) = notify_after {
-        // SAFETY: the test service is an unchanged, live main PID that
-        // installed this handler before reporting READY=1.
-        if unsafe { libc::kill(pid as i32, libc::SIGUSR1) } == -1 {
-            return fail(
-                "notify-service-signal",
-                &io::Error::last_os_error().to_string(),
-            );
+        if let Err(error) = signal_vm_reexec_service(pid) {
+            return fail("notify-service-signal", &error.to_string());
         }
         match wait_for_service_log("reexec-live-notify.service", "RYNIT_NOTIFY_LOG_AFTER") {
             Ok(count) if count == 1 => Some(count),
@@ -1154,6 +1137,19 @@ fn service_main_pid(unit: &str) -> Result<u32, String> {
         .filter(|pid| *pid > 1)
         .ok_or_else(|| format!("live service did not report a main PID: {body}"))?;
     Ok(pid)
+}
+
+#[cfg(feature = "vm-reexec-test")]
+fn signal_vm_reexec_service(pid: u32) -> io::Result<()> {
+    let raw_pid = i32::try_from(pid).map_err(io::Error::other)?;
+    let pid = rustix::process::Pid::from_raw(raw_pid)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "service PID is invalid"))?;
+    let signal = rustix::process::Signal::USR1;
+    if let Ok(pidfd) = rustix::process::pidfd_open(pid, rustix::process::PidfdFlags::empty()) {
+        rustix::process::pidfd_send_signal(&pidfd, signal).map_err(io::Error::from)
+    } else {
+        rustix::process::kill_process(pid, signal).map_err(io::Error::from)
+    }
 }
 
 #[cfg(feature = "vm-reexec-test")]
@@ -1658,7 +1654,33 @@ mod panic_tests {
 
 #[cfg(all(test, feature = "vm-reexec-test"))]
 mod vm_reexec_test_parser_tests {
-    use super::{parse_activation_timer_remaining_ms, run_tmpfs_stats};
+    use super::{parse_activation_timer_remaining_ms, run_tmpfs_stats, signal_vm_reexec_service};
+
+    #[test]
+    fn rejects_invalid_service_pid_before_signaling() {
+        assert_eq!(
+            signal_vm_reexec_service(0).unwrap_err().kind(),
+            std::io::ErrorKind::InvalidInput
+        );
+        assert!(signal_vm_reexec_service(u32::MAX).is_err());
+    }
+
+    #[test]
+    fn sends_usr1_to_an_existing_service_pid() {
+        use std::os::unix::process::ExitStatusExt;
+
+        let mut child = std::process::Command::new("/usr/bin/sleep")
+            .arg("30")
+            .spawn()
+            .unwrap();
+        if let Err(error) = signal_vm_reexec_service(child.id()) {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("could not signal test service: {error}");
+        }
+        let status = child.wait().unwrap();
+        assert_eq!(status.signal(), Some(libc::SIGUSR1));
+    }
 
     #[test]
     fn tmpfs_statistics_report_bounded_usage_and_nonzero_block_size() {

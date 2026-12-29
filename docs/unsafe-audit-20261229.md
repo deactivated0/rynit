@@ -154,3 +154,19 @@ with the root read-only and no managed mounts; QEMU exited 0 and the linked
 image passed `qemu-img check`. The report contains the raw artifact locations
 and SHA-256 values. TCG timing and the scenario's 30 latency pairs are
 functional diagnostics only. No GPU or game test was run.
+
+## VM re-exec test signal handling (2026-12-29)
+
+The VM-only re-exec client now validates service PIDs with Rustix `Pid`, opens
+a pidfd and uses `pidfd_send_signal`, and falls back to `kill_process` when
+`pidfd_open` fails. This replaces three raw `libc::kill` calls,
+removes three unsafe blocks, prevents a `u32` service PID from being silently
+truncated to `i32`, and avoids PID reuse after pidfd acquisition. The source
+inventory is now 154 unsafe blocks, down from 157. The production PID 1 path
+is unchanged.
+
+Tests reject zero and out-of-range PIDs and verify signal delivery to a live
+child. All seven `rynit` binary tests with `vm-reexec-test` enabled passed;
+strict Clippy for that feature-enabled binary and formatting passed. This is a
+test-client safety change, not a PID 1 performance change. No VM was run for
+this follow-up.
