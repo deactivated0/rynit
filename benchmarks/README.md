@@ -1,6 +1,6 @@
 # Benchmarks
 
-The benchmark source, dated report narratives, and SVG plots are public project material. Raw serial traces, QEMU images, generated package archives, diagnostic dumps, and machine-local cache files are not part of the source repository. A report link to one of those local artifacts is retained as a label in the public copy, with the raw file omitted. Results remain tied to the source version, guest image, host, and workload recorded by each report; historical measurements do not establish Rynit 1.0.0 performance.
+The benchmark source, dated report narratives, and SVG plots are public project material. Raw serial traces, QEMU images, generated package archives, diagnostic dumps, and machine-local cache files are not part of the source repository. A report link to one of those local artifacts is retained as a label in the public copy, with the raw file omitted. Results remain tied to the source version, guest image, host, and workload recorded by each report; historical measurements do not establish Rynit 1.0.0 performance. See the [plain-language guide to benchmark tables](reading-guide.md) for definitions of timing, sample, and memory terms.
 
 The current-source runtime privacy rerun passed in an offline Artix TCG guest. It traced IPv4/IPv6 socket creation, verified redaction and service-output policy, exercised selected helpers and PID 1 re-execution, and shut down cleanly. Its measured TCG times are functional diagnostics only. See the [report and machine-readable result](results/privacy-runtime-r3/README.md).
 
@@ -12,13 +12,15 @@ Post-install functional boots then reached the Rynit default GRUB entry and the 
 
 ## Linux init systems and console benchmark scope
 
-The ten-system console matrix has no valid performance samples. The account cannot read or write `/dev/kvm`, and TCG runs are functional checks only. Eight systems have accepted functional evidence: Rynit `0.1.0-37`, Dinit, OpenRC, runit, s6/s6-rc, systemd, BusyBox init, and Finit (two passes). SysVinit source build did not produce the expected init executable. GNU Shepherd source fixture preparation stopped at its Fibers C compiler check. The first Rynit `1.0.0-1` package check reported one failed `ExecReload` assertion among 52 tests. Follow-up Artix TCG checks passed all 332 Rust tests. The matching-source package rerun also passed all 332 Rust tests, including its 52 manager integration tests in 64.71 seconds. Two current-source diagnostic runs then restored the original 500 ms timeout and passed all 53 manager tests, including the reported case. The first run exposed a missing Cargo manifest path in the VM helper build; the path fix passed the second TCG deploy, including fixture builds, shell completions and QCOW2 integrity. The original reload failure remains unreproduced and its root cause unconfirmed: the original trace omitted `rynctl` stderr. A separate release-binary TCG probe passed 10 idle and 30 CPU-loaded repetitions of the original 500 ms failure case. See the [matching-source package reruns](results/exec-reload-package-rerun-r1/README.md), [release-binary reload diagnostic](results/exec-reload-diagnostic-r1/README.md), and [scope report](results/linux-init-console-scope-r1/README.md). KVM benchmark boots started: 0; target: 30 per system; valid samples: 0/30 each. For PID 1 readiness, essential-service readiness, and serial TTY login, every system has `n=0`; mean, minimum, maximum, median, P95, P99, standard deviation, and 95% CI are unavailable, not 0 ms.
+The current ten-system speed comparison has no valid timed boots. This account cannot access the KVM device, and software-emulated TCG runs are used only to check function, not speed. The planned target is 30 timed boots per system; the current count is zero. For the meaning of each timing checkpoint and statistic, see the [plain-language guide](reading-guide.md).
+
+Functional checks have reached their expected markers for Rynit, Dinit, OpenRC, runit, s6/s6-rc, systemd, BusyBox init, and Finit. SysVinit did not produce its expected init executable, and GNU Shepherd's installed service modules could not be prepared. Rynit's `1.0.0-1` package check once failed an `ExecReload` assertion; later checks passed, but the original trace omitted the command's error output, so the cause is still unconfirmed. The [scope report](results/linux-init-console-scope-r1/README.md) has the full history and limits. The [matching-source package reruns](results/exec-reload-package-rerun-r1/README.md) and [release-binary reload diagnostic](results/exec-reload-diagnostic-r1/README.md) retain the follow-up evidence.
 
 The requested [six-phase timing table](../README.md#phase-by-phase-timing-table) shows kernel-to-PID 1, PID 1-to-login, boot-to-login, login-to-shell, command response, and shutdown for the same systems. These current phases are marked **Not measured**; the scope report defines the endpoints and keeps historical results with different timing boundaries separate.
 
 #### Simplified boot and shutdown comparison
 
-| Init system | Kernel → PID 1 | PID 1 → login: prompt | Boot → login: prompt | login: → shell prompt | Command response | Shutdown complete |
+| Init system | Kernel starts → init starts | Init starts → `login:` appears | Boot starts → `login:` appears | `login:` → shell is ready | `rynctl` command returns | Shutdown finishes |
 |---|---|---|---|---|---|---|
 | Rynit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | Dinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
@@ -32,6 +34,25 @@ The requested [six-phase timing table](../README.md#phase-by-phase-timing-table)
 | GNU Shepherd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 
 All values above are unavailable because the current comparison has no valid KVM timing samples. Functional TCG runs are excluded from performance results. The labels refer to the phase endpoints documented in the [machine-readable scope report](results/linux-init-console-scope-r1/performance-summary.json); historical studies use different endpoints and are listed separately below.
+
+#### Functional checks and timed runs by system
+
+This table summarizes the original software-emulation runner. Finit's two later standalone functional passes are recorded in the [scope report](results/linux-init-console-scope-r1/README.md); they are separate from this runner. The three timed-run counts are for init startup, required services becoming ready, and the serial login prompt, in that order.
+
+| Init system | Software-emulation checks passed in this runner | Valid timed boots (init / services / login) | Can timing statistics be calculated? |
+| --- | ---: | ---: | --- |
+| systemd | 1 | 0 / 0 / 0 | No; 0 timed runs |
+| SysVinit | 0 | 0 / 0 / 0 | No; build stopped before boot |
+| OpenRC | 1 | 0 / 0 / 0 | No; 0 timed runs |
+| runit | 1 | 0 / 0 / 0 | No; 0 timed runs |
+| s6/s6-rc | 1 | 0 / 0 / 0 | No; 0 timed runs |
+| Dinit | 1 | 0 / 0 / 0 | No; 0 timed runs |
+| BusyBox init | 1 | 0 / 0 / 0 | No; 0 timed runs |
+| GNU Shepherd | 0 | 0 / 0 / 0 | No; setup stopped before boot |
+| Finit | 0 | 0 / 0 / 0 | No; later checks are separate |
+| Rynit | 1 | 0 / 0 / 0 | No; legacy package fixture, no timed runs |
+
+The [scope report](results/linux-init-console-scope-r1/README.md) records the versions and guest setups. The machine-readable summary stores empty timing values because no valid speed samples exist. Separate historical tables below report older matched KVM runs; they are not results for current Rynit.
 
 At source commit `9c0a140`, the current-source host workspace `--all-targets` suite passed 408 tests: Rynit 357, compatibility 5, gaming policy 24, and migration 22. The Rynit count includes 57 manager integration tests. Formatting and strict workspace Clippy passed. These are host correctness checks, not Artix package validation or boot-performance samples. Account-file reads use fallible preallocation. The service deadline queues reserve before launch and preflight both queues before graph reload. Manager startup also reserves its graph-sized state, dependency, mask, readiness, PID, and source indexes, plus the epoll event buffer, through fallible APIs. The mask index retains compact length while reserving enough capacity for every graph unit. These changes harden failure paths and preallocate the deadline/ready hot path; no timing improvement is claimed because current KVM timing is unavailable. Early mount discovery streams `/proc/self/mountinfo` and stops once the seven required API mounts are found. Shutdown mount-list input is capped at 4 MiB. If the cap is exceeded, Rynit logs that root was not remounted read-only and continues the reboot path without its orderly unmount pass; this tradeoff is documented in the [current-source validation report](results/current-source-validation-r3/README.md). Four focused tests cover early termination, incomplete reads, and the shutdown input limit. See the [optimization notes](../docs/optimization-pass-20261229.md).
 
@@ -57,7 +78,7 @@ The later `1.0.0-3` Artix package build and package checks passed in a disposabl
 
 The current six-phase matrix above has no valid KVM samples for Rynit `1.0.0` or its comparators. These separate historical 30-pair KVM comparisons used Rynit `0.1.0-61`; the phase definitions differ from the six-phase matrix. Values are medians in milliseconds, shown as **Rynit / comparator**. “Manager → ready” is manager execution to the essential-workload marker. “QEMU launch → login” is QEMU process launch to the serial login prompt.
 
-| Init system and historical version | Manager → ready median (ms) | QEMU launch → login median (ms) | Pairs |
+| Init system and historical version | Services ready: Rynit / other init (ms) | Login prompt: Rynit / other init (ms) | Matched boot pairs |
 |---|---:|---:|---:|
 | Dinit `0.23.0-1` | 24.157 / 76.828 | 2,979.413 / 3,214.657 | 30 |
 | systemd (upstream) `262.2-1` | 9.649 / 222.992 | 2,480.451 / 2,688.393 | 30 |
@@ -75,7 +96,7 @@ These rows are independent matched experiments, not a single ranking: the system
 
 The latest stripped Rynit PID 1 binaries were 1,762,816 bytes (portable) and 1,408,432 bytes (compact), built from source commit `11b8d77`. The compact profile was 20.1% smaller in that build. Current comparable binary sizes and runtime memory measurements for competing init systems are unavailable. See the [source-specific build report and SHA-256 values](results/current-binary-size-r2/README.md).
 
-| Init system / build | Stripped PID 1 binary | Current boot samples | Current PID 1 RSS/PSS |
+| Init system / build | Init executable size (bytes) | Current timed boots | RAM used by init (RSS / PSS) |
 |---|---:|---:|---|
 | Rynit portable | 1,762,816 bytes | 0 | Not measured |
 | Rynit compact | 1,408,432 bytes | 0 | Not measured |
@@ -94,23 +115,6 @@ The [build report](results/current-binary-size-r2/README.md) records the source 
 ## Capability inheritance functional check
 
 An Artix TCG probe started Rynit as PID 1 with `CAP_CHOWN` ambient, then verified that a service with no capability directives inherited that ambient bit while `NoNewPrivileges=yes` was set. A second service with `AmbientCapabilities=` observed an empty ambient set. Both checks passed, and the guest powered off with the root filesystem read-only and no managed mounts remaining. This is privilege-boundary validation, not a performance sample. The VM had no network or GPU device. See the [report, pinned configuration, and result](results/ambient-capability-inheritance-r1/README.md).
-
-| Init system | Accepted TCG functional boots | Valid KVM samples: PID 1 / services / login | n per milestone | Mean / min / max / median / P95 / P99 / SD / 95% CI (ms) |
-| --- | ---: | ---: | ---: | --- |
-| systemd | 1 | 0 / 0 / 0 | 0 | unavailable |
-| SysVinit | 0 | 0 / 0 / 0 | 0 | unavailable; build blocked before boot |
-| OpenRC | 1 | 0 / 0 / 0 | 0 | unavailable |
-| runit | 1 | 0 / 0 / 0 | 0 | unavailable |
-| s6/s6-rc | 1 | 0 / 0 / 0 | 0 | unavailable |
-| dinit | 1 | 0 / 0 / 0 | 0 | unavailable |
-| BusyBox init | 1 | 0 / 0 / 0 | 0 | unavailable |
-| GNU Shepherd | 0 | 0 / 0 / 0 | 0 | unavailable; source setup blocked before boot |
-| Finit | 0 | 0 / 0 / 0 | 0 | unavailable; guest not integrated |
-| Rynit | 1 | 0 / 0 / 0 | 0 | unavailable; functional fixture contains legacy `0.1.0-37` |
-
-The [status report](results/linux-init-console-scope-r1/README.md) records versions, image/kernel hashes, workload and adapter differences, exact commands, raw trace checksums, discarded attempts, and blockers. The [machine-readable performance summary](results/linux-init-console-scope-r1/performance-summary.json) contains `null` for timing statistics because there are no valid samples.
-
-That scope report separately lists numeric historical 30-pair KVM results for Dinit, OpenRC, runit, s6/s6-rc, and systemd against Rynit `0.1.0-61`. It includes medians, paired intervals, and available mean, min/max, sample standard deviation, and P95 values. Those older runs are not measurements of Rynit `1.0.0` and are not pooled into a ranking; SysVinit, BusyBox init, GNU Shepherd, and Finit have no historical timing result there.
 
 `console_matrix.py` is the KVM-only runner for the ten-system follow-up. It requires a pinned init version, a QCOW2 image, and a guest `pacman -Q` package manifest for each selected system. It rejects manifests containing names from its desktop, compositor, and audio package blocklist; randomizes each round; requires at least 30 completed boots per system; and uses one fixed timeout for every attempt. It preserves failed attempts and serial traces, summarizes each milestone with mean, min, max, median, sample standard deviation, P95 (from 20 samples), P99 (from 100 samples), and an exact median confidence interval. Direct comparison groups require the same distribution, shared base, kernel, initramfs, common boot arguments, VM resources, workload, and timeout. Run configuration pins the repository commit and source hashes. The runner currently exits before starting if the account cannot open `/dev/kvm`; it never substitutes TCG timings.
 

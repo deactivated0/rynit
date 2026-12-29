@@ -6,30 +6,30 @@ Rynit is designed for Linux distributions across the spectrum, from Linux From S
 
 Rynit can run as system PID 1 or as a per-user service manager. It supervises services, coordinates startup and shutdown, manages cgroups, and provides a control CLI, structured logging, and boot analysis tools.
 
-**Portability is the project goal. Validation is narrower today.** Rynit 1.0.0 and its package integration have been validated on Artix Linux x86_64. Rynit targets all Linux distributions and systems. The init systems below are comparison targets for minimal console boots; each status distinguishes functional validation from performance measurement.
+**Portability is the project goal. Validation is narrower today.** Rynit 1.0.0 and its package integration have been validated on Artix Linux x86_64. Rynit targets all Linux distributions and systems. The init systems below are comparison targets for minimal console boots. A functional check asks whether a guest booted and reached its test markers; it does not measure speed. TCG is software emulation. KVM uses hardware acceleration and is required for the timing results in this comparison. See the [plain-language benchmark guide](benchmarks/reading-guide.md) for the terms used in the tables.
 
 ## Linux init systems and benchmark scope
 
-| Init system | TCG functional / test status | Valid KVM samples (kernel → PID 1 / PID 1 → login / service / login) | Boot-time statistics |
-| --- | ---: | ---: | --- |
-| systemd | 1 pass (Arch) | 0 / 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
-| SysVinit | 0; source build did not produce its expected init executable | 0 / 0 / 0 / 0 | n=0; no boot or timing |
-| OpenRC | 1 pass (Artix) | 0 / 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
-| runit | 1 pass (Artix) | 0 / 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
-| s6 and s6-rc | 1 pass (Artix) | 0 / 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
-| dinit | 1 pass (Artix) | 0 / 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
-| BusyBox init | 1 pass (Arch) | 0 / 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
-| GNU Shepherd | 0; source fixture build blocked | 0 / 0 / 0 / 0 | n=0; no boot or timing |
-| Finit | 2 passes (Arch; Finit 4.17) | 0 / 0 / 0 / 0 | n=0; median, P95, 95% CI unavailable |
-| Rynit | Current-source `1.0.0-3` Artix TCG package check passed 361 Rust tests, including 57 manager tests; direct smoke, Dinit recovery, and two-boot persistent logging checks passed. [Validation report](benchmarks/results/manager-large-graph-tcg-r1/README.md). Earlier checks covered PAM/elogind login and [headless labwc/PipeWire](benchmarks/results/artix-all-packages-tcg-r1/README.md#headless-desktop-integration-check). | 0 / 0 / 0 / 0 | n=0; current 1.0.0 unmeasured |
+| Init system | Functional check (software-emulated guest) | Valid timed boots (goal: 30) | Current speed result |
+| --- | --- | ---: | --- |
+| systemd | 1 guest reached the service-ready marker and login prompt (Arch) | 0 | Not measured |
+| SysVinit | Not booted; source build did not produce the init program | 0 | Not measured |
+| OpenRC | 1 guest reached the service-ready marker and login prompt (Artix) | 0 | Not measured |
+| runit | 1 guest reached the service-ready marker and login prompt (Artix) | 0 | Not measured |
+| s6 and s6-rc | 1 guest reached the service-ready marker and login prompt (Artix) | 0 | Not measured |
+| Dinit | 1 guest reached the service-ready marker and login prompt (Artix) | 0 | Not measured |
+| BusyBox init | 1 guest reached PID 1, service-ready, and login markers (Arch) | 0 | Not measured |
+| GNU Shepherd | Not booted; source fixture could not be prepared | 0 | Not measured |
+| Finit | 2 guests reached PID 1, service-ready, and login markers (Arch) | 0 | Not measured |
+| Rynit | Latest recorded Artix package run (`b694941`, `1.0.0-3`) passed 361 Rust tests; smoke boot, login, Dinit recovery, and persistent-log checks passed. [Details](benchmarks/results/manager-large-graph-tcg-r1/README.md) | 0 | Not measured |
 
-A fair comparison needs equivalent minimal console service workloads, fixed VM resources, and the same boot-to-login milestone. KVM benchmark boots started: 0; target: 30 per system; valid samples: 0/30 each. The four counts shown above are kernel-to-PID 1 marker, PID 1 marker-to-login prompt, essential-service readiness, and serial TTY login. Since each count is n=0, mean, minimum, maximum, median, P95, P99, standard deviation, and 95% confidence intervals are unavailable, not zero milliseconds. TCG was used only for functional checks; its timings are excluded. See the [scope report and detailed numeric summary](benchmarks/results/linux-init-console-scope-r1/README.md) and [machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
+A fair speed comparison needs the same service workload, VM resources, and finish point. There are currently 0 valid hardware-accelerated KVM timing boots out of 30 planned for each system, so there is no current timing average or ranking. The four timing checkpoints are init startup, login-prompt appearance, essential services becoming ready, and serial login. See the [full scope report](benchmarks/results/linux-init-console-scope-r1/README.md) and [machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
 
 ### Phase-by-phase timing table
 
-These six end-to-end phases are **Not measured** for every init system in the current scope. KVM access is unavailable to the benchmark account, and TCG timings are excluded. Each current sample count is `n=0`; see the scope report for fixture status, blockers, and historical measurements with different phase boundaries.
+These six end-to-end phases are **Not measured** for every init system in the current scope. KVM access is unavailable to the benchmark account, and software-emulated TCG timings are excluded. Each phase has 0 valid timing boots. “PID 1” is the first user-space process, the init manager; the [benchmark guide](benchmarks/reading-guide.md) explains each start and finish point.
 
-| Init system | Kernel → PID 1 | PID 1 → login: prompt | Boot → login: prompt | login: → shell prompt | Command response | Shutdown complete |
+| Init system | Kernel starts → init starts | Init starts → `login:` prompt | Boot starts → `login:` prompt | `login:` prompt → shell prompt | `rynctl` command returns | Shutdown finishes |
 |---|---|---|---|---|---|---|
 | Rynit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | Dinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
@@ -44,9 +44,9 @@ These six end-to-end phases are **Not measured** for every init system in the cu
 
 ### Binary size and resource snapshot
 
-The latest Rynit size build used source commit `11b8d77` and measured stripped x86-64 PID 1 binaries. The compact profile was 20.1% smaller than the portable profile. Current comparable sizes for other init systems are unavailable.
+The latest Rynit size build used source commit `11b8d77` and measured stripped x86-64 PID 1 executables. “Stripped” means debug-only information was removed from the file. The compact profile was 20.1% smaller than the portable profile. Current comparable sizes for other init systems are unavailable. RSS and PSS are two ways to estimate RAM used by a running process; neither was measured in this current comparison.
 
-| Init system / build | Stripped PID 1 binary | Current boot samples | Current PID 1 RSS/PSS |
+| Init system / build | Init executable file size | Current timed boots | RAM used by init (RSS / PSS) |
 |---|---:|---:|---|
 | Rynit portable | 1,762,816 bytes | 0 | Not measured |
 | Rynit compact | 1,408,432 bytes | 0 | Not measured |
@@ -64,9 +64,9 @@ The size results compare two Rynit build profiles only. They do not establish th
 
 ### Historical PID 1 memory context
 
-The following 30-pair console comparisons used Rynit `0.1.0-54`. Each row shows median PID 1 PSS at readiness within its own matched fixture; every comparison completed without failed boots. Dinit, s6, runit, and OpenRC use an Artix root. The systemd study uses an Arch root with the same Artix kernel. These values predate Rynit `1.0.0` and are not current-source measurements.
+The following 30-pair console comparisons used Rynit `0.1.0-54`. Each row shows how much RAM the init manager used when the test services were ready. PSS (KiB) shares memory pages proportionally between processes; smaller values mean less memory assigned to that process. Every comparison completed without failed boots. Dinit, s6, runit, and OpenRC use an Artix root. The systemd study uses an Arch root with the same Artix kernel. These values predate Rynit `1.0.0` and are not current-source measurements.
 
-| Init system | Rynit PID 1 PSS | Comparator PID 1 PSS | Matched report |
+| Init system | Rynit init memory (PSS, KiB) | Other init memory (PSS, KiB) | Matched report |
 |---|---:|---:|---|
 | Dinit | 1,603 KiB | 2,890 KiB | [Artix console](benchmarks/results/matched-dinit-current-source-r1/README.md) |
 | s6 | 1,604 KiB | 562 KiB | [Artix console](benchmarks/results/matched-s6-current-source-r1/README.md) |
@@ -78,16 +78,16 @@ This table compares PID 1 memory only. The s6, runit, and OpenRC reports also gi
 
 ### Historical boot-speed context
 
-The values below are medians in milliseconds from older 30-pair KVM comparisons of Rynit `0.1.0-61`. Each cell is **target / Rynit** from that pair series. “Service-ready” is manager execution to the essential-workload marker; “TTY login” is QEMU launch to the serial login prompt. These are separate historical experiments, not measurements of current Rynit `1.0.0` or a ranking across different guest distributions. Current-scope KVM samples remain 0/30 for every system.
+The values below are medians in milliseconds from older 30-pair KVM comparisons of Rynit `0.1.0-61`. Each pair is shown as **Rynit / other init**, matching the detailed benchmark report. “Services ready” ends when the shared test workload reports completion; “login prompt” ends when the serial `login:` text appears. Lower time means that milestone happened sooner. Each row is a separate historical experiment, not a measurement of current Rynit `1.0.0` or a ranking across different guest distributions. Current-scope KVM samples remain 0/30 for every system.
 
-| Init system | Historical service-ready median (target / Rynit, ms) | Historical TTY-login median (target / Rynit, ms) | Historical paired boots |
+| Init system | Services ready: Rynit / other init (ms) | Login prompt: Rynit / other init (ms) | Matched boot pairs |
 | --- | ---: | ---: | ---: |
-| systemd | 222.992 / 9.649 | 2,688.393 / 2,480.451 | 30 |
+| systemd | 9.649 / 222.992 | 2,480.451 / 2,688.393 | 30 |
 | SysVinit | unavailable | unavailable | 0 |
-| OpenRC | 1,601.481 / 753.432 | 6,172.398 / 5,131.065 | 30 |
-| runit | 271.288 / 246.210 | 3,921.688 / 4,025.722 | 30 |
-| s6 and s6-rc | 48.719 / 22.560 | 2,693.200 / 2,620.668 | 30 |
-| dinit | 76.828 / 24.157 | 3,214.657 / 2,979.413 | 30 |
+| OpenRC | 753.432 / 1,601.481 | 5,131.065 / 6,172.398 | 30 |
+| runit | 246.210 / 271.288 | 4,025.722 / 3,921.688 | 30 |
+| s6 and s6-rc | 22.560 / 48.719 | 2,620.668 / 2,693.200 | 30 |
+| dinit | 24.157 / 76.828 | 2,979.413 / 3,214.657 | 30 |
 | BusyBox init | unavailable | unavailable | 0 |
 | GNU Shepherd | unavailable | unavailable | 0 |
 | Finit | unavailable | unavailable | 0 |
