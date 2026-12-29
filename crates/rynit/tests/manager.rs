@@ -938,15 +938,16 @@ fn simple_and_exec_types_have_distinct_exec_failure_semantics() {
 }
 
 #[test]
-fn reaper_kills_orphaned_process_group_descendants_after_leader_exit() {
+fn reaper_drains_multiple_batches_and_kills_orphaned_descendants() {
+    const DESCENDANTS: usize = 80;
     let session = Session::new().unwrap();
-    let pid_file = session.root.join("orphan-child.pid");
+    let pid_file = session.root.join("orphan-children.pid");
     write(
         &session.root,
         "orphaned.service",
         &format!(
-            "[Service]\nType=oneshot\nExecStart=/usr/bin/sh -c '/usr/bin/sleep 30 & echo $! > {}; exit 0'\n",
-            pid_file.display()
+            "[Service]\nType=oneshot\nExecStart=/usr/bin/sh -c 'i=0; while [ \"$i\" -lt {DESCENDANTS} ]; do /usr/bin/sleep 30 & echo $!; i=$((i + 1)); done > {}'\n",
+            pid_file.display(),
         ),
     );
     let reload = session.ctl(&["daemon-reload"]);
@@ -954,19 +955,27 @@ fn reaper_kills_orphaned_process_group_descendants_after_leader_exit() {
     let start = session.ctl(&["start", "orphaned"]);
     assert!(start.status.success(), "{start:?}");
 
-    let child = fs::read_to_string(&pid_file)
+    let children: Vec<u32> = fs::read_to_string(&pid_file)
         .unwrap()
-        .trim()
-        .parse::<u32>()
-        .unwrap();
-    let proc_entry = PathBuf::from(format!("/proc/{child}"));
+        .lines()
+        .map(|line| line.parse().unwrap())
+        .collect();
+    assert_eq!(children.len(), DESCENDANTS);
     let until = Instant::now() + Duration::from_secs(2);
-    while proc_entry.exists() && Instant::now() < until {
+    while Instant::now() < until
+        && children
+            .iter()
+            .any(|child| PathBuf::from(format!("/proc/{child}")).exists())
+    {
         std::thread::sleep(Duration::from_millis(10));
     }
+    let survivors: Vec<_> = children
+        .iter()
+        .filter(|child| PathBuf::from(format!("/proc/{child}")).exists())
+        .collect();
     assert!(
-        !proc_entry.exists(),
-        "orphaned service descendant {child} survived leader reaping"
+        survivors.is_empty(),
+        "orphaned service descendants survived leader reaping: {survivors:?}"
     );
 }
 

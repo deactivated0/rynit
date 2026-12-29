@@ -49,6 +49,10 @@ its surrounding ownership flow.
 - The PID 1 fork path relies on the single-threaded manager and keeps the child
   on setup, `execve`, or `_exit` paths. It must not resume event-loop work in a
   child that shares inherited process state.
+- Child-exit handling pins the exited leader with `waitid(WNOWAIT)` while it
+  kills process-group or cgroup descendants, then reaps that specific child.
+  Each event-loop pass handles at most 64 exits; a full batch schedules another
+  pass. A host manager regression exercises this with 80 orphaned descendants.
 - Exec-confirmation readers require a setup marker followed by close-on-exec
   EOF; errno records and unexpected child exit fail startup. Unit tests cover
   marker ordering, setup/exec errors, early exit, and duplicate markers.
