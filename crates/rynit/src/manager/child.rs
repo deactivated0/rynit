@@ -1044,26 +1044,27 @@ impl Manager {
                     }
                 }
                 for (resource, limit) in [
-                    libc::RLIMIT_NOFILE,
-                    libc::RLIMIT_CORE,
-                    libc::RLIMIT_AS,
-                    libc::RLIMIT_NPROC,
+                    rustix::process::Resource::Nofile,
+                    rustix::process::Resource::Core,
+                    rustix::process::Resource::As,
+                    rustix::process::Resource::Nproc,
                 ]
                 .into_iter()
                 .zip(resource_limits)
                 {
                     if let Some((soft, hard)) = limit {
-                        let limit = libc::rlimit {
-                            rlim_cur: soft,
-                            rlim_max: hard,
-                        };
-                        if libc::setrlimit(resource, &limit) != 0 {
-                            return Err(io::Error::last_os_error());
-                        }
+                        rustix::process::setrlimit(
+                            resource,
+                            rustix::process::Rlimit {
+                                current: Some(soft),
+                                maximum: Some(hard),
+                            },
+                        )
+                        .map_err(io::Error::from)?;
                     }
                 }
-                if isolated_group && libc::setsid() < 0 {
-                    return Err(io::Error::last_os_error());
+                if isolated_group {
+                    rustix::process::setsid().map_err(io::Error::from)?;
                 }
                 if let Some(fd) = member_fd
                     && libc::write(fd, b"0".as_ptr().cast(), 1) != 1
@@ -1105,8 +1106,8 @@ impl Manager {
                 if capability_policy {
                     capabilities.finish(kept_capabilities)?;
                 }
-                if no_new_privileges && libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
-                    return Err(io::Error::last_os_error());
+                if no_new_privileges {
+                    rustix::thread::set_no_new_privs(true).map_err(io::Error::from)?;
                 }
                 if let Some(namespace) = &namespace {
                     namespace.enter_working_dir()?;

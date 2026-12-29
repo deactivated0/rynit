@@ -722,15 +722,14 @@ fn report() -> io::Result<()> {
     if cmdline
         .split_ascii_whitespace()
         .any(|part| part == "rynit.compare_trace=1")
+        && let Err(error) = export_trace()
     {
-        if let Err(error) = export_trace() {
-            if let Ok(path) = diagnostics_tty()
-                && let Ok(mut serial) = OpenOptions::new().write(true).open(path)
-            {
-                let _ = writeln!(serial, "RYNIT_TRACE_EXPORT_ERROR {error}");
-            }
-            return Err(error);
+        if let Ok(path) = diagnostics_tty()
+            && let Ok(mut serial) = OpenOptions::new().write(true).open(path)
+        {
+            let _ = writeln!(serial, "RYNIT_TRACE_EXPORT_ERROR {error}");
         }
+        return Err(error);
     }
     let (rss, pss) = process_memory(Path::new("/proc/1"))?;
     let (supervisor_rss, supervisor_pss, supervisor_count) =

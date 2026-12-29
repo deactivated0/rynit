@@ -170,3 +170,20 @@ child. All seven `rynit` binary tests with `vm-reexec-test` enabled passed;
 strict Clippy for that feature-enabled binary and formatting passed. This is a
 test-client safety change, not a PID 1 performance change. No VM was run for
 this follow-up.
+
+## Safe child launch policy syscalls (2026-12-29)
+
+The service child setup path now uses Rustix for `setrlimit`, `setsid`, and
+`PR_SET_NO_NEW_PRIVS`, replacing the corresponding raw libc calls. The
+configured limit order and values are unchanged. A manager integration test
+starts a oneshot service with `LimitNOFILE=64:128` and
+`NoNewPrivileges=yes`, then checks both values from inside the service.
+
+The serial workspace all-target suite passed 431 tests. Strict Clippy passed
+for all workspace targets and features with warnings denied, and formatting
+passed. One unrelated `collapsible_if` warning in the `compare-boot` example
+was fixed so that the strict all-target check could complete. These are host
+correctness and lint results; no Artix VM or performance run was done, and no
+boot-time improvement is claimed. Raw credential changes, descriptor flag
+updates, signal-mask setup, and the post-fork closure's full semantic audit
+remain open.

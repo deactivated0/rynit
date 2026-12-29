@@ -1393,6 +1393,22 @@ fn non_notifying_user_service_does_not_inherit_native_notification_environment()
 }
 
 #[test]
+fn service_launch_applies_resource_limits_and_no_new_privileges() {
+    let session = Session::new().unwrap();
+    write(
+        &session.root,
+        "launch-policy.service",
+        "[Service]\nType=oneshot\n\
+         ExecStart=/usr/bin/bash -c 'ulimit -n | grep -qx 64 && grep -q \"^NoNewPrivs:[[:space:]]*1$\" /proc/self/status'\n\
+         LimitNOFILE=64:128\nNoNewPrivileges=yes\n",
+    );
+    let reloaded = session.ctl(&["daemon-reload"]);
+    assert!(reloaded.status.success(), "{reloaded:?}");
+    let started = session.ctl(&["start", "launch-policy"]);
+    assert!(started.status.success(), "{started:?}");
+}
+
+#[test]
 fn environment_files_are_loaded_at_service_start_with_unit_values_taking_precedence() {
     let session = Session::new().unwrap();
     let env_file = session.root.join("worker.env");
