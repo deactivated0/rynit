@@ -781,11 +781,19 @@ restart regression waits up to eight seconds for the service to become active
 after two restarts. The VM harness suite passed 145 tests. A subsequent full
 Artix `makepkg check()` passed all 375 package tests, including all 60 manager
 tests, plus the shell-completion and CLI profile checks. Package creation and
-installation also passed. The enclosing deployment command then reached its
-1,800-second TCG limit while compiling auxiliary guest fixture executables, so
-it did not emit `RYNIT_DEPLOY_COMPLETE`; this is an incomplete deployment, not
-a failing Rynit test suite. TCG timings are not performance measurements. No
-GPU or gaming performance test was run.
+installation also passed. The initial enclosing deployment reached its
+1,800-second TCG limit while compiling auxiliary guest fixtures. A rerun with
+a 3,600-second allowance completed successfully: it emitted
+`RYNIT_DEPLOY_COMPLETE`, shut down QEMU with status 0, and passed `qemu-img
+check`. The resulting current-source Artix image is
+`/mnt/Games2/rynit/vm/state/artix-ryniti-current-source-tcg-r1-20261229.qcow2`;
+the three Rynit, services, and tools packages are in the adjacent
+`packages/artix-ryniti-current-source-tcg-r1-20261229/` directory. A smoke boot
+of that image reached `smoke.target` and the serial login prompt, completed
+the service checks, and powered off cleanly (QEMU status 0, no forced
+shutdown). Its reported target-ready and login-prompt times were 3,237 ms and
+23,586 ms under TCG. Those are functional-test diagnostics only, not boot
+performance measurements. No GPU or gaming performance test was run.
 
 ## Shared supplementary-group policy (2026-12-26)
 

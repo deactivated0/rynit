@@ -110,11 +110,16 @@ test waits for active state plus two restarts with an eight-second upper bound.
 The VM harness suite passed 145 tests. A subsequent Artix `makepkg check()`
 passed all 375 package tests, including all 60 manager tests, shell-completion
 checks, and CLI profile checks. Package creation and installation passed too.
-The enclosing deployment then reached its 1,800-second TCG limit while
-compiling auxiliary guest fixtures and did not emit `RYNIT_DEPLOY_COMPLETE`.
-That leaves the deployment incomplete, while the package test suite itself
-passed. TCG is used for functionality, not performance evidence. No GPU or
-game test was run.
+The first enclosing deployment reached its 1,800-second TCG limit while
+compiling auxiliary guest fixtures, before emitting `RYNIT_DEPLOY_COMPLETE`.
+A rerun with a 3,600-second allowance completed package creation, installation,
+and fixture compilation, emitted `RYNIT_DEPLOY_COMPLETE`, shut down QEMU with
+status 0, and passed `qemu-img check`. A subsequent smoke boot of the saved
+current-source Artix image reached `smoke.target` and the serial login prompt,
+then powered off cleanly without a forced shutdown. The full workspace
+all-target/all-feature suite passed 430 tests, and strict all-target,
+all-feature Clippy passed with warnings denied. TCG is used for functional
+validation, not performance evidence. No GPU or game test was run.
 
 ## Safe filesystem and process-group queries (2026-12-29)
 
