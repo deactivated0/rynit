@@ -27,6 +27,10 @@ fn request_timeout(command: &str) -> Duration {
         // Reload reparses the complete service graph and must allow for slow
         // storage without making ordinary status queries feel unresponsive.
         "daemon-reload" => Duration::from_secs(60),
+        // A dependency listing can traverse a large graph and format a
+        // bounded, but still substantial, response. Give it the same budget
+        // as graph reloads on slow machines and emulated test guests.
+        "dependencies" => Duration::from_secs(60),
         _ => Duration::from_secs(10),
     }
 }
@@ -458,6 +462,7 @@ mod tests {
             );
         }
         assert_eq!(request_timeout("daemon-reload"), Duration::from_secs(60));
+        assert_eq!(request_timeout("dependencies"), Duration::from_secs(60));
         assert_eq!(request_timeout("reload-nowait"), Duration::from_secs(10));
         assert_eq!(
             request_timeout("reload-or-restart-nowait"),

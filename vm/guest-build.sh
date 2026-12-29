@@ -74,6 +74,48 @@ fi
 chown -R rynbuilder:rynbuilder "$build"
 # Keep Cargo output outside makepkg's cleanable source tree and share it across
 # the split packages. The target is inside the disposable build directory.
+if [[ -f "$seed/manager-tests" ]]; then
+    mapfile -t manager_tests <"$seed/manager-tests"
+    ((${#manager_tests[@]} > 0)) || {
+        echo 'manager test filter file is empty' >&2
+        exit 2
+    }
+    cargo_test_args=()
+    if [[ -f "$seed/with-vm-reexec-test" ]]; then
+        cargo_test_args+=(--features vm-reexec-test)
+    fi
+    for manager_test in "${manager_tests[@]}"; do
+        case "$manager_test" in
+            dependency_listing_includes_its_marker_within_the_byte_limit|\
+            restart_budget_resets_after_a_stable_run) ;;
+            *)
+                echo "unsupported manager test filter: $manager_test" >&2
+                exit 2
+                ;;
+        esac
+        printf 'RYNIT_MANAGER_TEST_START test=%s\n' "$manager_test"
+        runuser -u rynbuilder -- env TMPDIR="$test_tmp" \
+            CARGO_TARGET_DIR="$cargo_target_dir" \
+            CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=/usr/bin/cc \
+            RUSTFLAGS='-C link-arg=-B/usr/bin -C link-arg=-fuse-ld=bfd' \
+            bash -c 'cd "$1" && shift && exec cargo test --locked -p rynit "$@"' \
+            _ "$build" "${cargo_test_args[@]}" --test manager "$manager_test" \
+            -- --exact --test-threads=1
+        printf 'RYNIT_MANAGER_TEST_PASS test=%s\n' "$manager_test"
+    done
+    runuser -u rynbuilder -- env TMPDIR="$test_tmp" \
+        CARGO_TARGET_DIR="$cargo_target_dir" \
+        CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=/usr/bin/cc \
+        RUSTFLAGS='-C link-arg=-B/usr/bin -C link-arg=-fuse-ld=bfd' \
+        bash -c 'cd "$1" && exec cargo build --locked --profile dev \
+            --example lab-fixture --example schedule-work --example pam-session' \
+        _ "$build"
+    install -d -m755 /usr/lib/rynit
+    install -m755 "$cargo_target_dir/debug/examples/lab-fixture" \
+        "$cargo_target_dir/debug/examples/schedule-work" \
+        "$cargo_target_dir/debug/examples/pam-session" /usr/lib/rynit/
+    exit 0
+fi
 runuser -u rynbuilder -- env TMPDIR="$test_tmp" CARGO_TARGET_DIR="$cargo_target_dir" \
     bash -c 'cd "$1" && makepkg --noconfirm --force --clean' _ "$build"
 install -d -m700 /var/lib/rynit /var/lib/rynit/packages

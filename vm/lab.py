@@ -62,6 +62,10 @@ RYNIT_PACKAGE_NAMES = {
     "rynit-artix",
 }
 CORE_RYNIT_PACKAGE_NAMES = {"rynit", "rynit-tools", "rynit-services"}
+MANAGER_TEST_FILTERS = (
+    "dependency_listing_includes_its_marker_within_the_byte_limit",
+    "restart_budget_resets_after_a_stable_run",
+)
 ANSI = re.compile(rb"\x1b\[[0-?]*[ -/]*[@-~]")
 TERMINAL_OSC = re.compile(rb"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
 FATAL = re.compile(r"Kernel panic - not syncing|RYNIT_(?:[A-Z0-9_]+_)?FAILED(?:\s|$)")
@@ -2028,6 +2032,9 @@ def stage_deploy(stage, options, target):
         (stage / "build-in-guest").touch()
         if getattr(options, "vm_reexec_test", False):
             (stage / "with-vm-reexec-test").touch()
+        manager_tests = getattr(options, "manager_tests", None)
+        if manager_tests:
+            (stage / "manager-tests").write_text("\n".join(manager_tests) + "\n")
         if options.with_extras:
             (stage / "with-extras").write_text(options.with_extras + "\n")
         pkgbuild = ROOT / "packaging/artix/PKGBUILD"
@@ -2044,6 +2051,9 @@ def deploy(options):
     base = options.base.resolve()
     if not base.is_file() or not is_state_child(base):
         raise RuntimeError("use the Artix base or an existing lab image in vm/state")
+    manager_tests = getattr(options, "manager_tests", None)
+    if manager_tests and not options.build_in_guest:
+        raise RuntimeError("--manager-test requires --build-in-guest")
     if options.with_extras and not options.build_in_guest:
         raise RuntimeError("--with-extras requires --build-in-guest")
     if options.with_extras and options.rebuild_artix_package:
@@ -4360,6 +4370,9 @@ def main():
                             help="build the core Artix package with release debug assertions for descriptor-audit testing")
     deployment.add_argument("--vm-reexec-test", action="store_true",
                             help="build or replay a test-only manager package set and stage PID 1 re-execution fixtures")
+    deployment.add_argument("--manager-test", dest="manager_tests", action="append",
+                            choices=MANAGER_TEST_FILTERS,
+                            help="run one selected manager integration test in the Artix guest instead of a full package build; repeat for multiple tests")
     deployment.add_argument("--desktop-guest", action="store_true", help="install labwc and PipeWire test packages inside the guest")
     deployment.add_argument("--desktop-openrc", action="store_true",
                             help="stage OpenRC's native Artix desktop service graph for the desktop comparison")

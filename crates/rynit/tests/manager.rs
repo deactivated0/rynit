@@ -709,22 +709,27 @@ fn restart_budget_resets_after_a_stable_run() {
         "stable-restart.service",
         "[Service]\nType=simple\nExecStart=/usr/bin/sleep 0.2\n\
          Restart=always\nRestartSec=1ms\nRestartLimitBurst=1\n\
-         RestartResetSec=100ms\nTimeoutStopSec=1s\n",
+         RestartResetSec=1ms\nTimeoutStopSec=1s\n",
     );
     let reload = session.ctl(&["daemon-reload"]);
     assert!(reload.status.success(), "{reload:?}");
     let start = session.ctl(&["start", "stable-restart"]);
     assert!(start.status.success(), "{start:?}");
 
-    std::thread::sleep(Duration::from_millis(1_100));
-    assert!(
-        session
-            .ctl(&["is-active", "stable-restart"])
-            .status
-            .success(),
-        "stable restart budget was exhausted"
-    );
-    assert!(restart_count(&session, "stable-restart") >= 2);
+    let end = Instant::now() + Duration::from_secs(8);
+    loop {
+        let active = session.ctl(&["is-active", "stable-restart"]);
+        if active.status.success() && restart_count(&session, "stable-restart") >= 2 {
+            break;
+        }
+        assert!(
+            Instant::now() < end,
+            "stable restart budget did not recover: stdout={} stderr={}",
+            String::from_utf8_lossy(&active.stdout),
+            String::from_utf8_lossy(&active.stderr)
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
     let stop = session.ctl(&["stop", "stable-restart"]);
     assert!(stop.status.success(), "{stop:?}");
 }

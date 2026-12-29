@@ -38,17 +38,35 @@ speed or boot-time improvement is claimed.
 - Added an integration test that starts a service pinned to one CPU and checks
   its effective `Cpus_allowed_list` in `/proc`.
 
-The current source inventory is 174 `unsafe {}` blocks and 9 unsafe function
-or extern declarations across `crates/`, down from 180 blocks at the previous
-checkpoint. This is a source-count reduction, not proof of soundness or a
+This follow-up reduced the source inventory from 180 to 174 `unsafe {}`
+blocks. This is a source-count reduction, not proof of soundness or a
 performance improvement.
+
+## Re-exec syscall follow-up (2026-12-29)
+
+- Replaced raw `open`, `memfd_create`, seal operations, and `pread` in the
+  sealed handoff path with Rustix APIs. The byte bounds, seal set, explicit
+  offsets, short-read rejection, and error behavior remain covered by the
+  existing handoff tests.
+- Replaced raw `fstat` and zero-initialized `libc::stat` in cgroup descriptor
+  identity validation with Rustix `fstat`.
+- Removed 13 additional unsafe blocks from the workspace source inventory;
+  it now contains 161 `unsafe {}` blocks and 9 unsafe function or extern
+  declarations. This remains a partial semantic audit, not a soundness proof.
+
+The exact package test command passed 375 tests with the package's single
+test thread. Five further complete 60-test manager runs at 32 threads passed.
+Both release profiles, shell completions, command-profile output and exit-code
+smoke checks passed. Workspace Clippy passed for all targets with warnings
+denied. No performance improvement is claimed.
 
 The full workspace suite passed 427 tests, all-target workspace Clippy passed
 with warnings denied, and formatting passed. One earlier 32-thread manager
 suite run returned `rynctl: invalid IPC response` after the timed `ExecReload`
-case. The isolated test, a subsequent 60-test manager run, and the full
-workspace run all passed. The intermittent IPC response has not been traced to
-its root cause and remains an open reliability issue.
+case. The isolated test, 16- and 32-copy concurrent runs, the five repeated
+manager suites, and the package-mode suite all passed afterward. The original
+IPC disconnect still has no recovered packet or confirmed root cause and
+remains an open reliability issue.
 
 ## Validation
 
@@ -81,3 +99,16 @@ not prove pointer validity, aliasing, lifetime, syscall semantics, or every
 cross-function descriptor invariant. The complete semantic unsafe call-chain
 review remains open. No VM boot, KVM timing run, GPU test, or game test was
 performed for this checkpoint.
+
+## Artix TCG manager regression follow-up (2026-12-29)
+
+The current-source Artix package check was attempted twice under QEMU TCG.
+Both builds completed, but manager tests exposed two slow-emulation issues:
+the dependency-list command exceeded its former 10-second client deadline,
+and the stable-restart test checked a fixed delay before the emulated service
+had recovered. The IPC timeout for dependency listings is now 60 seconds, and
+the restart test waits for active state plus two restarts with an eight-second
+upper bound. Both exact tests passed individually inside the Artix guest under
+TCG, and the VM harness suite passed 145 tests. The complete package check has
+not yet been repeated after these changes. TCG is used here for functionality,
+not performance evidence. No GPU or game test was run.

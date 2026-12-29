@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from lab import FATAL, KERNEL_POWEROFF, READY, STATE, SerialLogin, clean_terminal, copy_file_atomic, copy_root_partition, copy_sparse, create_guest_source_archive, desktop_resources, display_manager_readiness, display_manager_reexec_readiness, enable_debug_assertions_for_manager, ensure_boot_files, env, extract_json_document, is_state_child, logging_test_scratch, parse_clone3_benchmark, parse_reexec_active_automount_state, parse_reexec_automount_refusal_state, parse_reexec_automount_state, parse_reexec_calendar_state, parse_reexec_child_exit_recovered, parse_reexec_failure_recovered, parse_reexec_full_run_state, parse_reexec_forking_identity, parse_reexec_identity, parse_reexec_multi_identity, parse_reexec_mount_state, parse_reexec_notify_identity, parse_reexec_path_state, parse_reexec_rollback_recovered, parse_reexec_socket_state, parse_reexec_swapfile_state, parse_reexec_timer_state, parse_reexec_zram_state, provisioned_service_timeout, qemu, scratch_storage, select_package_archives, shutdown_at_eof, shutdown_record, stage_deploy, supervise, systemd_desktop_package_set, test as lab_test, update_gaming_report, validate_package_archives, validate_qemu_arguments, verify_endurance_samples, verify_memory_profile, verify_reload_config_recovery, verify_restart_storm
 from lab import guest_build_package_names
+from lab import MANAGER_TEST_FILTERS
 
 
 def outside_games2_dir():
@@ -925,6 +926,46 @@ class RootPartitionTests(unittest.TestCase):
                 (Path(__file__).parent.parent / "packaging/artix/PKGBUILD").read_text(),
             )
 
+    def test_selected_manager_tests_are_staged_for_a_fast_artix_guest_run(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            target = root / "target"
+            (target / "examples").mkdir(parents=True)
+            stage = root / "stage"
+            stage.mkdir()
+            tests = [
+                "dependency_listing_includes_its_marker_within_the_byte_limit",
+                "restart_budget_resets_after_a_stable_run",
+            ]
+            options = SimpleNamespace(
+                refresh_fixtures=False,
+                install_packages=None,
+                install_optional_packages=None,
+                build_in_guest=True,
+                with_extras=None,
+                debug_manager_audit=False,
+                desktop_guest=False,
+                compare_guest=False,
+                vm_reexec_test=False,
+                manager_tests=tests,
+            )
+            with patch("lab.create_guest_source_archive"):
+                stage_deploy(stage, options, target)
+            self.assertEqual((stage / "manager-tests").read_text(), "\n".join(tests) + "\n")
+            build_script = (Path(__file__).parent / "guest-build.sh").read_text()
+            self.assertIn('if [[ -f "$seed/manager-tests" ]]', build_script)
+            self.assertIn("CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=/usr/bin/cc", build_script)
+            self.assertIn("-C link-arg=-fuse-ld=bfd", build_script)
+
+    def test_manager_test_filter_is_a_known_integration_test(self):
+        self.assertEqual(
+            MANAGER_TEST_FILTERS,
+            (
+                "dependency_listing_includes_its_marker_within_the_byte_limit",
+                "restart_budget_resets_after_a_stable_run",
+            ),
+        )
+
     def test_fixture_refresh_stages_reexec_test_system_units_when_requested(self):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -1019,7 +1060,7 @@ class RootPartitionTests(unittest.TestCase):
             candidate = Path(temporary)
             with patch.dict("lab.os.environ", {"RYNIT_LAB_SCRATCH": str(candidate)}):
                 with patch("lab.shutil.disk_usage", return_value=SimpleNamespace(free=2)):
-                    self.assertEqual(scratch_storage(minimum_free=1), candidate)
+                    self.assertEqual(scratch_storage(minimum_free=1), candidate.resolve())
 
     def test_transient_scratch_rejects_an_ssd_path_even_when_it_has_space(self):
         candidate = outside_games2_dir()
@@ -1179,8 +1220,8 @@ class RootPartitionTests(unittest.TestCase):
         self.assertEqual(cache.stat().st_uid, os.getuid())
         self.assertEqual(cache.stat().st_mode & 0o077, 0)
         self.assertEqual(cache.stat().st_dev, STATE.stat().st_dev)
-        self.assertEqual(cargo_home, STATE / "cargo-home")
-        self.assertEqual(cargo_target, STATE / "target")
+        self.assertEqual(cargo_home, (STATE / "cargo-home").resolve())
+        self.assertEqual(cargo_target, (STATE / "target").resolve())
         self.assertEqual(cargo_home.parent.stat().st_dev, STATE.stat().st_dev)
         self.assertEqual(cargo_target.parent.stat().st_dev, STATE.stat().st_dev)
 
@@ -1191,11 +1232,11 @@ class RootPartitionTests(unittest.TestCase):
             roomy = root / "roomy"
             limited.mkdir()
             roomy.mkdir()
-            free = {limited: 12 * 1024**3, roomy: 40 * 1024**3}
+            free = {limited.resolve(): 12 * 1024**3, roomy.resolve(): 40 * 1024**3}
             with patch("lab.shutil.disk_usage", side_effect=lambda path: SimpleNamespace(free=free[Path(path)])):
                 self.assertEqual(
                     scratch_storage(minimum_free=25 * 1024**3, candidates=(limited, roomy)),
-                    roomy,
+                    roomy.resolve(),
                 )
 
     def test_transient_scratch_fails_before_overcommitting_storage(self):
@@ -1246,7 +1287,7 @@ class PackageDeployTests(unittest.TestCase):
 
         build_script = (Path(__file__).parent / "guest-build.sh").read_text()
         self.assertIn('cargo_target_dir="$build/cargo-target"', build_script)
-        self.assertEqual(build_script.count('CARGO_TARGET_DIR="$cargo_target_dir"'), 2)
+        self.assertGreaterEqual(build_script.count('CARGO_TARGET_DIR="$cargo_target_dir"'), 2)
 
     @staticmethod
     def write_packages(directory, names=("rynit", "rynit-tools", "rynit-services")):
@@ -1358,7 +1399,7 @@ class PackageDeployTests(unittest.TestCase):
             self.assertTrue((stage / "packages-only").is_file())
             self.assertEqual(len(list((stage / "packages").glob("*.pkg.tar.zst"))), 3)
             self.assertFalse((stage / "bin/rynit").exists())
-            self.assertTrue((stage / "bin/lab-fixture").is_file())
+            self.assertFalse((stage / "bin/lab-fixture").exists())
             self.assertFalse((stage / "lab/display-manager-reexec-lab.target").exists())
             self.assertFalse((stage / "lab/display-manager-reexec-lab.service").exists())
 

@@ -13,6 +13,7 @@ use crate::reexec::{
     StorageSnapshot, TimerActivationSnapshot, UnitLifecycleRecord,
 };
 use rustix::fd::{AsFd, AsRawFd, BorrowedFd, OwnedFd};
+use rustix::fs::fstat;
 use rustix::io::{FdFlags, fcntl_getfd, fcntl_setfd};
 #[cfg(feature = "vm-reexec-test")]
 use rustix::process::{self, Signal, WaitId, WaitIdOptions as W};
@@ -247,14 +248,7 @@ fn validate_pidfd_target(pidfd: &OwnedFd, expected_pid: i32) -> io::Result<()> {
 
 fn validate_cgroup_event_fd(events: BorrowedFd<'_>, path: &std::path::Path) -> io::Result<()> {
     let expected = std::fs::File::open(path.join("cgroup.events"))?;
-    // SAFETY: `stat` is a plain C output structure; zero is a valid initial
-    // value and `fstat` initializes it on success.
-    let mut actual_metadata: libc::stat = unsafe { std::mem::zeroed() };
-    // SAFETY: `events` is a live borrowed descriptor and the metadata pointer
-    // is writable for one complete `libc::stat` value.
-    if unsafe { libc::fstat(events.as_raw_fd(), &mut actual_metadata) } == -1 {
-        return Err(io::Error::last_os_error());
-    }
+    let actual_metadata = fstat(events).map_err(io::Error::from)?;
     let expected_metadata = expected.metadata()?;
     if actual_metadata.st_dev as u64 != expected_metadata.dev()
         || actual_metadata.st_ino as u64 != expected_metadata.ino()

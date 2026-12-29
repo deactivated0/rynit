@@ -756,6 +756,33 @@ Evidence: workspace tests, VM re-exec feature tests, strict Clippy, format check
 
 Evidence: verification log, smoke report, QCOW2 check, and overlay.
 
+## Safe CPU-affinity and re-exec syscall wrappers (2026-12-29)
+
+Service CPU-affinity conversion and topology discovery now use Rustix `CpuSet`
+and scheduler-affinity APIs. Re-exec uses safe Rustix wrappers for opening the
+running executable, creating and sealing handoff memfds, reading sealed
+payloads, and checking cgroup-event descriptor identity. The unit-file mask
+format is unchanged, and unsupported cached CPU bits fail before child launch.
+An integration test confirms a service's effective CPU mask. The workspace
+unsafe-block inventory fell from 174 to 161; no performance gain is claimed.
+
+The current-source Rynit package test command passed 375 tests, all-target
+workspace Clippy passed with warnings denied, and both release CLI profiles,
+shell completions, and profile-output checks passed. Five repeated 32-thread
+manager suites and 16-/32-process targeted runs did not reproduce one earlier
+invalid IPC reply after a timed `ExecReload`; its cause remains unresolved.
+
+Two complete Artix package-check attempts under QEMU TCG exposed timing
+fragility in two manager tests: one dependency-list client hit its 10-second
+IPC deadline, and the stable-restart test checked a fixed instant while
+emulation was slow. The dependency-list deadline is now 60 seconds, and the
+restart regression waits up to eight seconds for the service to become active
+after two restarts. Both exact tests then passed individually inside the Artix
+guest under TCG. The VM harness suite passed 145 tests. The full Artix package
+check has not yet been rerun after these fixes, so it is not recorded as
+passing. TCG timings are not performance measurements. No GPU or gaming
+performance test was run.
+
 ## Shared supplementary-group policy (2026-12-26)
 
 The immutable supplementary-group list is now shared between unit clones and child pre-exec closures. Empty lists allocate nothing; nonempty launch paths clone an `Arc` rather than copy the group array. This saves 8 inline bytes per unit on x86_64 and removes a configured-group vector allocation from each start/restart. The legacy graph-cache bytes remain unchanged and are checked byte-for-byte. This changes the Rust field type from `Vec<u32>` to `SupplementaryGroups`; direct assignment callers need `.into()`. The 246 library tests include a regression for no-allocation empty storage and shared clone identity. Manager and CLI tests, workspace target checks, strict Clippy, formatting, both release builds, and the Artix TCG smoke passed. The VM verified effective groups in a running service and clean shutdown. No speedup is claimed from measurements.

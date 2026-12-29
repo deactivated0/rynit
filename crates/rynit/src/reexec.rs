@@ -5,12 +5,15 @@
 //! subset; other states are rejected until their descriptor and lifecycle
 //! restoration is implemented.
 
-use rustix::fs::fstat;
-use rustix::io::{FdFlags, fcntl_getfd, fcntl_setfd};
+use rustix::fs::{
+    MemfdFlags, Mode, OFlags, SealFlags, fcntl_add_seals, fcntl_get_seals, fstat, memfd_create,
+    open,
+};
+use rustix::io::{FdFlags, fcntl_getfd, fcntl_setfd, pread};
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::io::{self, Write};
-use std::os::fd::{AsRawFd, BorrowedFd, FromRawFd, OwnedFd};
+use std::os::fd::{AsFd, AsRawFd, BorrowedFd, FromRawFd, OwnedFd};
 
 const MAGIC: &[u8; 8] = b"RYNHAND\0";
 const VERSION: u16 = 3;
@@ -182,15 +185,12 @@ pub fn create_rollback_bundle(source_fds: &[i32]) -> io::Result<RollbackBundle> 
     // Pin the exact executable inode currently running as PID 1. Package
     // upgrades replace this path atomically, so the open descriptor continues
     // to name the old, known-good image after the pathname changes.
-    // SAFETY: the path is a static NUL-terminated procfs path and flags are
-    // valid for Linux open(2). A successful descriptor is uniquely owned.
-    let executable_raw =
-        unsafe { libc::open(c"/proc/self/exe".as_ptr(), libc::O_PATH | libc::O_CLOEXEC) };
-    if executable_raw == -1 {
-        return Err(io::Error::last_os_error());
-    }
-    // SAFETY: open returned a new descriptor owned by this function.
-    let executable = unsafe { OwnedFd::from_raw_fd(executable_raw) };
+    let executable = open(
+        "/proc/self/exe",
+        OFlags::PATH | OFlags::CLOEXEC,
+        Mode::empty(),
+    )
+    .map_err(io::Error::from)?;
     let minimum = sources
         .last()
         .copied()
@@ -403,27 +403,16 @@ pub fn sealed_memfd(payload: &[u8]) -> io::Result<OwnedFd> {
     if payload.is_empty() || payload.len() > MAX_HANDOFF_BYTES {
         return Err(invalid("handoff payload length is out of bounds"));
     }
-    // SAFETY: the name is a static NUL-terminated string and flags are valid
-    // Linux memfd_create flags. A successful descriptor is uniquely owned.
-    let raw = unsafe {
-        libc::memfd_create(
-            c"rynit-handoff".as_ptr(),
-            libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING,
-        )
-    };
-    if raw < 0 {
-        return Err(io::Error::last_os_error());
-    }
-    // SAFETY: memfd_create returned a new descriptor owned by this function.
-    let fd = unsafe { OwnedFd::from_raw_fd(raw) };
+    let fd = memfd_create(
+        "rynit-handoff",
+        MemfdFlags::CLOEXEC | MemfdFlags::ALLOW_SEALING,
+    )
+    .map_err(io::Error::from)?;
     let mut file = std::fs::File::from(fd);
     file.write_all(payload)?;
     file.flush()?;
-    let seals = libc::F_SEAL_SEAL | libc::F_SEAL_SHRINK | libc::F_SEAL_GROW | libc::F_SEAL_WRITE;
-    // SAFETY: fcntl operates on the live memfd and takes an integer seal mask.
-    if unsafe { libc::fcntl(file.as_raw_fd(), libc::F_ADD_SEALS, seals) } == -1 {
-        return Err(io::Error::last_os_error());
-    }
+    let seals = SealFlags::SEAL | SealFlags::SHRINK | SealFlags::GROW | SealFlags::WRITE;
+    fcntl_add_seals(file.as_fd(), seals).map_err(io::Error::from)?;
     Ok(file.into())
 }
 
@@ -437,13 +426,9 @@ pub fn read_sealed_memfd(fd: BorrowedFd<'_>) -> io::Result<Vec<u8>> {
     if stat.st_size <= 0 || stat.st_size as u128 > MAX_HANDOFF_BYTES as u128 {
         return Err(invalid("handoff payload length is out of bounds"));
     }
-    // SAFETY: F_GET_SEALS accepts a live file descriptor and no third argument.
-    let actual = unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_GET_SEALS) };
-    if actual == -1 {
-        return Err(io::Error::last_os_error());
-    }
-    let required = libc::F_SEAL_SEAL | libc::F_SEAL_SHRINK | libc::F_SEAL_GROW | libc::F_SEAL_WRITE;
-    if actual & required != required {
+    let actual = fcntl_get_seals(fd).map_err(io::Error::from)?;
+    let required = SealFlags::SEAL | SealFlags::SHRINK | SealFlags::GROW | SealFlags::WRITE;
+    if !actual.contains(required) {
         return Err(invalid("handoff payload is not fully sealed"));
     }
     let length = stat.st_size as usize;
@@ -451,30 +436,25 @@ pub fn read_sealed_memfd(fd: BorrowedFd<'_>) -> io::Result<Vec<u8>> {
     payload.resize(length, 0);
     let mut offset = 0;
     while offset < length {
-        // SAFETY: the destination slice is writable and in bounds; pread does
-        // not retain its pointer and reads at the explicit nonnegative offset.
-        let count = unsafe {
-            libc::pread(
-                fd.as_raw_fd(),
-                payload[offset..].as_mut_ptr().cast(),
-                length - offset,
-                offset as libc::off_t,
-            )
-        };
-        if count == -1 {
-            let error = io::Error::last_os_error();
-            if error.kind() == io::ErrorKind::Interrupted {
-                continue;
+        let read_offset = u64::try_from(offset)
+            .map_err(|_| invalid("handoff payload offset is out of bounds"))?;
+        let count = match pread(fd, &mut payload[offset..], read_offset) {
+            Ok(count) => count,
+            Err(error) => {
+                let error = io::Error::from(error);
+                if error.kind() == io::ErrorKind::Interrupted {
+                    continue;
+                }
+                return Err(error);
             }
-            return Err(error);
-        }
+        };
         if count == 0 {
             return Err(io::Error::new(
                 io::ErrorKind::UnexpectedEof,
                 "handoff payload changed during read",
             ));
         }
-        offset += count as usize;
+        offset += count;
     }
     Ok(payload)
 }
@@ -5264,13 +5244,9 @@ mod tests {
         let expected = sample().encode().unwrap();
         let fd = sealed_memfd(&expected).unwrap();
         assert_eq!(read_sealed_memfd(fd.as_fd()).unwrap(), expected);
-        // SAFETY: `fd` owns a live memfd and F_GET_SEALS takes no pointer.
-        let seals = unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_GET_SEALS) };
-        assert_ne!(seals & libc::F_SEAL_WRITE, 0);
-        // SAFETY: `fd` remains live and the pointer references one readable
-        // byte; the sealed memfd is expected to reject the write.
-        let write = unsafe { libc::write(fd.as_raw_fd(), b"x".as_ptr().cast(), 1) };
-        assert_eq!(write, -1);
+        let seals = fcntl_get_seals(fd.as_fd()).unwrap();
+        assert!(seals.contains(SealFlags::WRITE));
+        assert!(rustix::io::write(fd.as_fd(), b"x").is_err());
     }
 
     #[test]
@@ -5346,17 +5322,11 @@ mod tests {
         assert!(sealed_memfd(&[]).is_err());
         assert!(sealed_memfd(&vec![0; MAX_HANDOFF_BYTES + 1]).is_err());
 
-        // SAFETY: name is static and flags request a new sealable memfd; the
-        // resulting descriptor is wrapped exactly once below.
-        let raw = unsafe {
-            libc::memfd_create(
-                c"rynit-unsealed-test".as_ptr(),
-                libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING,
-            )
-        };
-        assert!(raw >= 0);
-        // SAFETY: successful memfd_create returned an owned descriptor.
-        let fd = unsafe { OwnedFd::from_raw_fd(raw) };
+        let fd = memfd_create(
+            "rynit-unsealed-test",
+            MemfdFlags::CLOEXEC | MemfdFlags::ALLOW_SEALING,
+        )
+        .unwrap();
         let mut file = std::fs::File::from(fd);
         file.write_all(b"snapshot").unwrap();
         assert!(read_sealed_memfd(file.as_fd()).is_err());
