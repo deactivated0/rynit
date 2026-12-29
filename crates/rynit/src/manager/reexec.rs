@@ -2400,13 +2400,47 @@ impl Manager {
         unit_count: u32,
         now_monotonic_ns: u64,
     ) -> io::Result<PathWatchSnapshot> {
-        let watch_count = self
-            .sources
-            .values()
-            .filter(|state| {
-                matches!(state, Source::Activation(watch, _) if matches!(watch.as_ref(), Watch::Path(_)))
-            })
-            .count();
+        let mut watch_count = 0usize;
+        let mut monitor_count = 0usize;
+        let mut route_count = 0usize;
+        let mut encoded_len = crate::reexec::PATH_WATCH_HEADER_LEN;
+        for state in self.sources.values() {
+            let Source::Activation(watch, _) = state else {
+                continue;
+            };
+            let Some((watch_len, monitors, routes)) = watch.path_watch_snapshot_size()? else {
+                continue;
+            };
+            watch_count = watch_count
+                .checked_add(1)
+                .ok_or_else(|| io::Error::other("path-watch count overflow"))?;
+            monitor_count = monitor_count
+                .checked_add(monitors)
+                .ok_or_else(|| io::Error::other("path monitor count overflow"))?;
+            route_count = route_count
+                .checked_add(routes)
+                .ok_or_else(|| io::Error::other("path route count overflow"))?;
+            encoded_len = encoded_len
+                .checked_add(watch_len)
+                .ok_or_else(|| io::Error::other("path-watch snapshot length overflow"))?;
+            if monitor_count > crate::reexec::MAX_PATH_ROUTES
+                || route_count > crate::reexec::MAX_PATH_ROUTES
+            {
+                return Err(io::Error::other(
+                    "path-watch monitor or route count is out of bounds",
+                ));
+            }
+            if encoded_len > crate::reexec::MAX_PATH_WATCH_BYTES {
+                return Err(io::Error::other(
+                    "path-watch snapshot exceeds maximum length",
+                ));
+            }
+        }
+        if watch_count > unit_count as usize {
+            return Err(io::Error::other(
+                "path-watch count exceeds manager unit count",
+            ));
+        }
         let mut watches = super::try_vec_with_capacity(watch_count)?;
         for (&source, state) in &self.sources {
             let Source::Activation(watch, unit) = state else {

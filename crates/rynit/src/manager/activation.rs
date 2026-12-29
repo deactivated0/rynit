@@ -3,7 +3,8 @@ use super::socket::{self, Listener};
 use super::{Manager, Phase, Source};
 use crate::config::{Calendar, Kind, PathMode, PathSpec, TimerSpec, Trigger};
 use crate::reexec::{
-    AutomountWatchRecord, PathMonitorRecord, PathRouteRecord, PathWatchRecord, SocketWatchRecord,
+    AutomountWatchRecord, MAX_PATH_NAME_BYTES, PATH_MONITOR_RECORD_LEN, PATH_ROUTE_RECORD_LEN,
+    PATH_WATCH_RECORD_LEN, PathMonitorRecord, PathRouteRecord, PathWatchRecord, SocketWatchRecord,
     TimerWatchRecord,
 };
 use rustix::event::epoll::EventFlags as E;
@@ -87,57 +88,72 @@ impl Watch {
                 "path watcher monitor and observed-state counts differ",
             ));
         }
+        path.handoff_snapshot_size()?;
         let last_fire_monotonic_ns = path
             .last_fire_timestamp()
             .map_or(u64::MAX, |last_fire| last_fire.min(now_monotonic_ns));
-        let monitors = path
-            .monitors
-            .iter()
-            .zip(&path.observed)
-            .map(|(monitor, observed)| {
-                let subject_parent_fd = monitor
-                    .subject
-                    .as_ref()
-                    .map(|subject| {
-                        u32::try_from(subject.parent.as_raw_fd())
-                            .map_err(|_| io::Error::other("invalid path parent descriptor"))
-                    })
-                    .transpose()?;
-                let subject_directory_fd = monitor
-                    .subject
-                    .as_ref()
-                    .and_then(|subject| subject.directory.as_ref())
-                    .map(|fd| {
-                        u32::try_from(fd.as_raw_fd())
-                            .map_err(|_| io::Error::other("invalid path directory descriptor"))
-                    })
-                    .transpose()?;
-                Ok(PathMonitorRecord {
-                    observed: *observed,
-                    subject_parent_fd,
-                    subject_directory_fd,
-                    routes: monitor
-                        .routes
-                        .iter()
-                        .map(|route| PathRouteRecord {
-                            watch_descriptor: route.wd,
-                            child: route.child.as_ref().map(|name| name.as_bytes().to_vec()),
-                            glob: route
-                                .glob
-                                .as_ref()
-                                .map(|pattern| pattern.as_bytes().to_vec()),
-                            terminal: route.terminal,
-                        })
-                        .collect(),
+        let mut monitors = Vec::new();
+        monitors
+            .try_reserve_exact(path.monitors.len())
+            .map_err(io::Error::other)?;
+        for (monitor, observed) in path.monitors.iter().zip(&path.observed) {
+            let subject_parent_fd = monitor
+                .subject
+                .as_ref()
+                .map(|subject| {
+                    u32::try_from(subject.parent.as_raw_fd())
+                        .map_err(|_| io::Error::other("invalid path parent descriptor"))
                 })
-            })
-            .collect::<io::Result<Vec<_>>>()?;
+                .transpose()?;
+            let subject_directory_fd = monitor
+                .subject
+                .as_ref()
+                .and_then(|subject| subject.directory.as_ref())
+                .map(|fd| {
+                    u32::try_from(fd.as_raw_fd())
+                        .map_err(|_| io::Error::other("invalid path directory descriptor"))
+                })
+                .transpose()?;
+            let mut routes = Vec::new();
+            routes
+                .try_reserve_exact(monitor.routes.len())
+                .map_err(io::Error::other)?;
+            for route in &monitor.routes {
+                routes.push(PathRouteRecord {
+                    watch_descriptor: route.wd,
+                    child: route
+                        .child
+                        .as_ref()
+                        .map(|name| try_copy_bytes(name.as_bytes()))
+                        .transpose()?,
+                    glob: route
+                        .glob
+                        .as_ref()
+                        .map(|pattern| try_copy_bytes(pattern.as_bytes()))
+                        .transpose()?,
+                    terminal: route.terminal,
+                });
+            }
+            monitors.push(PathMonitorRecord {
+                observed: *observed,
+                subject_parent_fd,
+                subject_directory_fd,
+                routes,
+            });
+        }
         Ok(Some(PathWatchRecord {
             source,
             unit,
             last_fire_monotonic_ns,
             monitors,
         }))
+    }
+
+    pub(super) fn path_watch_snapshot_size(&self) -> io::Result<Option<(usize, usize, usize)>> {
+        let Self::Path(path) = self else {
+            return Ok(None);
+        };
+        path.handoff_snapshot_size().map(Some)
     }
 
     pub(super) fn socket_watch_snapshot(
@@ -674,6 +690,15 @@ fn try_clone_os_str(value: &OsStr) -> io::Result<OsString> {
     Ok(clone)
 }
 
+fn try_copy_bytes(value: &[u8]) -> io::Result<Vec<u8>> {
+    let mut clone = Vec::new();
+    clone
+        .try_reserve_exact(value.len())
+        .map_err(io::Error::other)?;
+    clone.extend_from_slice(value);
+    Ok(clone)
+}
+
 fn try_cstring(bytes: &[u8]) -> io::Result<CString> {
     let capacity = bytes
         .len()
@@ -840,6 +865,58 @@ fn glob_path_exists(
 }
 
 impl PathWatch {
+    fn handoff_snapshot_size(&self) -> io::Result<(usize, usize, usize)> {
+        if self.monitors.is_empty()
+            || self.monitors.len() > crate::reexec::MAX_LIFECYCLE_UNITS
+            || self.monitors.len() != self.observed.len()
+        {
+            return Err(io::Error::other("path watcher monitor count is invalid"));
+        }
+        let mut bytes = PATH_WATCH_RECORD_LEN;
+        let mut routes = 0usize;
+        for monitor in &self.monitors {
+            bytes = bytes
+                .checked_add(PATH_MONITOR_RECORD_LEN)
+                .ok_or_else(|| io::Error::other("path-watch snapshot length overflow"))?;
+            routes = routes
+                .checked_add(monitor.routes.len())
+                .ok_or_else(|| io::Error::other("path route count overflow"))?;
+            for route in &monitor.routes {
+                if route.wd <= 0
+                    || route.child.as_ref().is_some_and(|name| {
+                        name.is_empty()
+                            || name.len() > MAX_PATH_NAME_BYTES
+                            || name.as_bytes().contains(&0)
+                    })
+                    || route.glob.as_ref().is_some_and(|pattern| {
+                        pattern.as_bytes().is_empty()
+                            || pattern.as_bytes().len() > MAX_PATH_NAME_BYTES
+                            || pattern.as_bytes().contains(&0)
+                    })
+                {
+                    return Err(io::Error::other(
+                        "path route descriptor or label is invalid",
+                    ));
+                }
+                bytes = bytes
+                    .checked_add(PATH_ROUTE_RECORD_LEN)
+                    .and_then(|length| {
+                        length.checked_add(route.child.as_ref().map_or(0, |name| name.len()))
+                    })
+                    .and_then(|length| {
+                        length.checked_add(
+                            route
+                                .glob
+                                .as_ref()
+                                .map_or(0, |pattern| pattern.as_bytes().len()),
+                        )
+                    })
+                    .ok_or_else(|| io::Error::other("path route length overflow"))?;
+            }
+        }
+        Ok((bytes, self.monitors.len(), routes))
+    }
+
     fn new(specs: &[PathSpec]) -> io::Result<Self> {
         let mut result = Self {
             fd: inotify::init(inotify::CreateFlags::CLOEXEC | inotify::CreateFlags::NONBLOCK)?,
@@ -1638,40 +1715,33 @@ mod tests {
         original.set_last_fire_timestamp(Some(0));
         assert_eq!(original.last_fire_timestamp(), Some(0));
         original.set_last_fire_timestamp(Some(now_ns));
-        let record = PathWatchRecord {
-            source,
-            unit,
-            last_fire_monotonic_ns: original.last_fire_monotonic_ns,
-            monitors: original
+        let (watch_bytes, monitor_count, route_count) = original.handoff_snapshot_size().unwrap();
+        let watch = Watch::Path(original);
+        let record = watch
+            .path_watch_snapshot(source, unit, now_ns)
+            .unwrap()
+            .unwrap();
+        assert_eq!(record.monitors.len(), monitor_count);
+        assert_eq!(
+            record
                 .monitors
                 .iter()
-                .zip(&original.observed)
-                .map(|(monitor, observed)| PathMonitorRecord {
-                    observed: *observed,
-                    subject_parent_fd: monitor
-                        .subject
-                        .as_ref()
-                        .map(|subject| subject.parent.as_raw_fd() as u32),
-                    subject_directory_fd: monitor
-                        .subject
-                        .as_ref()
-                        .and_then(|subject| subject.directory.as_ref())
-                        .map(|fd| fd.as_raw_fd() as u32),
-                    routes: monitor
-                        .routes
-                        .iter()
-                        .map(|route| PathRouteRecord {
-                            watch_descriptor: route.wd,
-                            child: route.child.as_ref().map(|name| name.as_bytes().to_vec()),
-                            glob: route
-                                .glob
-                                .as_ref()
-                                .map(|pattern| pattern.as_bytes().to_vec()),
-                            terminal: route.terminal,
-                        })
-                        .collect(),
-                })
-                .collect(),
+                .map(|monitor| monitor.routes.len())
+                .sum::<usize>(),
+            route_count
+        );
+        let snapshot = crate::reexec::PathWatchSnapshot {
+            graph_digest: [0; 32],
+            target: 0,
+            unit_count: 8,
+            watches: vec![record.clone()],
+        };
+        assert_eq!(
+            snapshot.encode().unwrap().len(),
+            crate::reexec::PATH_WATCH_HEADER_LEN + watch_bytes
+        );
+        let Watch::Path(original) = watch else {
+            unreachable!();
         };
         let PathWatch {
             fd,
