@@ -62,6 +62,12 @@ contains six fields, split at the first five tabs:
 sequence<TAB>monotonic_ms<TAB>timestamp_ms<TAB>priority<TAB>unit<TAB>message<LF>
 ```
 
+A complete encoded record is at most 2,560 bytes including its final LF, so
+the bytes before the LF are limited to 2,559. Readers must reject longer
+records. This limit applies to the full encoded record, including numeric
+fields, separators, unit name, and message; it is separate from the 768-byte
+limit on each captured service-output line.
+
 The priority is `info`, `warning`, or `err`. Messages may contain tabs.
 Sequence numbers start at 1 and are contiguous within each live batch.
 When the epoch changes, count from sequence zero before applying the gap.
