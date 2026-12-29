@@ -64,12 +64,12 @@ All six current comparison phases have zero valid KVM samples. â€œNot measuredâ€
 
 ### Binary size and memory context
 
-The latest recorded stripped Rynit PID 1 binaries were 1,758,544 bytes (portable) and 1,401,504 bytes (compact), built from source commit `246024d`. The compact profile was 20.3% smaller in that build. Current comparable binary sizes and runtime memory measurements for competing init systems are unavailable.
+The latest stripped Rynit PID 1 binaries were 1,762,816 bytes (portable) and 1,408,432 bytes (compact), built from source commit `11b8d77`. The compact profile was 20.1% smaller in that build. Current comparable binary sizes and runtime memory measurements for competing init systems are unavailable. See the [source-specific build report and SHA-256 values](results/current-binary-size-r2/README.md).
 
 | Init system / build | Stripped PID 1 binary | Current boot samples | Current PID 1 RSS/PSS |
 |---|---:|---:|---|
-| Rynit portable | 1,758,544 bytes | 0 | Not measured |
-| Rynit compact | 1,401,504 bytes | 0 | Not measured |
+| Rynit portable | 1,762,816 bytes | 0 | Not measured |
+| Rynit compact | 1,408,432 bytes | 0 | Not measured |
 | Dinit | Not measured | 0 | Not measured |
 | systemd (upstream) | Not measured | 0 | Not measured |
 | Liberated systemd | Not measured | 0 | Not measured |

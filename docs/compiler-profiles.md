@@ -15,12 +15,12 @@ readiness difference; see [the panic-strategy report](../benchmarks/results/comp
 `-C target-cpu=znver2`; portable builds do not use host-specific CPU
 instructions.
 
-A current-source build-size check at commit `246024d`, using Rust `1.101.0`
+A current-source build-size check at commit `11b8d77`, using Rust `1.101.0`
 and Zig `0.17.1`, measured stripped portable and compact PID 1 files at
-1,758,544 and 1,401,504 bytes. The 20.3% size reduction is not a measured
+1,762,816 and 1,408,432 bytes. The 20.1% size reduction is not a measured
 runtime improvement: that check collected no boot, latency, RSS, or PSS data.
 Keep the portable profile as default pending current-source runtime evidence.
-See the [current binary-size report](../benchmarks/results/current-binary-size-r1/README.md).
+See the [current binary-size report](../benchmarks/results/current-binary-size-r2/README.md).
 
 ## Measurement
 

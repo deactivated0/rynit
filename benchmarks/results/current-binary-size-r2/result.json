@@ -1,0 +1,39 @@
+{
+  "report_date": "2026-12-29",
+  "source_commit": "11b8d77fffd76a0f048c43520b7d3129e6128bee",
+  "source_worktree_clean_at_build": true,
+  "toolchain": {
+    "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+    "linker": "Zig 0.17.1",
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "common_build_settings": {
+    "profile": "release",
+    "lto": "fat",
+    "codegen_units": 1,
+    "panic": "unwind",
+    "strip": "symbols",
+    "linkage": "dynamic",
+    "pie": true,
+    "builds_per_profile": 1
+  },
+  "profiles": {
+    "portable": {
+      "opt_level": "3",
+      "size_bytes": 1762816,
+      "sha256": "238bdb65e90c2214668b4063c3cb238a392095ab42fd479b215fff6379e75b50",
+      "artifact": "vm/state/build/current-binary-size-r2/portable/rynit"
+    },
+    "compact": {
+      "opt_level": "z",
+      "size_bytes": 1408432,
+      "sha256": "c1977a9319c441a1b0860375a132d6ada0d0bb8c61a6ef6f003d7269c1be8b41",
+      "artifact": "vm/state/build/current-binary-size-r2/compact/rynit"
+    }
+  },
+  "compact_size_reduction_bytes": 354384,
+  "compact_size_reduction_percent": 20.1033,
+  "boot_samples": 0,
+  "runtime_measurements": null,
+  "scope": "Binary size only; no boot, latency, RSS, PSS, or competitor measurements."
+}

@@ -44,12 +44,12 @@ These six end-to-end phases are **Not measured** for every init system in the cu
 
 ### Binary size and resource snapshot
 
-The latest recorded Rynit size build used source commit `246024d`. It measured stripped x86-64 PID 1 binaries; the compact profile was 20.3% smaller than the portable profile. Current comparable sizes for other init systems are unavailable.
+The latest Rynit size build used source commit `11b8d77` and measured stripped x86-64 PID 1 binaries. The compact profile was 20.1% smaller than the portable profile. Current comparable sizes for other init systems are unavailable.
 
 | Init system / build | Stripped PID 1 binary | Current boot samples | Current PID 1 RSS/PSS |
 |---|---:|---:|---|
-| Rynit portable | 1,758,544 bytes | 0 | Not measured |
-| Rynit compact | 1,401,504 bytes | 0 | Not measured |
+| Rynit portable | 1,762,816 bytes | 0 | Not measured |
+| Rynit compact | 1,408,432 bytes | 0 | Not measured |
 | Dinit | Not measured | 0 | Not measured |
 | systemd (upstream) | Not measured | 0 | Not measured |
 | Liberated systemd | Not measured | 0 | Not measured |
@@ -60,7 +60,7 @@ The latest recorded Rynit size build used source commit `246024d`. It measured s
 | BusyBox init | Not measured | 0 | Not measured |
 | GNU Shepherd | Not measured | 0 | Not measured |
 
-The size results compare two Rynit build profiles only. They do not establish that Rynit is smaller or faster than another init system. No boot time, service latency, RSS, or PSS was measured for those builds. See the [current binary-size report](benchmarks/results/current-binary-size-r1/README.md), [historical matched compiler report](benchmarks/results/compiler-lto-r1/README.md), and [compiler profile details](docs/compiler-profiles.md).
+The size results compare two Rynit build profiles only. They do not establish that Rynit is smaller or faster than another init system. No boot time, service latency, RSS, or PSS was measured for those builds. See the [current binary-size report](benchmarks/results/current-binary-size-r2/README.md), [historical matched compiler report](benchmarks/results/compiler-lto-r1/README.md), and [compiler profile details](docs/compiler-profiles.md).
 
 ### Historical PID 1 memory context
 
