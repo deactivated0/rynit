@@ -564,6 +564,14 @@ class BootReadinessTests(unittest.TestCase):
         )
 
     def test_systemd_desktop_fixture_uses_the_current_arch_package_set(self):
+        expected_packages = (
+            (STATE / "packages", "rynit-0.1.0-68-*.pkg.tar.zst"),
+            (STATE / "packages", "rynit-tools-0.1.0-68-*.pkg.tar.zst"),
+            (STATE / "packages", "rynit-services-0.1.0-68-*.pkg.tar.zst"),
+            (STATE / "packages" / "r68-desktop-artix-only", "rynit-artix-0.1.0-21-*.pkg.tar.zst"),
+        )
+        if any(len(tuple(directory.glob(pattern))) != 1 for directory, pattern in expected_packages):
+            self.skipTest("requires the locally built Artix desktop package fixture")
         packages = systemd_desktop_package_set()
         self.assertEqual(
             {package.name for package in packages},
