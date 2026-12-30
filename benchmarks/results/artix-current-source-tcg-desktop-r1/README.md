@@ -43,6 +43,31 @@ The image is
 | Deployment serial trace | `6ee700a393516fb3f22ed7d8a98289791f226a341d11aecdf3b539a042d536ae` |
 | Desktop serial trace | `52aa737f2aef92fac793b47bb1880ecba1d13e84ee8638b165c587ce8218d898` |
 
+## Retained-image desktop rerun
+
+The same image was booted again on 2026-12-30 with a QCOW2 snapshot, QEMU
+11.1.3 TCG, four vCPUs, and 2 GiB RAM. A run using the harness's 45-second
+default timed out after authentication and Wayland-probe readiness, before the
+desktop marker. Increasing only the timeout to 180 seconds allowed the same
+scenario to finish:
+
+- Authenticated session reached; private D-Bus and headless Wayland probe
+  became ready
+- `RYNIT_DESKTOP_READY` arrived at 47,962 ms; the session logged out cleanly
+- QEMU exited 0; desktop teardown took 55 ms
+- Total sampled desktop process RSS / PSS: 86,596 / 53,588 KiB across 24
+  threads
+
+The 45-second timeout was too short under TCG for this run. These timestamps
+are functional diagnostics only; they do not compare desktop or boot speed.
+The test uses a headless software compositor. No GPU, passthrough, game, or
+gaming-performance test was run.
+
+The rerun serial trace remains on Games2 at
+`/mnt/Games2/rynit/vm/state/rynit-current-source-tcg-desktop-20261230-r1-desktop-test.serial`.
+Its SHA-256 is
+`3c7a288a78f33b7750d6c54d9ae4dfc029a06f2057ba1ddf7f3db55333d451f2`.
+
 KVM remains inaccessible to this account. This test uses only a headless
 software Wayland session under TCG and makes no claim about native desktop or
 GPU behavior.
