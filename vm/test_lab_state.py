@@ -366,7 +366,7 @@ class LabStateTests(unittest.TestCase):
             "guest-compare-sysvinit-prepare.sh": (
                 'install -m755 /run/rynit-seed/compare-boot /usr/lib/rynit/compare-boot',
                 'install -m755 /run/rynit-seed/guest-compare-init.sh /usr/lib/rynit/guest-compare-init.sh',
-                '{sysinit,worker,ready,getty,shutdown-watch}',
+                '{sysinit,worker,ready,getty,shutdown-watch,shutdown-final}',
             ),
             "guest-compare-shepherd-prepare.sh": (
                 'install -m755 "$seed/compare-boot" /usr/lib/rynit/compare-boot',

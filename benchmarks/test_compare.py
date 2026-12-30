@@ -8,7 +8,7 @@ from compare import (ARCH_MANAGERS, COMPARISON_MANAGERS, METRICS, Sha256Cache,
                     build_comparison_metadata, comparison_distribution, comparison_execution_metadata,
                     comparison_root_label, describe_paired,
                     parse_candidate_allocator_build_record, parse_candidate_build_record,
-                    qemu_disk_cache_mode, read_perf_counters, read_ready,
+                    qemu_disk_cache_mode, read_perf_counters, read_ready, require_read_only_shutdown,
                     read_unit_timings, summarize)
 from compare_fixture import stage_compare
 
@@ -95,6 +95,12 @@ class Sha256CacheTests(unittest.TestCase):
 
 
 class BenchmarkMetadataTests(unittest.TestCase):
+    def test_sysvinit_shutdown_requires_a_complete_read_only_marker(self):
+        require_read_only_shutdown("sysvinit", b"boot\r\nRYNIT_COMPARE_SYSVINIT_ROOT_READ_ONLY\r\npoweroff")
+        for console in (b"poweroff", b"RYNIT_COMPARE_SYSVINIT_ROOT_READ_ONLY_extra"):
+            with self.subTest(console=console), self.assertRaisesRegex(ValueError, "read-only root"):
+                require_read_only_shutdown("sysvinit", console)
+
     def test_comparison_modes_select_their_matching_distribution_and_root(self):
         self.assertEqual(COMPARISON_MANAGERS,
                          ("dinit", "s6", "openrc", "runit", "systemd", "busybox", "sysvinit", "shepherd", "finit"))

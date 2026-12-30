@@ -176,8 +176,7 @@ def stage_sysvinit(path: Path):
         "pw:3:once:/usr/lib/rynit/sysvinit/shutdown-watch\n"
         "s0:3:respawn:/usr/lib/rynit/sysvinit/getty\n"
         "ca:12345:ctrlaltdel:/usr/lib/rynit/sysvinit/shutdown -t1 -h now\n"
-        "sy:0:wait:/usr/bin/sync\n"
-        "h0:0:wait:/usr/lib/rynit/sysvinit/halt -p -f\n"
+        "h0:0:wait:/usr/lib/rynit/sysvinit/shutdown-final\n"
     )
     scripts = {
         "sysinit": f"""#!/bin/sh
@@ -228,6 +227,19 @@ case " $(</proc/cmdline) " in
     *" rynit.compare_shutdown=1 "*) exec /usr/lib/rynit/compare-boot shutdown ;;
     *) exit 0 ;;
 esac
+""",
+        "shutdown-final": """#!/bin/sh
+set -eu
+trap 'echo RYNIT_COMPARE_TEST_FAILED sysvinit-shutdown >&2' EXIT
+sync
+mount -o remount,ro /
+options=$(findmnt -nro OPTIONS /)
+case ",$options," in
+    *,ro,*) printf 'RYNIT_COMPARE_SYSVINIT_ROOT_READ_ONLY\\n' >/dev/ttyS0 ;;
+    *) exit 1 ;;
+esac
+trap - EXIT
+exec /usr/lib/rynit/sysvinit/halt -p -f
 """,
     }
     for name, contents in scripts.items():

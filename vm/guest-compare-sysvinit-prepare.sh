@@ -65,7 +65,7 @@ install -m755 /run/rynit-seed/guest-compare-init.sh /usr/lib/rynit/guest-compare
 install -m755 "$source/src/init" /usr/lib/rynit/sysvinit/init
 install -m755 "$source/src/shutdown" /usr/lib/rynit/sysvinit/shutdown
 install -m755 "$source/src/halt" /usr/lib/rynit/sysvinit/halt
-install -m755 -t /usr/lib/rynit/sysvinit /run/rynit-seed/compare/sysvinit/{sysinit,worker,ready,getty,shutdown-watch}
+install -m755 -t /usr/lib/rynit/sysvinit /run/rynit-seed/compare/sysvinit/{sysinit,worker,ready,getty,shutdown-watch,shutdown-final}
 install -m644 /run/rynit-seed/compare/sysvinit/inittab /etc/inittab
 printf '%s\n' 'sysvinit 3.18' >/var/lib/rynit/benchmark-sysvinit-version
 sync

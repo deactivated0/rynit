@@ -249,6 +249,13 @@ def read_unit_timings(serial):
     }
 
 
+def require_read_only_shutdown(manager, console):
+    if manager in ("s6", "openrc", "runit", "systemd", "sysvinit"):
+        marker = f"RYNIT_COMPARE_{manager.upper()}_ROOT_READ_ONLY".encode()
+        if marker not in console.split():
+            raise ValueError(f"{manager} shutdown did not verify a read-only root")
+
+
 def capture(options, label, log, signal_path=None):
     manager = "rynit" if options.builds or options.graph_cache or options.launch else label
     command = lab.qemu(options.image, options.memory, options.cpus, snapshot=True)
@@ -363,10 +370,7 @@ def capture(options, label, log, signal_path=None):
                 raise ValueError("invalid poweroff marker ordering")
             if manager == "rynit" and (report.get("shutdown_forced") is not False or report.get("shutdown_root_read_only") is not True):
                 raise ValueError("Rynit did not complete an orderly filesystem shutdown")
-            if manager in ("s6", "openrc", "runit", "systemd"):
-                marker = f"RYNIT_COMPARE_{manager.upper()}_ROOT_READ_ONLY".encode()
-                if marker not in log.read_bytes().split():
-                    raise ValueError(f"{manager} shutdown did not verify a read-only root")
+            require_read_only_shutdown(manager, console)
             report["poweroff_ms"] = duration
     except (ValueError, KeyError, OSError) as error:
         report["error"] = str(error)
