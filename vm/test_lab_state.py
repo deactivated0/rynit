@@ -361,7 +361,7 @@ class LabStateTests(unittest.TestCase):
             "guest-compare-busybox-prepare.sh": (
                 'install -m755 "$seed/compare-boot" /usr/lib/rynit/compare-boot',
                 'install -m755 "$seed/guest-compare-init.sh" /usr/lib/rynit/guest-compare-init.sh',
-                '{sysinit,ready,worker,getty,shutdown-watch}',
+                '{sysinit,ready,worker,getty,shutdown-watch,shutdown-final}',
             ),
             "guest-compare-sysvinit-prepare.sh": (
                 'install -m755 /run/rynit-seed/compare-boot /usr/lib/rynit/compare-boot',

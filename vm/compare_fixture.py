@@ -102,7 +102,7 @@ def stage_busybox(path: Path):
         "::respawn:/usr/lib/rynit/busybox/worker b\n"
         "ttyS0::respawn:/usr/lib/rynit/busybox/getty\n"
         "::ctrlaltdel:/usr/bin/systemctl --force --force poweroff\n"
-        "::shutdown:/usr/bin/sync\n"
+        "::shutdown:/usr/lib/rynit/busybox/shutdown-final\n"
     )
     scripts = {
         "sysinit": f"""#!/bin/sh
@@ -154,6 +154,18 @@ case " $(</proc/cmdline) " in
     *" rynit.compare_shutdown=1 "*) exec /usr/lib/rynit/compare-boot shutdown ;;
     *) exit 0 ;;
 esac
+""",
+        "shutdown-final": """#!/bin/sh
+set -eu
+trap 'echo RYNIT_COMPARE_TEST_FAILED busybox-shutdown >&2' EXIT
+sync
+mount -o remount,ro /
+options=$(findmnt -nro OPTIONS /)
+case ",$options," in
+    *,ro,*) printf 'RYNIT_COMPARE_BUSYBOX_ROOT_READ_ONLY\\n' >/dev/ttyS0 ;;
+    *) exit 1 ;;
+esac
+trap - EXIT
 """,
     }
     for name, contents in scripts.items():

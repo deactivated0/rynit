@@ -96,7 +96,7 @@ class Sha256CacheTests(unittest.TestCase):
 
 class BenchmarkMetadataTests(unittest.TestCase):
     def test_shutdown_requires_a_complete_read_only_marker(self):
-        for manager in ("sysvinit", "shepherd"):
+        for manager in ("sysvinit", "shepherd", "busybox", "finit"):
             marker = f"RYNIT_COMPARE_{manager.upper()}_ROOT_READ_ONLY".encode()
             require_read_only_shutdown(manager, b"boot\r\n" + marker + b"\r\npoweroff")
             for console in (b"poweroff", marker + b"_extra"):
