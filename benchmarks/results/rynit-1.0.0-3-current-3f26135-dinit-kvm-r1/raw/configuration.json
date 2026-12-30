@@ -17,8 +17,7 @@
   "disk_chain_hashing": {
     "hits": 2,
     "misses": 1,
-    "mode": "metadata-validated SHA-256 cache",
-    "path": "/mnt/Games2/rynit/vm/state/benchmark-cache/sha256.json"
+    "mode": "metadata-validated SHA-256 cache"
   },
   "guest_distribution": "Artix Linux",
   "guest_memory_mib": 4096,

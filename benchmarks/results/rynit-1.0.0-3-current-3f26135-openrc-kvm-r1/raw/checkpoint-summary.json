@@ -1,0 +1,81 @@
+{
+  "definitions": {
+    "kernel_to_pid1_ready_ms": "guest boottime at RYNIT_COMPARE_PID1_READY marker",
+    "pid1_ready_to_login_ms": "host serial arrival time of login prompt minus PID1-ready marker"
+  },
+  "metrics": {
+    "kernel_to_pid1_ready_ms": {
+      "openrc": {
+        "maximum": 4372.473777,
+        "mean": 3675.6346045333335,
+        "median": 3623.8159375,
+        "minimum": 3136.308274,
+        "n": 30,
+        "p95": 4363.69929,
+        "standard_deviation": 334.1319951460021
+      },
+      "paired_rynit_minus_openrc": {
+        "equal": 0,
+        "first_higher": 2,
+        "first_lower": 28,
+        "maximum": 745.2357649999999,
+        "mean": -609.5455321000001,
+        "median": -579.6942145,
+        "median_rank_interval_95": [
+          -794.7599559999999,
+          -439.823273
+        ],
+        "minimum": -1968.1094349999994,
+        "n": 30,
+        "p95": 539.8168929999997,
+        "standard_deviation": 550.6226081251443
+      },
+      "rynit": {
+        "maximum": 3992.457525,
+        "mean": 3066.0890724333335,
+        "median": 3023.493128,
+        "minimum": 2395.589855,
+        "n": 30,
+        "p95": 3881.544039,
+        "standard_deviation": 368.3491595735124
+      }
+    },
+    "pid1_ready_to_login_ms": {
+      "openrc": {
+        "maximum": 2325.127294,
+        "mean": 1792.0304442,
+        "median": 1740.897556,
+        "minimum": 1454.3725009999998,
+        "n": 30,
+        "p95": 2263.4024070000005,
+        "standard_deviation": 209.62023259043002
+      },
+      "paired_rynit_minus_openrc": {
+        "equal": 0,
+        "first_higher": 9,
+        "first_lower": 21,
+        "maximum": 663.5113740000006,
+        "mean": -152.5714628999999,
+        "median": -143.29027350000024,
+        "median_rank_interval_95": [
+          -285.2600839999991,
+          -24.589256999999634
+        ],
+        "minimum": -1049.2400910000001,
+        "n": 30,
+        "p95": 457.536149,
+        "standard_deviation": 365.8563481808767
+      },
+      "rynit": {
+        "maximum": 2336.3748450000003,
+        "mean": 1639.4589813,
+        "median": 1607.361633,
+        "minimum": 1214.1623160000004,
+        "n": 30,
+        "p95": 2124.5379059999996,
+        "standard_deviation": 252.65724067078582
+      }
+    }
+  },
+  "paired_difference": "Rynit minus OpenRC; negative values favor Rynit."
+}
