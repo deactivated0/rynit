@@ -7,14 +7,18 @@ kernel-authenticated Unix sockets. An administrator can configure TCP or UDP
 listeners for socket-activated services. Services, third-party commands, and
 syslog receivers have their own network and privacy policies.
 
-An Artix QEMU TCG runtime check traced IPv4/IPv6 socket creation while the
-manager and selected bundled helpers ran without a network device. It
-detected its positive-control socket call and observed no matching socket
-calls after Rynit started. The check also verified the `CaptureOutput=no`,
-persistent logging, and `rynctl cat --redact` paths. See the
-[latest runtime privacy report](../benchmarks/results/privacy-runtime-r4/README.md)
-for hashes, scope, and limitations. This is scenario evidence, not proof
-about every service or third-party executable.
+A current-source host syscall audit traced the Rynit user manager and selected
+bundled helper paths. Across 22 traced processes it observed no IPv4/IPv6
+socket creation or connect calls; positive and Unix-domain controls checked
+the tracer itself. See the [current-source runtime report](../benchmarks/results/privacy-runtime-current-host-r1/README.md)
+for the command scope, reproduction steps, and limits. This is scoped runtime
+evidence, not proof about every manager mode, helper command, service, or
+third-party executable.
+
+An earlier Artix QEMU TCG run also exercised persistent logging,
+`CaptureOutput=no`, and `rynctl cat --redact` with no network device attached.
+That run used source commit `f2a4a6a`; its setup and limits are in the
+[historical guest report](../benchmarks/results/privacy-runtime-r4/README.md).
 
 ## What the components handle
 
