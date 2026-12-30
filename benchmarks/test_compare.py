@@ -95,11 +95,13 @@ class Sha256CacheTests(unittest.TestCase):
 
 
 class BenchmarkMetadataTests(unittest.TestCase):
-    def test_sysvinit_shutdown_requires_a_complete_read_only_marker(self):
-        require_read_only_shutdown("sysvinit", b"boot\r\nRYNIT_COMPARE_SYSVINIT_ROOT_READ_ONLY\r\npoweroff")
-        for console in (b"poweroff", b"RYNIT_COMPARE_SYSVINIT_ROOT_READ_ONLY_extra"):
-            with self.subTest(console=console), self.assertRaisesRegex(ValueError, "read-only root"):
-                require_read_only_shutdown("sysvinit", console)
+    def test_shutdown_requires_a_complete_read_only_marker(self):
+        for manager in ("sysvinit", "shepherd"):
+            marker = f"RYNIT_COMPARE_{manager.upper()}_ROOT_READ_ONLY".encode()
+            require_read_only_shutdown(manager, b"boot\r\n" + marker + b"\r\npoweroff")
+            for console in (b"poweroff", marker + b"_extra"):
+                with self.subTest(manager=manager, console=console), self.assertRaisesRegex(ValueError, "read-only root"):
+                    require_read_only_shutdown(manager, console)
 
     def test_comparison_modes_select_their_matching_distribution_and_root(self):
         self.assertEqual(COMPARISON_MANAGERS,

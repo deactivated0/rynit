@@ -271,9 +271,16 @@ def stage_shepherd(path: Path):
 
 (define services
   (list (run-once "pid1-ready" '())
-        (run-once "mounts" '("pid1-ready"))
-        (run-once "hostname" '("pid1-ready"))
-        (run-once "loopback" '("pid1-ready"))
+        (service '(root-read-only)
+                 #:requirement '(pid1-ready)
+                 #:start (lambda () #t)
+                 #:stop (lambda _
+                          (unless (zero? (system* "/usr/lib/rynit/shepherd/worker" "root-read-only"))
+                            (error "failed to remount root read-only"))
+                          #f))
+        (run-once "mounts" '("root-read-only"))
+        (run-once "hostname" '("root-read-only"))
+        (run-once "loopback" '("root-read-only"))
         (run-long "a" '("pid1-ready" "mounts"))
         (run-long "b" '("pid1-ready" "loopback"))
         (run-long "c" '("pid1-ready" "a" "b"))
@@ -332,6 +339,15 @@ case "$name" in
         ;;
     shutdown)
         exec /usr/lib/rynit/compare-boot shutdown
+        ;;
+    root-read-only)
+        sync
+        mount -o remount,ro /
+        options=$(findmnt -nro OPTIONS /)
+        case ",$options," in
+            *,ro,*) printf 'RYNIT_COMPARE_SHEPHERD_ROOT_READ_ONLY\\n' >/dev/ttyS0 ;;
+            *) echo RYNIT_COMPARE_TEST_FAILED shepherd-root-writable >&2; exit 1 ;;
+        esac
         ;;
     ready)
         /usr/lib/rynit/compare-boot await a b c getty

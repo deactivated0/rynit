@@ -250,7 +250,7 @@ def read_unit_timings(serial):
 
 
 def require_read_only_shutdown(manager, console):
-    if manager in ("s6", "openrc", "runit", "systemd", "sysvinit"):
+    if manager in ("s6", "openrc", "runit", "systemd", "sysvinit", "shepherd"):
         marker = f"RYNIT_COMPARE_{manager.upper()}_ROOT_READ_ONLY".encode()
         if marker not in console.split():
             raise ValueError(f"{manager} shutdown did not verify a read-only root")
