@@ -244,3 +244,16 @@ including the page-size regression and live-host affinity and topology checks.
 Strict gaming-crate Clippy and workspace formatting passed. These checks
 validate the queries and build hygiene; they do not measure gaming overhead or
 FPS. No VM, GPU, passthrough, or game test was run.
+
+## Peer pidfd output validation (2026-12-30)
+
+The gaming broker now gives `getsockopt(SO_PEERPIDFD)` an initialized `-1`
+integer output slot, removing an `assume_init` unsafe block. On success it
+first takes ownership of the returned nonnegative descriptor, then checks the
+option length; a malformed successful response returns an error and closes the
+descriptor instead of leaking it. No uninitialized value is read.
+
+The tracked Rust source inventory fell from 151 to 150 unsafe blocks. All 25
+gaming-helper tests passed, including the live kernel peer-pidfd check; strict
+crate Clippy, workspace formatting, and `git diff --check` passed. No VM,
+GPU, passthrough, game, or performance test ran.

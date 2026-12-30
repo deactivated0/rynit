@@ -316,25 +316,23 @@ fn run_broker() -> io::Result<u8> {
 }
 
 fn socket_peer_pidfd(fd: std::os::fd::RawFd) -> io::Result<OwnedFd> {
-    let mut raw = std::mem::MaybeUninit::<libc::c_int>::uninit();
+    let mut raw: libc::c_int = -1;
     let mut length = std::mem::size_of::<libc::c_int>() as libc::socklen_t;
     // SAFETY: the accepted Unix socket is open, both output pointers refer to
-    // writable stack storage of the sizes described to getsockopt, and the
-    // kernel returns a new owned pidfd when SO_PEERPIDFD succeeds.
+    // initialized writable stack storage of the sizes described to getsockopt,
+    // and the kernel returns a new owned pidfd when SO_PEERPIDFD succeeds.
     let result = unsafe {
         libc::getsockopt(
             fd,
             libc::SOL_SOCKET,
             libc::SO_PEERPIDFD,
-            raw.as_mut_ptr().cast(),
+            (&mut raw as *mut libc::c_int).cast(),
             &mut length,
         )
     };
     if result < 0 {
         return Err(io::Error::last_os_error());
     }
-    // SAFETY: a successful SO_PEERPIDFD call initialized the returned fd.
-    let raw = unsafe { raw.assume_init() };
     if raw < 0 {
         return Err(io::Error::other("kernel returned an invalid peer pidfd"));
     }
