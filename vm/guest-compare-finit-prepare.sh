@@ -96,7 +96,9 @@ ldconfig
 
 install -d /usr/lib/rynit /var/lib/rynit
 rm -rf /usr/lib/rynit/compare
-cp -a "$seed/compare" /usr/lib/rynit/compare
+# Seed files retain the unprivileged host user's IDs. Service definitions
+# installed into the guest must instead be owned by guest root.
+cp -a --no-preserve=ownership "$seed/compare" /usr/lib/rynit/compare
 install -m755 "$build/target/release/examples/compare-boot" /usr/lib/rynit/compare-boot
 install -m755 "$seed/guest-compare-init.sh" /usr/lib/rynit/guest-compare-init.sh
 install -m644 "$seed/compare/finit/finit.conf" /etc/finit.conf
