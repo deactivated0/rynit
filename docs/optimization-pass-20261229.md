@@ -518,3 +518,15 @@ All three crypttab tests and strict all-target/all-feature Clippy passed;
 formatting and `git diff --check` passed. The full workspace suite is still
 pending for the combined fstab and crypttab changes. No runtime performance
 gain has been measured.
+
+## Allocation-free CIFS source validation
+
+Mount-unit parsing previously collected each component of a CIFS `//server/share`
+source into a temporary vector to validate it. Component validation only
+needs a count and a streaming pass.
+
+The parser now checks each component directly from the split iterator, with
+the same minimum of two components and rejection of empty, dot, dot-dot, and
+control-character components. The existing mount-parser regression passed;
+strict all-target/all-feature Clippy, formatting, and `git diff --check`
+passed. No performance measurement was performed and no speedup is claimed.

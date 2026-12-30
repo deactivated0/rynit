@@ -75,14 +75,17 @@ impl MountSpec {
                 return Err(invalid("Type must name a kernel filesystem"));
             }
             if what.starts_with("//") && matches!(filesystem, "cifs" | "smb3") {
-                let parts = what[2..].split('/').collect::<Vec<_>>();
-                if parts.len() < 2
-                    || parts.iter().any(|part| {
-                        part.is_empty()
-                            || matches!(*part, "." | "..")
-                            || part.chars().any(char::is_control)
-                    })
-                {
+                let mut count = 0usize;
+                for part in what[2..].split('/') {
+                    count += 1;
+                    if part.is_empty()
+                        || matches!(part, "." | "..")
+                        || part.chars().any(char::is_control)
+                    {
+                        return Err(invalid("invalid CIFS network source"));
+                    }
+                }
+                if count < 2 {
                     return Err(invalid("invalid CIFS network source"));
                 }
             } else if what.starts_with('/') {
