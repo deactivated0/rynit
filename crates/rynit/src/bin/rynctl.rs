@@ -239,7 +239,13 @@ fn run() -> io::Result<u8> {
         response = ipc::call(options.user, action, arg)?;
     }
     let body = if options.redact && command == "cat" && response.code == 0 {
-        rynit::config::redact_inline_environment(&response.body)
+        match rynit::config::try_redact_inline_environment(&response.body) {
+            Ok(body) => body,
+            Err(error) => {
+                eprintln!("rynctl: could not safely redact unit output: {error}");
+                return Ok(1);
+            }
+        }
     } else {
         response.body
     };

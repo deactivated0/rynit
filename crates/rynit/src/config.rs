@@ -1260,7 +1260,10 @@ fn arguments(input: &str) -> io::Result<Vec<String>> {
     while let Some(ch) = chars.next() {
         match ch {
             '\\' if quote != Some('\'') => {
-                word.push(chars.next().ok_or_else(|| invalid("trailing backslash"))?);
+                let escaped = chars.next().ok_or_else(|| invalid("trailing backslash"))?;
+                word.try_reserve(escaped.len_utf8())
+                    .map_err(io::Error::other)?;
+                word.push(escaped);
                 started = true;
             }
             '\'' | '"' if quote == Some(ch) => quote = None,
@@ -1270,11 +1273,13 @@ fn arguments(input: &str) -> io::Result<Vec<String>> {
             }
             ' ' | '\t' if quote.is_none() => {
                 if started {
+                    args.try_reserve(1).map_err(io::Error::other)?;
                     args.push(std::mem::take(&mut word));
                     started = false;
                 }
             }
             _ => {
+                word.try_reserve(ch.len_utf8()).map_err(io::Error::other)?;
                 word.push(ch);
                 started = true;
             }
@@ -1284,16 +1289,29 @@ fn arguments(input: &str) -> io::Result<Vec<String>> {
         return Err(invalid("unterminated quote"));
     }
     if started {
+        args.try_reserve(1).map_err(io::Error::other)?;
         args.push(word);
     }
     Ok(args)
+}
+
+fn try_push_str(output: &mut String, value: &str) -> io::Result<()> {
+    output.try_reserve(value.len()).map_err(io::Error::other)?;
+    output.push_str(value);
+    Ok(())
 }
 
 /// Return unit text suitable for sharing after replacing inline environment
 /// values. Malformed `Environment=` directives are redacted as a whole so a
 /// parse error cannot accidentally reveal their contents.
 pub fn redact_inline_environment(input: &str) -> String {
-    let mut output = String::with_capacity(input.len());
+    try_redact_inline_environment(input).unwrap_or_default()
+}
+
+/// Fallibly redact inline environment assignments before returning unit text.
+/// On error, callers must not fall back to the original unredacted input.
+pub fn try_redact_inline_environment(input: &str) -> io::Result<String> {
+    let mut output = String::new();
     for line in input.split_inclusive('\n') {
         let (body, ending) = if let Some(body) = line.strip_suffix("\r\n") {
             (body, "\r\n")
@@ -1303,44 +1321,54 @@ pub fn redact_inline_environment(input: &str) -> String {
             (line, "")
         };
         let Some((key, value)) = body.split_once('=') else {
-            output.push_str(line);
+            try_push_str(&mut output, line)?;
             continue;
         };
         if key.trim() != "Environment" {
-            output.push_str(line);
+            try_push_str(&mut output, line)?;
             continue;
         }
 
         let trimmed = value.trim();
         if trimmed.is_empty() {
-            output.push_str(line);
+            try_push_str(&mut output, line)?;
             continue;
         }
 
-        let assignments = arguments(trimmed);
-        let redacted = assignments.ok().and_then(|assignments| {
-            let mut redacted = Vec::with_capacity(assignments.len());
-            for assignment in assignments {
-                let (name, _) = assignment.split_once('=')?;
-                if !valid_environment_key(name) {
-                    return None;
-                }
-                redacted.push(format!("{name}=[REDACTED]"));
+        let assignments = match arguments(trimmed) {
+            Ok(assignments) => assignments,
+            Err(error) if error.kind() == io::ErrorKind::InvalidData => Vec::new(),
+            Err(error) => return Err(error),
+        };
+        let mut redacted = String::new();
+        let mut valid = !assignments.is_empty();
+        for assignment in assignments {
+            let Some((name, _)) = assignment.split_once('=') else {
+                valid = false;
+                break;
+            };
+            if !valid_environment_key(name) {
+                valid = false;
+                break;
             }
-            (!redacted.is_empty()).then_some(redacted.join(" "))
-        });
+            if !redacted.is_empty() {
+                try_push_str(&mut redacted, " ")?;
+            }
+            try_push_str(&mut redacted, name)?;
+            try_push_str(&mut redacted, "=[REDACTED]")?;
+        }
         let leading = value.len() - value.trim_start().len();
         let trailing = value.len() - value.trim_end().len();
-        output.push_str(key);
-        output.push('=');
-        output.push_str(&value[..leading]);
-        output.push_str(redacted.as_deref().unwrap_or("[REDACTED]"));
+        try_push_str(&mut output, key)?;
+        try_push_str(&mut output, "=")?;
+        try_push_str(&mut output, &value[..leading])?;
+        try_push_str(&mut output, if valid { &redacted } else { "[REDACTED]" })?;
         if trailing > 0 {
-            output.push_str(&value[value.len() - trailing..]);
+            try_push_str(&mut output, &value[value.len() - trailing..])?;
         }
-        output.push_str(ending);
+        try_push_str(&mut output, ending)?;
     }
-    output
+    Ok(output)
 }
 
 fn duration(value: &str) -> io::Result<u64> {
@@ -3148,7 +3176,8 @@ mod tests {
             "Environment=\n",
         );
 
-        let redacted = redact_inline_environment(source);
+        let redacted = try_redact_inline_environment(source).unwrap();
+        assert_eq!(redact_inline_environment(source), redacted);
         assert_eq!(
             redacted,
             concat!(

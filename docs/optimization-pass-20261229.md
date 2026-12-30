@@ -449,3 +449,22 @@ all-target suite passed, including 293 Rynit library tests and 62 manager
 integration tests. Strict all-target/all-feature Clippy, formatting, and
 `git diff --check` passed. Allocation-failure injection and VM testing were
 not performed; no runtime performance gain is claimed.
+
+## Fallible redacted unit output
+
+`rynctl cat` can redact inline `Environment=` values before printing unit
+text. The argument parser and redaction formatter previously used infallible
+collection growth. A memory-pressure failure could therefore abort the
+command instead of returning an error through the CLI path.
+
+Argument parsing now reserves each appended character and argument fallibly.
+The new `try_redact_inline_environment` API also builds the output and
+replacement assignments with fallible reservations. `rynctl cat` reports a
+redaction error and emits no unit text if this process fails. The existing
+public `redact_inline_environment` signature remains available and returns an
+empty string if allocation fails. Normal quoting, whitespace, line endings,
+and malformed directive redaction remain covered by the existing test. The
+full locked serial workspace all-target suite passed, including 293 Rynit
+library tests and 62 manager integration tests; strict all-target/all-feature
+Clippy, formatting, and `git diff --check` passed. No allocation-failure
+injection or CLI fault-injection test was run; no performance gain is claimed.
