@@ -459,8 +459,10 @@ command instead of returning an error through the CLI path.
 
 Argument parsing now reserves each appended character and argument fallibly.
 The new `try_redact_inline_environment` API also builds the output and
-replacement assignments with fallible reservations. `rynctl cat` reports a
-redaction error and emits no unit text if this process fails. The existing
+replacement assignments with fallible reservations. It reserves the input
+text length once for the output and only requests more capacity when needed.
+`rynctl cat` reports a redaction error and emits no unit text if this process
+fails. The existing
 public `redact_inline_environment` signature remains available and returns an
 empty string if allocation fails. Normal quoting, whitespace, line endings,
 and malformed directive redaction remain covered by the existing test. The

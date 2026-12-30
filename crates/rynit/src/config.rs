@@ -1261,9 +1261,7 @@ fn arguments(input: &str) -> io::Result<Vec<String>> {
         match ch {
             '\\' if quote != Some('\'') => {
                 let escaped = chars.next().ok_or_else(|| invalid("trailing backslash"))?;
-                word.try_reserve(escaped.len_utf8())
-                    .map_err(io::Error::other)?;
-                word.push(escaped);
+                try_push_char(&mut word, escaped)?;
                 started = true;
             }
             '\'' | '"' if quote == Some(ch) => quote = None,
@@ -1279,8 +1277,7 @@ fn arguments(input: &str) -> io::Result<Vec<String>> {
                 }
             }
             _ => {
-                word.try_reserve(ch.len_utf8()).map_err(io::Error::other)?;
-                word.push(ch);
+                try_push_char(&mut word, ch)?;
                 started = true;
             }
         }
@@ -1295,8 +1292,19 @@ fn arguments(input: &str) -> io::Result<Vec<String>> {
     Ok(args)
 }
 
+fn try_push_char(output: &mut String, value: char) -> io::Result<()> {
+    let needed = value.len_utf8();
+    if output.capacity() - output.len() < needed {
+        output.try_reserve(needed).map_err(io::Error::other)?;
+    }
+    output.push(value);
+    Ok(())
+}
+
 fn try_push_str(output: &mut String, value: &str) -> io::Result<()> {
-    output.try_reserve(value.len()).map_err(io::Error::other)?;
+    if output.capacity() - output.len() < value.len() {
+        output.try_reserve(value.len()).map_err(io::Error::other)?;
+    }
     output.push_str(value);
     Ok(())
 }
@@ -1312,6 +1320,7 @@ pub fn redact_inline_environment(input: &str) -> String {
 /// On error, callers must not fall back to the original unredacted input.
 pub fn try_redact_inline_environment(input: &str) -> io::Result<String> {
     let mut output = String::new();
+    output.try_reserve(input.len()).map_err(io::Error::other)?;
     for line in input.split_inclusive('\n') {
         let (body, ending) = if let Some(body) = line.strip_suffix("\r\n") {
             (body, "\r\n")
