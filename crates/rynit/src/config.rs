@@ -119,20 +119,35 @@ impl AccountResolver {
         if self.groups.is_none() {
             self.groups = Some(parse_group(&read_account_file("/etc/group")?)?);
         }
-        let mut gids = self
+        let groups = self
             .groups
             .as_ref()
-            .and_then(|groups| groups.by_user.get(&user.name))
-            .cloned()
-            .unwrap_or_default();
-        gids.insert(primary_gid);
-        if gids.len() > 32 {
-            return Err(invalid(
-                "local account has more than 32 default supplementary groups",
-            ));
-        }
-        Ok(gids.into_iter().collect())
+            .and_then(|groups| groups.by_user.get(&user.name));
+        default_group_ids(groups, primary_gid)
     }
+}
+
+fn default_group_ids(groups: Option<&BTreeSet<u32>>, primary_gid: u32) -> io::Result<Vec<u32>> {
+    let group_count = groups.map_or(0, BTreeSet::len);
+    let has_primary = groups.is_some_and(|groups| groups.contains(&primary_gid));
+    let count = group_count
+        .checked_add(usize::from(!has_primary))
+        .ok_or_else(|| invalid("local account group count overflows"))?;
+    if count > MAX_SUPPLEMENTARY_GROUPS {
+        return Err(invalid(
+            "local account has more than 32 default supplementary groups",
+        ));
+    }
+
+    let mut gids = try_vec_with_capacity(count)?;
+    if let Some(groups) = groups {
+        gids.extend(groups.iter().copied());
+    }
+    if !has_primary {
+        let position = gids.binary_search(&primary_gid).unwrap_err();
+        gids.insert(position, primary_gid);
+    }
+    Ok(gids)
 }
 
 fn numeric_id(value: &str) -> io::Result<u32> {
@@ -3256,6 +3271,20 @@ mod tests {
             ),
             groups: Some(parse_group("workers:x:1234:worker\nlogs:x:2345:worker\n").unwrap()),
         }
+    }
+
+    #[test]
+    fn default_group_ids_checks_the_limit_before_copying_and_keeps_order() {
+        let groups = (100..131).collect::<BTreeSet<_>>();
+        let gids = default_group_ids(Some(&groups), 99).unwrap();
+        assert_eq!(gids.len(), MAX_SUPPLEMENTARY_GROUPS);
+        assert!(gids.windows(2).all(|pair| pair[0] < pair[1]));
+        assert_eq!(gids[0], 99);
+
+        let groups = (100..132).collect::<BTreeSet<_>>();
+        assert_eq!(default_group_ids(Some(&groups), 100).unwrap().len(), 32);
+        assert!(default_group_ids(Some(&groups), 99).is_err());
+        assert_eq!(default_group_ids(None, 42).unwrap(), [42]);
     }
 
     #[test]

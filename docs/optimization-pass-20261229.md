@@ -396,3 +396,25 @@ checks and shut down cleanly. TCG provides no performance result. No
 allocation-failure injection was run, so this hardens a failure path without
 claiming verified OOM recovery or a runtime performance gain. [Guest report and
 artifact hashes](../benchmarks/results/mount-path-fallible-artix-tcg-r1/README.md)
+
+## Bounded supplementary-group resolution
+
+Named service users inherit their supplementary groups from the trusted
+local group database. `AccountResolver::default_groups` previously cloned the
+user's full `BTreeSet` and inserted the primary group before enforcing the
+32-group limit. A large local membership set therefore caused an avoidable
+allocation before rejection.
+
+The resolver now computes the final count first, rejects counts above the
+existing limit, and then fallibly reserves one `Vec<u32>`. It copies the
+already sorted group IDs and inserts the primary group at its sorted position
+when absent. The launched supplementary-group list and its ordering are
+unchanged.
+
+The boundary regression passed for an absent primary group at exactly 32
+total IDs, a present primary group with 32 database IDs, and a 33-ID result.
+The full locked serial workspace all-target suite passed, including 293 Rynit
+library tests and 62 manager integration tests. Strict all-target,
+all-feature Clippy, workspace formatting, and `git diff --check` passed. No
+allocation-failure injection or Artix VM run was performed for this change;
+no performance improvement is claimed.
