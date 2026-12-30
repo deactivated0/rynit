@@ -45,6 +45,13 @@ if (( profile_dump )); then
 fi
 if (( shutdown )); then
     stty -F /dev/ttyS1 raw -echo clocal
+    if [[ $manager == finit ]]; then
+        # The request reader is needed only during shutdown comparisons. Bind
+        # a temporary configuration so ordinary boots start no extra service.
+        cp /etc/finit.conf "$runtime/finit-shutdown.conf"
+        printf '%s\n' 'service [2] name:compare-shutdown /usr/lib/rynit/compare-boot shutdown -- Shutdown request' >> "$runtime/finit-shutdown.conf"
+        mount --bind "$runtime/finit-shutdown.conf" /etc/finit.conf
+    fi
 fi
 if (( trace )); then
     stty -F /dev/ttyS1 115200 raw -echo clocal
