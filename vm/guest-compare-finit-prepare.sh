@@ -54,6 +54,9 @@ if [[ $cc1 != /* ]]; then
 fi
 compiler_dir=$(dirname "$(realpath "$cc1")")
 export COMPILER_PATH="$compiler_dir:/usr/bin${COMPILER_PATH:+:$COMPILER_PATH}"
+if [[ $(gcc -print-file-name=crtbeginS.o) != /* ]]; then
+    export GCC_EXEC_PREFIX="$(dirname "$(dirname "$compiler_dir")")/"
+fi
 
 build=/var/tmp/rynit-finit-build
 mkdir -p "$build"
@@ -66,6 +69,7 @@ export CC=/usr/bin/gcc
 export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=/usr/bin/gcc
 cargo build --locked --release --manifest-path "$source/Cargo.toml" \
     --package rynit --example compare-boot --target-dir "$build/target"
+export CC='/usr/bin/gcc -B/usr/bin/'
 tar -xJf "$seed/libite-2.6.2.tar.xz" -C "$build"
 tar -xJf "$seed/libuev-2.4.1.tar.xz" -C "$build"
 tar -xzf "$seed/finit-4.17.tar.gz" -C "$build"
@@ -86,7 +90,7 @@ ldconfig
     cd "$build/finit-4.17"
     ./configure --prefix=/usr --libdir=/usr/lib --sysconfdir=/etc \
         --localstatedir=/var --with-config=/etc/finit.conf \
-        --disable-all-plugins --disable-libcap --disable-doc \
+        --disable-all-plugins --enable-hook-scripts-plugin --disable-libcap --disable-doc \
         --disable-contrib --disable-rescue --with-libsystemd=no
     make -j2
     make install
@@ -102,6 +106,7 @@ cp -a --no-preserve=ownership "$seed/compare" /usr/lib/rynit/compare
 install -m755 "$build/target/release/examples/compare-boot" /usr/lib/rynit/compare-boot
 install -m755 "$seed/guest-compare-init.sh" /usr/lib/rynit/guest-compare-init.sh
 install -m644 "$seed/compare/finit/finit.conf" /etc/finit.conf
+install -D -m755 "$seed/compare/finit/root-read-only" /usr/libexec/finit/hook/sys/down/rynit-verify-root
 printf '%s\n' 'Finit 4.17' >/var/lib/rynit/benchmark-finit-version
 printf '%s\n' 'libite 2.6.2' >/var/lib/rynit/benchmark-finit-libite-version
 printf '%s\n' 'libuev 2.4.1' >/var/lib/rynit/benchmark-finit-libuev-version

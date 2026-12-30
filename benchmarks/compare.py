@@ -256,6 +256,11 @@ def require_read_only_shutdown(manager, console):
             raise ValueError(f"{manager} shutdown did not verify a read-only root")
 
 
+def check_native_startup(manager, console):
+    if manager == "finit" and b"tmpfiles: Unsupported tmpfiles command" in console:
+        raise ValueError("Finit failed to process its tmpfiles configuration")
+
+
 def capture(options, label, log, signal_path=None):
     manager = "rynit" if options.builds or options.graph_cache or options.launch else label
     command = lab.qemu(options.image, options.memory, options.cpus, snapshot=True)
@@ -330,6 +335,7 @@ def capture(options, label, log, signal_path=None):
         return json.loads(log.with_suffix(".json").read_text())
     try:
         console = log.read_bytes()
+        check_native_startup(manager, console)
         diagnostic_output = diagnostics.read_bytes()
         if options.trace:
             trace_output, diagnostic_output = extract_syscall_trace(diagnostic_output)

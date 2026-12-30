@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from compare import (ARCH_MANAGERS, COMPARISON_MANAGERS, METRICS, Sha256Cache,
-                    build_comparison_metadata, comparison_distribution, comparison_execution_metadata,
+                    build_comparison_metadata, check_native_startup, comparison_distribution, comparison_execution_metadata,
                     comparison_root_label, describe_paired,
                     parse_candidate_allocator_build_record, parse_candidate_build_record,
                     qemu_disk_cache_mode, read_perf_counters, read_ready, require_read_only_shutdown,
@@ -95,6 +95,11 @@ class Sha256CacheTests(unittest.TestCase):
 
 
 class BenchmarkMetadataTests(unittest.TestCase):
+    def test_finit_tmpfiles_failure_is_not_counted_as_a_successful_boot(self):
+        with self.assertRaisesRegex(ValueError, "tmpfiles"):
+            check_native_startup("finit", b"tmpfiles: Unsupported tmpfiles command 'Q'\nready")
+        check_native_startup("finit", b"ready\n")
+
     def test_shutdown_requires_a_complete_read_only_marker(self):
         for manager in ("sysvinit", "shepherd", "busybox", "finit"):
             marker = f"RYNIT_COMPARE_{manager.upper()}_ROOT_READ_ONLY".encode()

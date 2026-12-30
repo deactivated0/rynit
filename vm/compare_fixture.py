@@ -87,6 +87,16 @@ def stage_finit(path: Path):
         "printf '\\nRYNIT_FINIT_PID1_READY\\n' >/dev/ttyS0\n"
     )
     sysinit.chmod(0o755)
+    shutdown = source / "root-read-only"
+    shutdown.write_text("""#!/bin/sh
+set -eu
+options=$(findmnt -nro OPTIONS /)
+case ",$options," in
+    *,ro,*) printf 'RYNIT_COMPARE_FINIT_ROOT_READ_ONLY\\n' >/dev/ttyS0 ;;
+    *) echo RYNIT_COMPARE_TEST_FAILED finit-root-writable >/dev/ttyS0; exit 1 ;;
+esac
+""")
+    shutdown.chmod(0o755)
 
 
 def stage_busybox(path: Path):
