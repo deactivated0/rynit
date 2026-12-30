@@ -1,0 +1,41 @@
+name: Rynit host checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rynit-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install native test dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential libpam0g-dev
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run strict all-feature Clippy
+        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - name: Run serial Rust workspace tests
+        run: cargo test --locked --workspace --all-targets -- --test-threads=1
+      - name: Run VM harness host tests
+        run: python3 -m unittest discover -s vm -p 'test_*.py'
+      - name: Run benchmark helper tests
+        run: python3 -m unittest discover -s benchmarks -p 'test_*.py'
+      - name: Check shell completions
+        run: bash tests/shell-completions.sh
