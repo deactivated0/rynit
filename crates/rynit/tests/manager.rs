@@ -1302,7 +1302,7 @@ fn exec_reload_reports_failure_and_enforces_the_service_deadline() {
     write(
         &session.root,
         "failed-reload.service",
-        "[Service]\nExecStart=/usr/bin/sleep 30\nExecReload=/usr/bin/false\nTimeoutStartSec=5s\nTimeoutStopSec=1s\n",
+        "[Service]\nExecStart=/usr/bin/sleep 30\nExecReload=/usr/bin/false\nTimeoutStartSec=500ms\nTimeoutStopSec=1s\n",
     );
     write(
         &session.root,
