@@ -530,3 +530,20 @@ the same minimum of two components and rejection of empty, dot, dot-dot, and
 control-character components. The existing mount-parser regression passed;
 strict all-target/all-feature Clippy, formatting, and `git diff --check`
 passed. No performance measurement was performed and no speedup is claimed.
+
+## Allocation-free calendar field tokenization
+
+`Calendar::parse` previously collected date and time split fields into
+temporary vectors, and also collected whitespace-separated expression tokens
+before enforcing its three-field schedule limit. Timer unit definitions are
+parsed during graph loading, so those allocations were unnecessary for a
+fixed-shape grammar.
+
+Date and time fields are now read directly from iterators. The expression
+parser keeps up to four token references in a stack array (three schedule
+fields plus a possible trailing `UTC`) and tracks excess tokens and timezone
+errors without allocating a token vector. Existing parsing semantics are
+covered by nine calendar tests, with explicit assertions for a valid trailing
+UTC marker and an invalid misplaced marker. Strict all-target/all-feature
+Clippy, formatting, and `git diff --check` passed. No parser or boot timing
+measurement was performed; no speedup is claimed.

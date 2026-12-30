@@ -50,20 +50,37 @@ impl Calendar {
             expression.replace_range(index..index + 1, " ");
         }
         let expression = expression.to_ascii_lowercase();
-        let mut parts = expression.split_whitespace().collect::<Vec<_>>();
-        if parts
-            .last()
-            .is_some_and(|part| part.eq_ignore_ascii_case("utc"))
-        {
-            parts.pop();
+        let mut parts = [""; 4];
+        let mut part_count = 0usize;
+        let mut too_many = false;
+        let mut trailing_utc = false;
+        let mut non_utc_timezone = false;
+        for part in expression.split_whitespace() {
+            if trailing_utc {
+                non_utc_timezone = true;
+                trailing_utc = false;
+            }
+            if part.eq_ignore_ascii_case("utc") {
+                trailing_utc = true;
+            } else if part.contains('/')
+                && part
+                    .get(part.len().saturating_sub(4)..)
+                    .is_some_and(|suffix| suffix.eq_ignore_ascii_case("/UTC"))
+            {
+                non_utc_timezone = true;
+            }
+            if part_count < parts.len() {
+                parts[part_count] = part;
+            } else {
+                too_many = true;
+            }
+            part_count = part_count.saturating_add(1);
         }
-        if parts.iter().any(|part| {
-            part.eq_ignore_ascii_case("utc")
-                || part.contains('/') && (part.ends_with("/UTC") || part.ends_with("/utc"))
-        }) {
+        if non_utc_timezone {
             return Err(invalid("OnCalendar supports UTC only"));
         }
-        if parts.is_empty() || parts.len() > 3 {
+        let part_count = part_count.saturating_sub(usize::from(trailing_utc));
+        if too_many || part_count == 0 || part_count > 3 {
             return Err(invalid("unsupported OnCalendar expression"));
         }
 
@@ -74,7 +91,7 @@ impl Calendar {
         } else {
             0x7f
         };
-        let rest = &parts[index..];
+        let rest = &parts[index..part_count];
         let (date, time) = match rest {
             [] => (None, None),
             [one] if one.contains(':') => (None, Some(*one)),
@@ -210,11 +227,17 @@ impl Calendar {
     }
 
     fn parse_date(&mut self, value: &str) -> io::Result<()> {
-        let fields = value.split('-').collect::<Vec<_>>();
-        let (year, month, day) = match fields.as_slice() {
-            [year, month, day] => (Some(*year), *month, *day),
-            [month, day] => (None, *month, *day),
-            [day] if *day == "*" => (None, "*", "*"),
+        let mut fields = value.split('-');
+        let first = fields.next();
+        let second = fields.next();
+        let third = fields.next();
+        if fields.next().is_some() {
+            return Err(invalid("date must be [YEAR-]MONTH-DAY"));
+        }
+        let (year, month, day) = match (first, second, third) {
+            (Some(year), Some(month), Some(day)) => (Some(year), month, day),
+            (Some(month), Some(day), None) => (None, month, day),
+            (Some("*"), None, None) => (None, "*", "*"),
             _ => return Err(invalid("date must be [YEAR-]MONTH-DAY")),
         };
         if let Some(year) = year.filter(|year| *year != "*") {
@@ -236,16 +259,21 @@ impl Calendar {
     }
 
     fn parse_time(&mut self, value: &str) -> io::Result<()> {
-        let fields = value.split(':').collect::<Vec<_>>();
-        if !(1..=3).contains(&fields.len()) {
+        let mut fields = value.split(':');
+        let Some(hour) = fields.next() else {
+            return Err(invalid("time must be HOUR[:MINUTE[:SECOND]]"));
+        };
+        let minute = fields.next();
+        let second = fields.next();
+        if fields.next().is_some() {
             return Err(invalid("time must be HOUR[:MINUTE[:SECOND]]"));
         }
-        self.hours = parse_mask(fields[0], 0, 23, None)? as u32;
-        if fields.len() >= 2 {
-            self.minutes = parse_mask(fields[1], 0, 59, None)?;
+        self.hours = parse_mask(hour, 0, 23, None)? as u32;
+        if let Some(minute) = minute {
+            self.minutes = parse_mask(minute, 0, 59, None)?;
         }
-        if fields.len() == 3 {
-            let (seconds, fraction) = match fields[2].split_once('.') {
+        if let Some(second) = second {
+            let (seconds, fraction) = match second.split_once('.') {
                 Some((seconds, fraction)) => {
                     if fraction.is_empty()
                         || fraction.len() > 9
@@ -259,7 +287,7 @@ impl Calendar {
                     let nanos = value * 10_u32.pow((9 - fraction.len()) as u32);
                     (seconds, nanos)
                 }
-                None => (fields[2], 0),
+                None => (second, 0),
             };
             self.seconds = parse_mask(seconds, 0, 59, None)?;
             self.nanosecond = fraction;
@@ -631,11 +659,16 @@ mod tests {
 
     #[test]
     fn rejects_impossible_fields_and_non_utc_timezones() {
+        assert_eq!(
+            Calendar::parse("*-*-* 00:00:00 UTC").unwrap(),
+            Calendar::parse("*-*-* 00:00:00").unwrap()
+        );
         for value in [
             "*-02-30 00:00",
             "*-*-* 24:00",
             "*-*-* 00:60",
             "*-*-* 00:00 Europe/Berlin",
+            "*-*-* UTC 00:00",
             "Funday *-*-* 00:00",
         ] {
             assert!(Calendar::parse(value).is_err(), "accepted {value}");
