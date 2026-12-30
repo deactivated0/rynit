@@ -370,3 +370,25 @@ KVM, GPU, or gaming test was run.
 
 Method and per-run values: [queue-width microbenchmark report](../benchmarks/results/boot-closure-queue-width-r1/README.md). Reusable benchmark:
 [`boot_closure_microbench.rs`](../crates/rynit/examples/boot_closure_microbench.rs).
+
+## Fallible mount-namespace path preparation
+
+`mount_namespace::Setup::new` runs before service launch and prepares the
+read-only path components and working directory used by the child. Its outer
+path vector and component vectors previously used infallible capacity growth,
+and `CString::new` could allocate infallibly. Under allocator failure this
+could panic before the service-start error path handled the failure.
+
+The constructor now reserves the bounded outer path vector and each component
+vector with `try_reserve_exact`. Its local C-string conversion reserves the
+terminator-inclusive byte buffer fallibly, then validates it with
+`CString::from_vec_with_nul`; the prepared path bytes and path checks are
+unchanged. Two focused tests cover normal byte preservation and rejection of
+relative paths and embedded NULs.
+
+Both focused tests passed. The locked serial workspace all-target test run
+passed, including all 62 manager integration tests. Strict all-target,
+all-feature Clippy, workspace formatting, and `git diff --check` passed with
+Games2 build and temporary paths. No allocation-failure injection or VM test
+was run, so this hardens a failure path without claiming verified OOM recovery
+or a runtime performance gain.

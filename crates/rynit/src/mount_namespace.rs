@@ -27,18 +27,23 @@ pub(crate) struct Setup {
 
 impl Setup {
     pub(crate) fn new(policy: &MountNamespace, working_dir: Option<&Path>) -> io::Result<Self> {
-        let mut read_only = Vec::with_capacity(policy.read_only.len());
+        let mut read_only = Vec::new();
+        read_only
+            .try_reserve_exact(policy.read_only.len())
+            .map_err(io::Error::other)?;
         for path in &policy.read_only {
             let mut parts = path.components();
             if parts.next() != Some(Component::RootDir) {
                 return Err(Errno::INVAL.into());
             }
             let mut name = Vec::new();
+            name.try_reserve_exact(parts.clone().count())
+                .map_err(io::Error::other)?;
             for component in parts {
                 let Component::Normal(value) = component else {
                     return Err(Errno::INVAL.into());
                 };
-                name.push(CString::new(value.as_bytes())?);
+                name.push(try_cstring(value.as_bytes())?);
             }
             if name.is_empty() {
                 return Err(Errno::INVAL.into());
@@ -52,7 +57,7 @@ impl Setup {
         Ok(Self {
             read_only,
             private_tmp: policy.private_tmp,
-            working_dir: CString::new(path.as_os_str().as_bytes())?,
+            working_dir: try_cstring(path.as_os_str().as_bytes())?,
         })
     }
 
@@ -93,6 +98,25 @@ impl Setup {
     }
 }
 
+fn try_cstring(bytes: &[u8]) -> io::Result<CString> {
+    let capacity = bytes
+        .len()
+        .checked_add(1)
+        .ok_or_else(|| io::Error::other("mount namespace path length overflow"))?;
+    let mut storage = Vec::new();
+    storage
+        .try_reserve_exact(capacity)
+        .map_err(io::Error::other)?;
+    storage.extend_from_slice(bytes);
+    storage.push(0);
+    CString::from_vec_with_nul(storage).map_err(|_| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "mount namespace path contains NUL",
+        )
+    })
+}
+
 fn open_directory<'a>(parts: impl Iterator<Item = &'a CStr>) -> Result<OwnedFd> {
     let mut directory = fs::open(c"/", DIRECTORY, Mode::empty())?;
     for part in parts {
@@ -130,4 +154,47 @@ fn private_tmp<'a>(parts: impl Iterator<Item = &'a CStr>) -> Result<()> {
         MountAttrFlags::MOUNT_ATTR_NOSUID | MountAttrFlags::MOUNT_ATTR_NODEV,
     )?;
     attach(&tree, &target)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn setup_prepares_paths_without_changing_their_bytes() {
+        let policy = MountNamespace {
+            private_tmp: true,
+            read_only: vec![Path::new("/usr/share/rynit").to_path_buf()],
+        };
+        let setup = Setup::new(&policy, Some(Path::new("/var/lib/rynit"))).unwrap();
+        assert!(setup.private_tmp);
+        assert_eq!(setup.read_only.len(), 1);
+        assert_eq!(
+            setup.read_only[0]
+                .iter()
+                .map(|part| part.to_bytes())
+                .collect::<Vec<_>>(),
+            [b"usr".as_slice(), b"share".as_slice(), b"rynit".as_slice()]
+        );
+        assert_eq!(setup.working_dir.to_bytes(), b"/var/lib/rynit");
+    }
+
+    #[test]
+    fn setup_rejects_nul_and_relative_paths() {
+        let policy = MountNamespace {
+            private_tmp: false,
+            read_only: Vec::new(),
+        };
+        assert_eq!(
+            Setup::new(&policy, Some(Path::new("relative")))
+                .err()
+                .unwrap()
+                .kind(),
+            io::ErrorKind::InvalidInput
+        );
+        assert_eq!(
+            try_cstring(b"/tmp\0private").unwrap_err().kind(),
+            io::ErrorKind::InvalidInput
+        );
+    }
 }
