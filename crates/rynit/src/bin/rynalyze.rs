@@ -618,15 +618,14 @@ fn security_findings(unit: &ServiceUnit, user_manager: bool) -> Vec<(&'static st
 fn overhead(pid: u32) -> io::Result<()> {
     println!("Manager PID {pid}");
     let counters = parse_process_stat(&fs::read_to_string(format!("/proc/{pid}/stat"))?)?;
-    // SAFETY: sysconf with _SC_CLK_TCK takes no pointers and has no memory-safety preconditions.
-    let ticks_per_second = unsafe { libc::sysconf(libc::_SC_CLK_TCK) };
-    if ticks_per_second <= 0 {
+    let ticks_per_second = rustix::param::clock_ticks_per_second();
+    if ticks_per_second == 0 {
         return Err(io::Error::other(
             "could not read the kernel clock tick rate",
         ));
     }
     let to_ms = |ticks: u64| {
-        (u128::from(ticks) * 1_000 / ticks_per_second as u128).min(u64::MAX as u128) as u64
+        (u128::from(ticks) * 1_000 / u128::from(ticks_per_second)).min(u64::MAX as u128) as u64
     };
     let user_ms = to_ms(counters.user_ticks);
     let system_ms = to_ms(counters.system_ticks);

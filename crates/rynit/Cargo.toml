@@ -19,5 +19,5 @@ allocator-mimalloc = ["dep:mimalloc"]
 [dependencies]
 libc = "0.2"
 linux-raw-sys = { version = "0.12", default-features = false, features = ["general", "ptrace"] }
-rustix = { version = "1.1", features = ["event", "fs", "mount", "net", "process", "runtime", "system", "time", "pipe", "thread"] }
+rustix = { version = "1.1", features = ["event", "fs", "mount", "net", "param", "process", "runtime", "system", "time", "pipe", "thread"] }
 mimalloc = { version = "0.1.52", default-features = false, features = ["secure"], optional = true }

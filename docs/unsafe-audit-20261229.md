@@ -257,3 +257,15 @@ The tracked Rust source inventory fell from 151 to 150 unsafe blocks. All 25
 gaming-helper tests passed, including the live kernel peer-pidfd check; strict
 crate Clippy, workspace formatting, and `git diff --check` passed. No VM,
 GPU, passthrough, game, or performance test ran.
+
+## Analyzer clock-tick query (2026-12-30)
+
+`rynalyze overhead` now obtains `CLK_TCK` through Rustix
+`param::clock_ticks_per_second` instead of a raw `libc::sysconf` call. The
+existing zero-value error and `u128` conversion guard remain in place. This
+removes one unsafe block without changing the reported counter units.
+
+The tracked-source inventory fell from 150 to 149 unsafe blocks. All eight
+`rynalyze` binary tests passed; strict workspace all-target/all-feature
+Clippy, formatting, and `git diff --check` passed. No VM or performance
+measurement was run for this change.
