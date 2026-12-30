@@ -278,10 +278,11 @@ def stage_shepherd(path: Path):
         (run-long "b" '("pid1-ready" "loopback"))
         (run-long "c" '("pid1-ready" "a" "b"))
         (run-long "getty" '("mounts" "hostname"))
-        (run-once "ready" '("getty" "a" "b" "c"))))
+        (run-once "ready" '("getty" "a" "b" "c"))
+        (run-long "shutdown" '("ready"))))
 
 (register-services services)
-(start-in-the-background '(ready))
+(start-in-the-background (if (getenv "RYNIT_COMPARE_SHUTDOWN") '(shutdown) '(ready)))
 (let ((port (open-file "/dev/ttyS0" "a")))
   (display "\\nRYNIT_SHEPHERD_PID1_READY\\n" port)
   (force-output port)
@@ -328,6 +329,9 @@ case "$name" in
     getty)
         : >"$runtime/ready/getty"
         exec /usr/bin/agetty --keep-baud 115200 ttyS0 vt220
+        ;;
+    shutdown)
+        exec /usr/lib/rynit/compare-boot shutdown
         ;;
     ready)
         /usr/lib/rynit/compare-boot await a b c getty

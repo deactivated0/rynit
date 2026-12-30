@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-trap 'echo RYNIT_SHEPHERD_PREPARE_FAILED line=$LINENO >/dev/ttyS0' ERR
+trap 'sync; echo RYNIT_SHEPHERD_PREPARE_FAILED line=$LINENO >/dev/ttyS0' ERR
 
 [[ $EUID == 0 && $(</sys/class/dmi/id/product_name) == RynitLab ]]
 [[ $(</etc/os-release) == *'ID=arch'* ]]
@@ -43,6 +43,9 @@ if [[ $cc1 != /* ]]; then
 fi
 compiler_dir=$(dirname "$(realpath "$cc1")")
 export COMPILER_PATH="$compiler_dir:/usr/bin${COMPILER_PATH:+:$COMPILER_PATH}"
+if [[ $(gcc -print-file-name=crtbeginS.o) != /* ]]; then
+    export GCC_EXEC_PREFIX="$(dirname "$(dirname "$compiler_dir")")/"
+fi
 export PATH=/usr/bin:/usr/sbin:/bin:/sbin
 export CC=/usr/bin/gcc
 export LDFLAGS="${LDFLAGS:+$LDFLAGS }-B/usr/bin"
@@ -82,9 +85,15 @@ while IFS= read -r -d '' module; do
 done < <(find "$build/shepherd-1.0.9/modules" -type f -name '*.go' -print0)
 [[ -s /usr/share/guile/site/3.0/shepherd.scm ]]
 [[ -s /usr/lib/guile/3.0/site-ccache/shepherd.go ]]
-[[ $(/usr/bin/shepherd --version | head -n 1) == *'1.0.9'* ]]
+if ! shepherd_version=$(/usr/bin/shepherd --version 2>&1); then
+    printf 'Shepherd version check failed:\n%s\n' "$shepherd_version" >&2
+    false
+fi
+[[ ${shepherd_version%%$'\n'*} == *'1.0.9'* ]]
 
 install -d /usr/lib/rynit/shepherd /var/lib/rynit /run/shepherd
+rm -rf /usr/lib/rynit/compare
+cp -a --no-preserve=ownership "$seed/compare" /usr/lib/rynit/compare
 install -m755 "$seed/compare-boot" /usr/lib/rynit/compare-boot
 install -m755 "$seed/guest-compare-init.sh" /usr/lib/rynit/guest-compare-init.sh
 install -m755 -t /usr/lib/rynit/shepherd \

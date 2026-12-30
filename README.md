@@ -15,14 +15,14 @@ The first table says whether each test VM reached its expected screen or service
 | System being tested | Did it reach the expected screen or service? | Timed boots completed (30 needed) | Can this test compare speed? |
 | --- | --- | ---: | --- |
 | systemd 262.2-1 | Yes — services, login, and shutdown markers appeared (Arch VM) | 30 / 30 | Matched console timing available; see [report](benchmarks/results/rynit-1.0.0-3-current-3f26135-systemd-kvm-r1/README.md) |
-| SysVinit | No — its startup program was not built | 0 / 30 | No timed result |
+| SysVinit | Yes — services, login, and poweroff passed a software-emulated VM check | 0 / 30 | No timed result |
 | OpenRC | Yes — services and login appeared (Artix VM) | 30 / 30 | Matched console timing available; see [report](benchmarks/results/rynit-1.0.0-3-current-3f26135-openrc-kvm-r1/README.md) |
 | runit | Yes — services and login appeared (Artix VM) | 30 / 30 | Matched console timing available; see [report](benchmarks/results/rynit-1.0.0-3-current-3f26135-runit-kvm-r1/README.md) |
 | s6 and s6-rc | Yes — services and login appeared (Artix VM) | 30 / 30 | Matched console timing available; see [report](benchmarks/results/rynit-1.0.0-3-current-3f26135-s6-kvm-r1/README.md) |
 | Dinit | Yes — services and login appeared (Artix VM) | 30 / 30 | Matched console timing available; see [report](benchmarks/results/rynit-1.0.0-3-current-3f26135-dinit-kvm-r1/README.md) |
 | BusyBox init | Yes — init, services, and login appeared (Arch VM) | 0 / 30 | No timed result |
-| GNU Shepherd | No — its service setup was not ready to run | 0 / 30 | No timed result |
-| Finit | Yes — two checks reached the service and login markers (Arch VM) | 0 / 30 | No timed result |
+| GNU Shepherd | Yes — services, login, and poweroff passed a software-emulated VM check | 0 / 30 | No timed result |
+| Finit | Yes — services, login, and poweroff passed a software-emulated VM check | 0 / 30 | No timed result |
 | Rynit | Yes — login, recovery, and logging checks passed. [Details](benchmarks/results/manager-large-graph-tcg-r1/README.md) | 30 / 30 | Matched Dinit, OpenRC, runit, s6, and systemd timing reports available |
 
 A fair speed comparison needs the same workload, VM resources, and finish point. Against Dinit, paired login timing does not establish a winner: the Rynit-minus-Dinit median was −0.030 s, with a 95% interval from −0.386 to +0.340 s. Against OpenRC, Rynit reached the login prompt 0.735 s sooner at the paired median, with a 95% interval from 0.474 to 0.862 s sooner. Against runit and s6, login intervals also cross zero, so those runs do not establish a login winner. The service-readiness interval favored Rynit against s6. Rynit reached the kernel poweroff marker sooner in all 30 pairs against Dinit, OpenRC, runit, and s6. In the separate systemd run, Rynit reached the workload marker about 1.99 s sooner and login about 1.83 s sooner at the paired medians; the intervals excluded zero. Rynit poweroff was about 0.66 s sooner in 29/30 pairs. That comparison used an Arch root with the same Artix kernel and initramfs for both managers. Rynit PID 1 PSS and full supervisor PSS were lower than Dinit and systemd but higher than OpenRC, runit, and s6. The test ran on a Ryzen 5 3600 host with a 7.4.0-lfs-x86_64 kernel, not the target CachyOS kernel. See the [Dinit report](benchmarks/results/rynit-1.0.0-3-current-3f26135-dinit-kvm-r1/README.md), the [OpenRC report](benchmarks/results/rynit-1.0.0-3-current-3f26135-openrc-kvm-r1/README.md), the [runit report](benchmarks/results/rynit-1.0.0-3-current-3f26135-runit-kvm-r1/README.md), the [s6 report](benchmarks/results/rynit-1.0.0-3-current-3f26135-s6-kvm-r1/README.md), the [systemd report](benchmarks/results/rynit-1.0.0-3-current-3f26135-systemd-kvm-r1/README.md), the [full scope report](benchmarks/results/linux-init-console-scope-r1/README.md), and its [historical machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
@@ -101,7 +101,7 @@ These older hardware-accelerated tests used Rynit `0.1.0-61` and ran 30 boots fo
 | GNU Shepherd | Not measured | Not measured | Not measured | Not measured | 0 |
 | Finit | Not measured | Not measured | Not measured | Not measured | 0 |
 
-The detailed report includes average times, fastest and slowest runs, variation, and uncertainty ranges. It also records why SysVinit and GNU Shepherd could not be booted and the initial Rynit package-check failure and passing follow-up. Older tables include P95 where the saved sample supports it; P99 is omitted because 30 boots are too few for a useful estimate. TCG functional boot durations are not performance results.
+The detailed report includes average times, fastest and slowest runs, variation, and uncertainty ranges. It also records earlier SysVinit and GNU Shepherd setup failures and the initial Rynit package-check failure and passing follow-up. Later software-emulated functional checks reached login and poweroff for SysVinit and GNU Shepherd; their KVM timing results remain unmeasured. Older tables include P95 where the saved sample supports it; P99 is omitted because 30 boots are too few for a useful estimate. TCG functional boot durations are not performance results.
 
 ## Features
 

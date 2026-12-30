@@ -49,6 +49,9 @@ if (( profile_dump )); then
 fi
 if (( shutdown )); then
     stty -F /dev/ttyS1 raw -echo clocal
+    if [[ $manager == shepherd ]]; then
+        export RYNIT_COMPARE_SHUTDOWN=1
+    fi
     if [[ $manager == finit ]]; then
         # The request reader is needed only during shutdown comparisons. Bind
         # a temporary configuration so ordinary boots start no extra service.
