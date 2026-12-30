@@ -34,7 +34,9 @@ jobs:
       - name: Run serial Rust workspace tests
         run: cargo test --locked --workspace --all-targets -- --test-threads=1
       - name: Create isolated VM harness scratch state
-        run: mkdir -p vm/state/tmp vm/state/packages/r68-desktop-artix-only
+        run: |
+          install -d -m 700 vm/state/tmp
+          mkdir -p vm/state/packages/r68-desktop-artix-only
       - name: Run VM harness host tests
         run: TMPDIR="$GITHUB_WORKSPACE/vm/state/tmp" python3 -m unittest discover -s vm -p 'test_*.py'
       - name: Run benchmark helper tests
