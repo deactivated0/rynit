@@ -91,30 +91,37 @@ impl Logs {
             return;
         }
         let raw = &bytes[..bytes.len().min(MAX_LINE)];
+        if let Ok(valid) = std::str::from_utf8(raw) {
+            self.push_decoded(at_ms, wall_ms, unit, level, valid);
+            return;
+        }
         let mut scratch = [0; MAX_LINE];
-        let decoded = match std::str::from_utf8(raw) {
-            Ok(valid) => valid,
-            Err(_) => {
-                let len = decode_lossy_prefix(raw, &mut scratch);
-                // Every byte in the scratch buffer is copied from valid UTF-8 or
-                // encoded from a Rust char, so this conversion cannot fail.
-                let Ok(valid) = std::str::from_utf8(&scratch[..len]) else {
-                    return;
-                };
-                valid
-            }
+        let decoded = {
+            let len = decode_lossy_prefix(raw, &mut scratch);
+            // Every byte in the scratch buffer is copied from valid UTF-8 or
+            // encoded from a Rust char, so this conversion cannot fail.
+            let Ok(valid) = std::str::from_utf8(&scratch[..len]) else {
+                return;
+            };
+            valid
         };
+        self.push_decoded(at_ms, wall_ms, unit, level, decoded);
+    }
+
+    fn push_decoded(
+        &mut self,
+        at_ms: u64,
+        wall_ms: u128,
+        unit: usize,
+        level: &'static str,
+        decoded: &str,
+    ) {
         let mut end = decoded.len().min(MAX_LINE);
         if end < decoded.len() {
             while !decoded.is_char_boundary(end) {
                 end -= 1;
             }
         }
-        let sanitized_len = decoded[..end]
-            .chars()
-            .filter(|ch| *ch == '\t' || !ch.is_control())
-            .map(char::len_utf8)
-            .sum();
 
         let full = self.ring.len() == MAX_RECORDS;
         // Complete every fallible allocation before evicting a saved record.
@@ -122,10 +129,10 @@ impl Logs {
             let Some(record) = self.ring.front_mut() else {
                 return;
             };
-            if record.text.capacity() < sanitized_len
+            if record.text.capacity() < end
                 && record
                     .text
-                    .try_reserve_exact(sanitized_len.saturating_sub(record.text.len()))
+                    .try_reserve_exact(end.saturating_sub(record.text.len()))
                     .is_err()
             {
                 return;
@@ -136,7 +143,7 @@ impl Logs {
             record.text
         } else {
             let mut text = String::new();
-            if text.try_reserve_exact(sanitized_len).is_err() {
+            if text.try_reserve_exact(end).is_err() {
                 return;
             }
             text
