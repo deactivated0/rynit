@@ -140,9 +140,11 @@ cp packaging/artix/PKGBUILD PKGBUILD
 makepkg -si
 ~~~
 
-The current split PKGBUILD produces package revision `1.0.0-2`. Its Artix
-build, package check, install, serial smoke boot, and Dinit recovery boot are
-recorded in the [package validation report](docs/package-validation-1.0.0-2.md).
+The current split PKGBUILD produces package revision `1.0.0-3`. Its current-
+source Artix package check and mount re-execution result are in the [validation
+report](docs/current-source-artix-validation-20261230.md). The original
+`1.0.0-2` release package install, serial smoke boot, and Dinit recovery boot
+are recorded in the [release validation report](docs/package-validation-1.0.0-2.md).
 
 Optional packages include rynit-artix, rynit-compat, rynit-gaming, and rynit-migrate. Each has its own PKGBUILD under packaging/artix. Built package archives are not stored in the source repository. Rynit has no mandatory systemd dependency.
 

@@ -222,17 +222,22 @@ the full insertion pass took about 5 microseconds. At 4,096 entries it took
 2.75 ms versus 99 microseconds for the tree and 58 microseconds for the hash,
 so the sorted vector has a clear large-graph insertion tradeoff. The hash also
 had the fastest large-table lookup. This synthetic benchmark does not model a
-VM boot or prove an end-to-end speedup. Current KVM boot samples remain zero,
-and no TCG or GPU performance measurement was used.
+VM boot or prove an end-to-end speedup. At the time this 2026-12-29 note was
+written, current KVM boot samples were zero; no TCG or GPU performance
+measurement was used.
 
 The full locked serial workspace suite passed 412 tests (Rynit 361,
 compatibility 5, gaming policy 24, migration 22), including all 57 manager
 integration tests. Strict workspace Clippy and formatting passed. These checks
-cover correctness and the reserved-capacity invariant; they do not replace an
-Artix VM validation of this exact change. The disposable deploy runner requires
-4.5 GiB free for a linked source build, while Games2 currently has 1.8 GiB free;
-the VM run is deferred until that reserve is available. No guest files were
-written by this host-only validation.
+cover correctness and the reserved-capacity invariant; they did not replace an
+Artix VM validation at the time this section was written.
+
+**Follow-up, 2026-12-30:** A current-source Artix KVM package check passed 385
+tests, including 61 manager integration tests. The test-enabled `reexec-mount`
+scenario passed with PID 1 identity, mount identity, and tmpfs data preserved,
+then stopped the mount and shut down with a read-only root and no managed mounts.
+Its one-run timestamps are functional diagnostics, not boot-performance
+measurements. Details are in the [current-source validation report](current-source-artix-validation-20261230.md).
 
 ## Bounded shutdown mount cleanup
 
@@ -253,9 +258,12 @@ suite passed 415 tests (Rynit 364, compatibility 5, gaming policy 24,
 migration 22), including all 57 manager integration tests. Strict workspace
 Clippy, formatting, and the optimized PID 1 build passed. This is a bounded
 allocation and syscall-adjacent CPU cleanup change; no shutdown-latency gain
-has been measured. The exact change has not yet been validated in an Artix VM
-because Games2 has 1.8 GiB free against the deploy runner's 4.5 GiB reserve.
-No GPU or gaming benchmark was run.
+has been measured. At this note's 2026-12-29 checkpoint, the exact change had
+not been validated in an Artix VM because Games2 had 1.8 GiB free against the
+deploy runner's 4.5 GiB reserve. The 2026-12-30 current-source Artix package
+and Mount re-execution checks passed; see the [validation report](current-source-artix-validation-20261230.md).
+Those functional checks make no shutdown-latency claim. No GPU or gaming
+benchmark was run.
 
 ## Persistent archive accounting and allocation handling
 
