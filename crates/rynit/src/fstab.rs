@@ -153,23 +153,29 @@ pub(crate) fn generate(units: &mut Vec<Unit>, source: &Path, contents: &str) -> 
 }
 
 fn convert(line: &str, source: &Path, converted: &mut Conversion) -> io::Result<()> {
-    let fields = line.split_ascii_whitespace().take(7).collect::<Vec<_>>();
-    let [what, where_, filesystem, options, metadata @ ..] = fields.as_slice() else {
+    let mut fields = line.split_ascii_whitespace();
+    let (Some(what), Some(where_), Some(filesystem), Some(options)) =
+        (fields.next(), fields.next(), fields.next(), fields.next())
+    else {
         return Err(invalid(
             "expected source, mount point, filesystem and options",
         ));
     };
-    if metadata.len() > 2 || metadata.iter().any(|value| value.parse::<u32>().is_err()) {
+    let dump = fields.next();
+    let pass = fields.next();
+    if fields.next().is_some()
+        || dump.is_some_and(|value| value.parse::<u32>().is_err())
+        || pass.is_some_and(|value| value.parse::<u32>().is_err())
+    {
         return Err(invalid("invalid fstab dump or fsck fields"));
     }
-    let passno = metadata
-        .get(1)
+    let passno = pass
         .map_or(Ok(0), |value| value.parse::<u32>())
         .map_err(|_| invalid("invalid fstab fsck pass number"))?;
     if passno > 2 {
         return Err(invalid("fstab fsck pass number must be 0, 1 or 2"));
     }
-    if *filesystem == "swap" {
+    if filesystem == "swap" {
         if passno != 0 {
             return Err(invalid("swap entries cannot request filesystem checks"));
         }
@@ -210,7 +216,7 @@ fn convert(line: &str, source: &Path, converted: &mut Conversion) -> io::Result<
         return Ok(());
     }
     if matches!(
-        (where_.as_str(), *filesystem),
+        (where_.as_str(), filesystem),
         ("/proc", "proc")
             | ("/sys", "sysfs")
             | ("/dev", "devtmpfs")
@@ -224,7 +230,7 @@ fn convert(line: &str, source: &Path, converted: &mut Conversion) -> io::Result<
         return Ok(());
     }
     if !matches!(
-        *filesystem,
+        filesystem,
         "none"
             | "ext2"
             | "ext3"
@@ -283,12 +289,12 @@ fn convert(line: &str, source: &Path, converted: &mut Conversion) -> io::Result<
     let stem = unit_stem(&where_);
     let mount = format!("{stem}.mount");
     let options = mount_options.join(",");
-    let remote = netdev || matches!(*filesystem, "nfs" | "nfs4" | "cifs" | "smb3");
+    let remote = netdev || matches!(filesystem, "nfs" | "nfs4" | "cifs" | "smb3");
     let fsck = if passno == 0 {
         None
     } else {
         if !matches!(
-            *filesystem,
+            filesystem,
             "ext2" | "ext3" | "ext4" | "vfat" | "exfat" | "f2fs"
         ) {
             return Err(invalid(format!(
@@ -718,6 +724,7 @@ mod tests {
     fn rejects_malformed_or_unhandled_records_without_mutating_units() {
         for contents in [
             "/dev/a /srv ext4 defaults 0 invalid",
+            "/dev/a /srv ext4 defaults 0 0 unexpected",
             "/dev/a /srv ext4 defaults,noauto,",
             "//server/../share /srv/smb cifs credentials=/etc/smb 0 0",
             "tmpfs /srv tmpfs x-rynit.idle-timeout=10s",

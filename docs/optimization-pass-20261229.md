@@ -487,3 +487,20 @@ inside the 55 KiB response limit. Strict all-target/all-feature Clippy,
 formatting, and `git diff --check` passed. No allocation-failure injection or
 runtime performance measurement was performed; no performance gain is
 claimed.
+
+## Allocation-free fstab record tokenization
+
+Native fstab conversion previously collected up to seven whitespace-delimited
+fields into a temporary `Vec` for every nonempty record. `/etc/fstab` is
+parsed during configuration loading, so the repeated temporary allocation
+was unnecessary startup work.
+
+The converter now reads the required fields and two optional numeric metadata
+fields directly from the iterator, then rejects a third metadata field. This
+preserves the previous accepted field count and validation while removing
+one allocation per record. All nine fstab unit tests passed, including a new
+case that rejects a seventh field. The full locked serial workspace
+all-target suite passed, including 293 Rynit library tests and 62 manager
+integration tests. Strict all-target/all-feature Clippy, formatting, and
+`git diff --check` passed with the final change. No boot-time or parser
+latency improvement has been measured.
