@@ -41,6 +41,30 @@ The linked test image is
 | Deployment serial trace | `404388a7f04ad22973209bd557391c41be297a6f0b6ae9d98608b78b8ce17ad4` |
 | Smoke serial trace | `d7d869e51c2808fa20c54f8a64296092aa8bdf7fc445205a463c502644842cf4` |
 
+## Retained-image smoke rerun
+
+On 2026-12-30, the retained image was booted again with QEMU 11.1.3 TCG,
+four vCPUs, 2 GiB RAM, and a QCOW2 snapshot. The complete smoke scenario
+passed and powered off cleanly:
+
+- `smoke.target` ready; serial login prompt reached
+- Shutdown was not forced; root was read-only and managed mounts remaining
+  were zero
+- QEMU exited with status 0
+- Functional timestamps: manager initialization 710 ms, target readiness
+  1,992 ms, login prompt 12,811 ms, and kernel poweroff 35,934 ms
+
+These are TCG diagnostics only, not performance measurements. The rerun's
+image remains the source snapshot at commit `4e30731`; the Rust source since
+that snapshot differs only in `rynalyze overhead`'s clock-tick query. The
+`rynalyze learn` smoke failure seen on the older epoll diagnostic image did
+not reproduce here and is not evidence of a failure in this source snapshot.
+
+The rerun serial trace remains on Games2 at
+`/mnt/Games2/rynit/vm/state/rynit-current-source-tcg-smoke-20261230-r1-smoke-test.serial`.
+Its SHA-256 is
+`f00aac5addd77d73e67e70149593992bb65f1a9d95892be01a55f6ade20c554d`.
+
 ## Reproduction
 
 ```sh

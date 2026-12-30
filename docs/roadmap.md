@@ -925,8 +925,11 @@ source because the workload and emulator differ. See the
 Host validation passed 290 Rynit library tests, five trace-analyzer tests, and
 the release build with diagnostics enabled. The trace analyzer now accepts
 both candidate/reference and Rynit/Dinit sample formats. A longer TCG smoke
-attempt on the diagnostic image returned `RYNIT_SMOKE_FAILED line=29` when
-`rynalyze learn` unexpectedly succeeded; that separate smoke-test issue remains
-unresolved. The post-fix KVM trace and matched boot comparison remain pending
-because this account cannot access `/dev/kvm`. No boot-time improvement is
-claimed until that matched Artix run is completed.
+attempt on the older diagnostic image returned `RYNIT_SMOKE_FAILED line=29`
+when `rynalyze learn` unexpectedly succeeded. That failure did not reproduce
+in a complete rerun of the later retained Artix image at source commit
+`4e30731`: it reached target and login, then shut down cleanly. Since that
+snapshot, Rust source changed only in `rynalyze overhead`'s clock-tick query.
+The post-fix KVM trace and matched boot comparison remain pending because this
+account cannot access `/dev/kvm`. No boot-time improvement is claimed until the
+matched Artix KVM run is completed.
