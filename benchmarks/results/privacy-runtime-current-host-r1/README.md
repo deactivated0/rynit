@@ -59,7 +59,10 @@ SHA-256 `cb38d46e7133971d6ae16d65c5c3590213f083209bc66b01c4c74db07e415941`.
 
 ## Limits
 
-This was a native host functional audit, not a VM run. QEMU is unavailable in
-this environment. It exercised the unprivileged user manager, not PID 1,
-system services, or the Artix boot path. No GPU, game, passthrough, physical
+This was a native host functional audit, not a VM run. The Games2-local QEMU
+bundle was not used, and `/dev/kvm` is not accessible to this account. A later
+Artix TCG manager test is recorded in the
+[current-source ExecReload report](../exec-reload-current-source-artix-tcg-r1/README.md).
+This audit exercised the unprivileged user manager, not PID 1, system
+services, or the Artix boot path. No GPU, game, passthrough, physical
 deployment, or performance test was run.
