@@ -1764,7 +1764,11 @@ def refresh_finit_bootstrap(options):
             STATE / f"{output.stem}-refresh.serial",
             max(options.timeout, 180),
             inject=command,
-            success="RYNIT_FINIT_BOOTSTRAP_REFRESHED",
+            success=(
+                "RYNIT_FINIT_TMPFILES_ADAPTED disabled="
+                "home,portables,systemd-nspawn,journal-nocow,systemd-tmp,"
+                "systemd,tpm2-tss-fapi q=directory"
+            ),
             echo=options.verbose,
         )
         run(["qemu-img", "check", pending])
@@ -4391,7 +4395,8 @@ def main():
     finit.add_argument("--resume", action="store_true", help="resume preparation in the existing pending overlay")
     finit.add_argument("--output", type=Path, required=True)
     finit_refresh = commands.add_parser(
-        "refresh-finit-bootstrap", help="refresh the shared benchmark bootstrap in an existing Finit guest"
+        "refresh-finit-bootstrap",
+        help="adapt unused tmpfiles rules and refresh the bootstrap in an existing Finit guest",
     )
     finit_refresh.add_argument("--base", type=Path, default=STATE / "arch.compare-finit-r1.qcow2")
     finit_refresh.add_argument("--output", type=Path, required=True)

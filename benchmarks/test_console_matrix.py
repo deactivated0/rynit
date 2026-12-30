@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "vm"))
 
 from compare_fixture import stage_compare  # noqa: E402
 from console_functional import (  # noqa: E402
+    check_finit_tmpfiles_output,
     parse_milestones,
     pid1_to_login_prompt_host_ms,
 )
@@ -24,6 +25,22 @@ from lab import parse_pid1_dispatch_marker  # noqa: E402
 
 
 class MilestoneTests(unittest.TestCase):
+    def test_finit_rejects_tmpfiles_errors_even_after_login_and_readiness(self):
+        with self.assertRaisesRegex(
+            RuntimeError,
+            r"Finit tmpfiles setup failed: tmpfiles: Path name specifiers unsupported, skipping\.",
+        ):
+            check_finit_tmpfiles_output(
+                "RYNIT_COMPARE_READY manager=finit entry_ns=1 ready_ns=2\n"
+                "rynit-lab login: \n"
+                "tmpfiles: Path name specifiers unsupported, skipping.\n"
+            )
+
+    def test_finit_accepts_boot_output_without_tmpfiles_failure(self):
+        check_finit_tmpfiles_output(
+            "RYNIT_FINIT_PID1_READY\nRYNIT_COMPARE_READY manager=finit\n"
+        )
+
     def test_pid1_dispatch_marker_parser_is_strict(self):
         self.assertEqual(
             parse_pid1_dispatch_marker(

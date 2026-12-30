@@ -149,6 +149,16 @@ def parse_milestones(diagnostic_text: str, system: str) -> dict:
     }
 
 
+def check_finit_tmpfiles_output(serial_text: str) -> None:
+    """Reject Finit boots where its limited tmpfiles parser reports a failure."""
+    failure = next(
+        (line.strip() for line in serial_text.splitlines() if line.strip().startswith("tmpfiles:")),
+        None,
+    )
+    if failure is not None:
+        raise RuntimeError(f"Finit tmpfiles setup failed: {failure}")
+
+
 def pid1_to_login_prompt_host_ms(report: dict, system: str) -> float:
     """Measure dispatch-marker-to-login-prompt on the same host monotonic clock."""
     if report.get("pid1_dispatch_marker_count") != 1:
@@ -258,7 +268,9 @@ def run_one(
             if not ready:
                 raise RuntimeError("GNU Shepherd service readiness marker was missing or duplicated")
         elif system == "finit":
-            lines = [line.strip() for line in text.decode(errors="replace").splitlines()]
+            serial_text = text.decode(errors="replace")
+            check_finit_tmpfiles_output(serial_text)
+            lines = [line.strip() for line in serial_text.splitlines()]
             if lines.count(FINIT_PID1_READY) != 1:
                 raise RuntimeError("Finit PID 1 marker was missing or duplicated")
             compare.read_ready(diagnostic_text, system)

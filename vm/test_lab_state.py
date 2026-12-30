@@ -376,6 +376,11 @@ class LabStateTests(unittest.TestCase):
                 'install -m755 "$build/target/release/examples/compare-boot" /usr/lib/rynit/compare-boot',
                 'install -m755 "$seed/guest-compare-init.sh" /usr/lib/rynit/guest-compare-init.sh',
             ),
+            "guest-compare-finit-refresh.sh": (
+                'for name in home portables systemd-nspawn journal-nocow systemd-tmp systemd tpm2-tss-fapi; do',
+                'mv -- "$config" "$config.rynlab-disabled"',
+                "q=directory",
+            ),
         }
         for name, expected_lines in cases.items():
             with self.subTest(name=name):
