@@ -1310,8 +1310,7 @@ fn memory_total_bytes() -> io::Result<u64> {
 }
 
 fn system_page_size() -> io::Result<u64> {
-    // SAFETY: sysconf reads a process-wide constant and does not dereference pointers.
-    let size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
+    let size = rustix::param::page_size();
     (size > 0)
         .then_some(size as u64)
         .ok_or_else(|| io::Error::other("cannot determine the kernel page size"))
@@ -1712,6 +1711,12 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
+
+    #[test]
+    fn page_size_uses_a_nonzero_power_of_two() {
+        let size = super::system_page_size().unwrap();
+        assert!(size.is_power_of_two(), "unexpected page size: {size}");
+    }
 
     #[test]
     fn broker_shutdown_rejects_queued_launches() {

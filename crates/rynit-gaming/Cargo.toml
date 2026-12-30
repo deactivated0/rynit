@@ -9,5 +9,5 @@ workspace = true
 
 [dependencies]
 libc = "0.2"
-rustix = { version = "1.1", features = ["event", "process", "thread", "time"] }
+rustix = { version = "1.1", features = ["event", "param", "process", "thread", "time"] }
 rynit = { path = "../rynit" }
