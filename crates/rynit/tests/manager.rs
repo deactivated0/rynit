@@ -170,6 +170,19 @@ fn process_cpu_ticks(pid: u32) -> u64 {
 }
 
 #[test]
+fn idle_manager_does_not_busy_poll_the_event_loop() {
+    let session = Session::new().unwrap();
+    let pid = session.child.id();
+    let before = process_cpu_ticks(pid);
+    std::thread::sleep(Duration::from_secs(1));
+    let consumed = process_cpu_ticks(pid).saturating_sub(before);
+    assert!(
+        consumed <= 2,
+        "idle manager consumed {consumed} CPU ticks in one second"
+    );
+}
+
+#[test]
 fn status_json_reports_manager_summary_and_per_unit_properties() {
     let session = Session::new().unwrap();
 
