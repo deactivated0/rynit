@@ -14,11 +14,11 @@ The current-source Artix package build also validated the Rustix replacement for
 
 ## Linux init systems and console benchmark scope
 
-Three current-source KVM comparisons are complete: 30 alternating pairs each for Rynit `1.0.0-3` from source commit `3f26135`, against Dinit `0.23.0-1`, OpenRC, and runit on the same Artix console workload. Other init-system comparisons remain unmeasured. Login timing did not establish a winner against Dinit or runit; Rynit reached login sooner than OpenRC in this workload. Rynit powered off sooner in all 30 pairs against all three systems. TCG is used for functional checks, not speed ranking. “Not measured” means no usable timing was collected, not zero. See the [Dinit report](results/rynit-1.0.0-3-current-3f26135-dinit-kvm-r1/README.md), [OpenRC report](results/rynit-1.0.0-3-current-3f26135-openrc-kvm-r1/README.md), [runit report](results/rynit-1.0.0-3-current-3f26135-runit-kvm-r1/README.md), and the [plain-language guide](reading-guide.md).
+Four current-source KVM comparisons are complete: 30 alternating pairs each for Rynit `1.0.0-3` from source commit `3f26135`, against Dinit `0.23.0-1`, OpenRC, runit, and s6/s6-rc on the same Artix console workload. Other init-system comparisons remain unmeasured. Login timing did not establish a winner against Dinit, runit, or s6; Rynit reached login sooner than OpenRC in this workload. Rynit powered off sooner in all 30 pairs against all four systems. TCG is used for functional checks, not speed ranking. “Not measured” means no usable timing was collected, not zero. See the [Dinit report](results/rynit-1.0.0-3-current-3f26135-dinit-kvm-r1/README.md), [OpenRC report](results/rynit-1.0.0-3-current-3f26135-openrc-kvm-r1/README.md), [runit report](results/rynit-1.0.0-3-current-3f26135-runit-kvm-r1/README.md), [s6 report](results/rynit-1.0.0-3-current-3f26135-s6-kvm-r1/README.md), and the [plain-language guide](reading-guide.md).
 
 Functional checks have reached their expected markers for Rynit, Dinit, OpenRC, runit, s6/s6-rc, systemd, BusyBox init, and Finit. SysVinit did not produce its expected init executable, and GNU Shepherd's installed service modules could not be prepared. Rynit's `1.0.0-1` package check once returned status 1, then failed the assertion that expected `ExecReload exited with status 1` in stderr. The status-code assertion had passed, but the actual `rynctl` stderr was not captured, so the returned message and root cause are still unknown. The [scope report](results/linux-init-console-scope-r1/README.md) has the full history and limits. The [matching-source package reruns](results/exec-reload-package-rerun-r1/README.md) and [release-binary reload diagnostic](results/exec-reload-diagnostic-r1/README.md) retain the follow-up evidence.
 
-The [six-timer table](../README.md#boot-login-command-and-shutdown-times) covers the guest kernel, a PID 1-ready marker, login, shell readiness, a service command, and shutdown. It contains current KVM medians for Rynit compared with Dinit, OpenRC, and runit; shell readiness and command response are still unmeasured. The scope report explains timer boundaries, and the paired report gives the raw samples and uncertainty ranges.
+The [six-timer table](../README.md#boot-login-command-and-shutdown-times) covers the guest kernel, a PID 1-ready marker, login, shell readiness, a service command, and shutdown. It contains current KVM medians for Rynit compared with Dinit, OpenRC, runit, and s6; shell readiness and command response are still unmeasured. The scope report explains timer boundaries, and the paired report gives the raw samples and uncertainty ranges.
 
 #### Boot, command, and shutdown times
 
@@ -32,9 +32,10 @@ Each column names the event that starts and ends the timer. Times are in seconds
 | OpenRC | 3.624 | 1.741 | 6.535 | Not measured | Not measured | 1.189 |
 | Rynit (runit comparison) | 2.356 | 1.307 | 4.592 | Not measured | Not measured | 0.339 |
 | runit | 2.518 | 1.409 | 4.755 | Not measured | Not measured | 2.954 |
+| Rynit (s6 comparison) | 2.802 | 1.560 | 5.265 | Not measured | Not measured | 0.207 |
+| s6 | 3.207 | 1.500 | 5.533 | Not measured | Not measured | 3.545 |
 | systemd (upstream) | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | Liberated systemd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
-| s6 | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | SysVinit | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | BusyBox init | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | GNU Shepherd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
@@ -51,14 +52,14 @@ This table summarizes a software-emulation check. “Yes” means the VM reached
 | SysVinit | No | 0 / 30 | Its startup program was not built |
 | OpenRC | Yes | 30 / 30 | Paired current KVM result with Rynit |
 | runit | Yes | 30 / 30 | Paired current KVM result with Rynit |
-| s6/s6-rc | Yes | 0 / 30 | No timed boots |
+| s6/s6-rc | Yes | 30 / 30 | Paired current KVM result with Rynit |
 | Dinit | Yes | 30 / 30 | Paired current KVM result with Rynit |
 | BusyBox init | Yes | 0 / 30 | No timed boots |
 | GNU Shepherd | No | 0 / 30 | Its service setup was not ready to run |
 | Finit | Not in this run | 0 / 30 | Later checks were separate |
-| Rynit | Yes | 30 / 30 | Paired current KVM results with Dinit, OpenRC, and runit |
+| Rynit | Yes | 30 / 30 | Paired current KVM results with Dinit, OpenRC, runit, and s6 |
 
-The [scope report](results/linux-init-console-scope-r1/README.md) records functional checks and older VM setups. Its data file predates these current 30-pair runs. The [Dinit report](results/rynit-1.0.0-3-current-3f26135-dinit-kvm-r1/README.md), [OpenRC report](results/rynit-1.0.0-3-current-3f26135-openrc-kvm-r1/README.md), and [runit report](results/rynit-1.0.0-3-current-3f26135-runit-kvm-r1/README.md) record versions, VM settings, uncertainty ranges, and comparison limits. The historical table below shows older hardware-accelerated comparisons; it is not a result for current Rynit.
+The [scope report](results/linux-init-console-scope-r1/README.md) records functional checks and older VM setups. Its data file predates these current 30-pair runs. The [Dinit report](results/rynit-1.0.0-3-current-3f26135-dinit-kvm-r1/README.md), [OpenRC report](results/rynit-1.0.0-3-current-3f26135-openrc-kvm-r1/README.md), and [runit report](results/rynit-1.0.0-3-current-3f26135-runit-kvm-r1/README.md) record versions, VM settings, uncertainty ranges, and comparison limits; see also the [s6 report](results/rynit-1.0.0-3-current-3f26135-s6-kvm-r1/README.md). The historical table below shows older hardware-accelerated comparisons; it is not a result for current Rynit.
 
 At source commit `9c0a140`, the current-source host workspace `--all-targets` suite passed 408 tests: Rynit 357, compatibility 5, gaming policy 24, and migration 22. The Rynit count includes 57 manager integration tests. Formatting and strict workspace Clippy passed. These are host correctness checks, not Artix package validation or boot-performance samples. Account-file reads use fallible preallocation. The service deadline queues reserve before launch and preflight both queues before graph reload. Manager startup also reserves its graph-sized state, dependency, mask, readiness, PID, and source indexes, plus the epoll event buffer, through fallible APIs. The mask index retains compact length while reserving enough capacity for every graph unit. These changes harden failure paths and preallocate the deadline/ready hot path; no timing improvement is claimed because this run did not isolate that change. Early mount discovery streams `/proc/self/mountinfo` and stops once the seven required API mounts are found. Shutdown mount-list input is capped at 4 MiB. If the cap is exceeded, Rynit logs that root was not remounted read-only and continues the reboot path without its orderly unmount pass; this tradeoff is documented in the [current-source validation report](results/current-source-validation-r3/README.md). Four focused tests cover early termination, incomplete reads, and the shutdown input limit. See the [optimization notes](../docs/optimization-pass-20261229.md).
 
@@ -86,7 +87,7 @@ The exact `ExecReload` integration test named in the current objective was also 
 
 ### Older boot-time results (Rynit 0.1.0-61)
 
-The current table above has KVM speed samples for Rynit `1.0.0-3` and Dinit `0.23.0-1`; other systems remain unmeasured. The older hardware-accelerated tests below used Rynit `0.1.0-61` and ran 30 boots for each comparison. “Services ready” means the required test services said they were running. “Login prompt” means the console displayed `login:`. Each value is the middle time from those boots, in milliseconds (ms); 1,000 ms is one second. Smaller means the event happened sooner.
+The current table above has KVM speed samples for Rynit `1.0.0-3` compared with Dinit, OpenRC, runit, and s6/s6-rc; other systems remain unmeasured. The older hardware-accelerated tests below used Rynit `0.1.0-61` and ran 30 boots for each comparison. “Services ready” means the required test services said they were running. “Login prompt” means the console displayed `login:`. Each value is the middle time from those boots, in milliseconds (ms); 1,000 ms is one second. Smaller means the event happened sooner.
 
 | System compared with Rynit | Rynit: required services ready (ms) | Other system: required services ready (ms) | Rynit: `login:` appears (ms) | Other system: `login:` appears (ms) | Repeated boots per system |
 |---|---:|---:|---:|---:|---:|
@@ -104,7 +105,7 @@ Each row is its own comparison, not part of one overall ranking. The systemd tes
 
 ### Startup program file size and RAM
 
-The latest Rynit startup-program files were 1,762,816 bytes (1.68 MiB, portable build) and 1,408,432 bytes (1.34 MiB, compact build), from source commit `11b8d77`. Debug-only information was removed before measuring. The compact file was 20.1% smaller in that build. Other init systems do not yet have matching executable-size measurements. The three current paired runs also record PID 1 and aggregate supervisor PSS. The [plain-language guide](reading-guide.md) explains the RAM terms. See the [build report and file checksums](results/current-binary-size-r2/README.md).
+The latest Rynit startup-program files were 1,762,816 bytes (1.68 MiB, portable build) and 1,408,432 bytes (1.34 MiB, compact build), from source commit `11b8d77`. Debug-only information was removed before measuring. The compact file was 20.1% smaller in that build. Other init systems do not yet have matching executable-size measurements. The four current paired runs also record PID 1 and aggregate supervisor PSS. The [plain-language guide](reading-guide.md) explains the RAM terms. See the [build report and file checksums](results/current-binary-size-r2/README.md).
 
 | System or Rynit build | Program file size on disk | RAM used while running |
 |---|---:|---|
@@ -116,7 +117,7 @@ The latest Rynit startup-program files were 1,762,816 bytes (1.68 MiB, portable 
 | runit | Not measured | PID 1 PSS: 0.64 MiB; supervisor group: 2.72 MiB |
 | systemd (upstream) | Not measured | Not measured |
 | Liberated systemd | Not measured | Not measured |
-| s6 | Not measured | Not measured |
+| s6 | Not measured | PID 1 PSS: 0.55 MiB; supervisor group: 4.16 MiB |
 | SysVinit | Not measured | Not measured |
 | BusyBox init | Not measured | Not measured |
 | GNU Shepherd | Not measured | Not measured |
