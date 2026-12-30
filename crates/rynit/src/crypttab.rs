@@ -120,15 +120,17 @@ pub(crate) fn generate(units: &mut Vec<Unit>, source: &Path, contents: &str) -> 
 }
 
 fn parse_record(source: &Path, record: &str) -> io::Result<(Unit, bool, bool)> {
-    let fields = record.split_ascii_whitespace().take(5).collect::<Vec<_>>();
-    let [name, device, key, options @ ..] = fields.as_slice() else {
+    let mut fields = record.split_ascii_whitespace();
+    let (Some(name), Some(device), Some(key)) = (fields.next(), fields.next(), fields.next())
+    else {
         return Err(invalid("expected LUKS name, device and key file"));
     };
-    if options.len() > 1 || !valid_mapping(name) {
+    let option = fields.next();
+    if fields.next().is_some() || !valid_mapping(name) {
         return Err(invalid("invalid crypttab fields or mapping name"));
     }
     let (mut auto, mut fail, mut read_only) = (true, true, false);
-    for flag in options.first().copied().unwrap_or("luks").split(',') {
+    for flag in option.unwrap_or("luks").split(',') {
         match flag {
             "luks" => {}
             "noauto" => auto = false,
@@ -231,6 +233,7 @@ mod tests {
     fn rejects_invalid_fields_and_cyclic_key_mounts() {
         for record in [
             "control /dev/vdb /etc/key luks",
+            "data /dev/vdb /etc/key luks unexpected",
             "data /tmp/img /etc/key luks",
             "data /dev/vdb none luks",
             "data /dev/vdb /etc/key tpm2-device=auto",

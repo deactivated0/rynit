@@ -504,3 +504,17 @@ all-target suite passed, including 293 Rynit library tests and 62 manager
 integration tests. Strict all-target/all-feature Clippy, formatting, and
 `git diff --check` passed with the final change. No boot-time or parser
 latency improvement has been measured.
+
+## Allocation-free crypttab record tokenization
+
+Native crypttab conversion previously collected up to five whitespace fields
+into a temporary `Vec` for each record. The record grammar needs three
+required fields and permits at most one option field.
+
+The parser now reads those fields directly from the iterator and rejects an
+additional token, preserving the prior maximum field count and option
+semantics. The invalid-record regression now includes an extra-field case.
+All three crypttab tests and strict all-target/all-feature Clippy passed;
+formatting and `git diff --check` passed. The full workspace suite is still
+pending for the combined fstab and crypttab changes. No runtime performance
+gain has been measured.
