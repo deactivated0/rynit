@@ -107,6 +107,20 @@ startup-latency comparison has been measured, and no performance improvement
 is claimed. Current KVM timing is unavailable because the account cannot
 access `/dev/kvm`.
 
+## Current-source deployment and boot check
+
+The 2026-12-30 checkout (`6b74e03`) was built with the Games2-local Zig
+wrapper and deployed to a new linked Artix guest overlay. The guest validated
+157 units and 133 ordering edges; `qemu-img check` found no errors. Under
+QEMU 11.1.3 TCG, Rynit initialized in 610 ms, reached `smoke.target` in
+1,931 ms, reached the console login prompt in 12,374 ms, and reached the
+kernel poweroff marker in 35,074 ms. Shutdown was not forced, root was
+read-only, no managed mounts remained, and QEMU exited 0.
+
+These are one-run functional diagnostics, not performance results. No GPU
+test was run. KVM performance work remains blocked by this account's lack of
+access to `/dev/kvm`. [Deployment and smoke report](../benchmarks/results/artix-current-source-deploy-tcg-r1/README.md).
+
 ## Fallible scheduler closure and critical-path buffers
 
 The new `scheduler::try_boot_units` returns an error for a missing target,

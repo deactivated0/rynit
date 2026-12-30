@@ -25,7 +25,7 @@ The first table says whether each test VM reached its expected screen or service
 | BusyBox init | Yes — init, services, and login appeared (Arch VM) | 0 / 30 | No timed result |
 | GNU Shepherd | Yes — services, login, and poweroff passed a software-emulated VM check | 0 / 30 | No timed result |
 | Finit | Yes — fresh and refreshed TCG fixture paths share the tmpfiles adaptation and reach service/login markers ([latest check](benchmarks/results/finit-console-tcg-r2/README.md)) | 0 / 30 | No timed result; TCG verifies function only |
-| Rynit | Yes — current-source PID 1 boot reached login and shut down cleanly; a separate headless Wayland session reached desktop readiness. [Console check](benchmarks/results/artix-current-source-tcg-smoke-r1/README.md) · [Desktop check](benchmarks/results/artix-current-source-tcg-desktop-r1/README.md) | 30 / 30 in the older paired runs | Matched Dinit, OpenRC, runit, s6, and systemd timing reports available for the older build |
+| Rynit | Yes — current-source PID 1 boot reached login and shut down cleanly; a separate headless Wayland session reached desktop readiness. [Console check](benchmarks/results/artix-current-source-tcg-smoke-r1/README.md) · [Fresh deploy and smoke check](benchmarks/results/artix-current-source-deploy-tcg-r1/README.md) · [Desktop check](benchmarks/results/artix-current-source-tcg-desktop-r1/README.md) | 30 / 30 in the older paired runs | Matched Dinit, OpenRC, runit, s6, and systemd timing reports available for the older build |
 
 The current-source console and headless desktop checks use QEMU TCG, which is
 software emulation. Their timestamps are functional diagnostics and are not
