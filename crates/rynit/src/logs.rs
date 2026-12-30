@@ -82,42 +82,68 @@ impl Logs {
         level: &'static str,
         bytes: &[u8],
     ) {
-        if self.ring.capacity() < MAX_RECORDS {
-            self.ring
-                .reserve_exact(MAX_RECORDS.saturating_sub(self.ring.len()));
+        if self.ring.capacity() < MAX_RECORDS
+            && self
+                .ring
+                .try_reserve_exact(MAX_RECORDS.saturating_sub(self.ring.len()))
+                .is_err()
+        {
+            return;
         }
-        let mut text = if self.ring.len() == MAX_RECORDS {
-            self.ring
-                .pop_front()
-                .map_or_else(String::new, |record| record.text)
-        } else {
-            String::new()
+        let raw = &bytes[..bytes.len().min(MAX_LINE)];
+        let mut scratch = [0; MAX_LINE];
+        let decoded = match std::str::from_utf8(raw) {
+            Ok(valid) => valid,
+            Err(_) => {
+                let len = decode_lossy_prefix(raw, &mut scratch);
+                // Every byte in the scratch buffer is copied from valid UTF-8 or
+                // encoded from a Rust char, so this conversion cannot fail.
+                let Ok(valid) = std::str::from_utf8(&scratch[..len]) else {
+                    return;
+                };
+                valid
+            }
         };
-        let decoded = String::from_utf8_lossy(&bytes[..bytes.len().min(MAX_LINE)]);
         let mut end = decoded.len().min(MAX_LINE);
         if end < decoded.len() {
             while !decoded.is_char_boundary(end) {
                 end -= 1;
             }
         }
-        text.clear();
-        text.reserve_exact(end);
-        let mut copied = 0;
-        for (offset, ch) in decoded[..end].char_indices() {
-            if ch != '\t' && ch.is_control() {
-                text.push_str(&decoded[copied..offset]);
-                copied = offset + ch.len_utf8();
+        let sanitized_len = decoded[..end]
+            .chars()
+            .filter(|ch| *ch == '\t' || !ch.is_control())
+            .map(char::len_utf8)
+            .sum();
+
+        let full = self.ring.len() == MAX_RECORDS;
+        // Complete every fallible allocation before evicting a saved record.
+        let mut text = if full {
+            let Some(record) = self.ring.front_mut() else {
+                return;
+            };
+            if record.text.capacity() < sanitized_len
+                && record
+                    .text
+                    .try_reserve_exact(sanitized_len.saturating_sub(record.text.len()))
+                    .is_err()
+            {
+                return;
             }
-        }
-        text.push_str(&decoded[copied..end]);
-        self.cursor.seq = match self.cursor.seq.checked_add(1) {
-            Some(seq) => seq,
-            None => {
-                self.ring.clear();
-                self.cursor.epoch = next_epoch(self.cursor.epoch);
-                1
+            let Some(record) = self.ring.pop_front() else {
+                return;
+            };
+            record.text
+        } else {
+            let mut text = String::new();
+            if text.try_reserve_exact(sanitized_len).is_err() {
+                return;
             }
+            text
         };
+        text.clear();
+        append_sanitized(&mut text, &decoded[..end]);
+        self.advance_cursor();
         self.ring.push_back(Record {
             at_ms,
             wall_ms,
@@ -126,6 +152,17 @@ impl Logs {
             level,
             text,
         });
+    }
+
+    fn advance_cursor(&mut self) {
+        self.cursor.seq = match self.cursor.seq.checked_add(1) {
+            Some(seq) => seq,
+            None => {
+                self.ring.clear();
+                self.cursor.epoch = next_epoch(self.cursor.epoch);
+                1
+            }
+        };
     }
 
     pub fn snapshot(&self) -> std::io::Result<LogsSnapshot> {
@@ -295,6 +332,68 @@ impl Logs {
     }
 }
 
+fn append_sanitized(text: &mut String, decoded: &str) {
+    let mut copied = 0;
+    for (offset, ch) in decoded.char_indices() {
+        if ch != '\t' && ch.is_control() {
+            text.push_str(&decoded[copied..offset]);
+            copied = offset + ch.len_utf8();
+        }
+    }
+    text.push_str(&decoded[copied..]);
+}
+
+/// Reproduces `String::from_utf8_lossy` for the bounded input prefix without
+/// allocating. Invalid sequences are replaced in a fixed-size stack buffer.
+fn decode_lossy_prefix(input: &[u8], output: &mut [u8; MAX_LINE]) -> usize {
+    const REPLACEMENT: &[u8] = "\u{fffd}".as_bytes();
+
+    let mut input_offset = 0;
+    let mut output_len = 0;
+    while input_offset < input.len() {
+        match std::str::from_utf8(&input[input_offset..]) {
+            Ok(valid) => {
+                let copied = copy_utf8_prefix(valid, &mut output[output_len..]);
+                output_len += copied;
+                break;
+            }
+            Err(error) => {
+                let valid_len = error.valid_up_to();
+                let valid =
+                    match std::str::from_utf8(&input[input_offset..input_offset + valid_len]) {
+                        Ok(valid) => valid,
+                        Err(_) => return output_len,
+                    };
+                let copied = copy_utf8_prefix(valid, &mut output[output_len..]);
+                output_len += copied;
+                if copied != valid.len() || output_len + REPLACEMENT.len() > output.len() {
+                    break;
+                }
+                output[output_len..output_len + REPLACEMENT.len()].copy_from_slice(REPLACEMENT);
+                output_len += REPLACEMENT.len();
+                input_offset += valid_len
+                    + error
+                        .error_len()
+                        .unwrap_or(input.len() - input_offset - valid_len);
+            }
+        }
+    }
+    output_len
+}
+
+fn copy_utf8_prefix(input: &str, output: &mut [u8]) -> usize {
+    let mut copied = 0;
+    for (offset, ch) in input.char_indices() {
+        let len = ch.len_utf8();
+        if copied + len > output.len() {
+            break;
+        }
+        output[copied..copied + len].copy_from_slice(&input.as_bytes()[offset..offset + len]);
+        copied += len;
+    }
+    copied
+}
+
 fn try_clone_string(value: &str) -> std::io::Result<String> {
     let mut clone = String::new();
     clone
@@ -390,7 +489,7 @@ impl LogsSnapshot {
 
 #[cfg(test)]
 mod tests {
-    use super::{Logs, MAX_LINE, MAX_RECORDS};
+    use super::{Logs, MAX_LINE, MAX_RECORDS, decode_lossy_prefix};
 
     #[test]
     fn log_ring_reserves_its_fixed_capacity_lazily_once() {
@@ -462,6 +561,32 @@ mod tests {
             restored.snapshot().expect("restored snapshot is valid"),
             snapshot
         );
+    }
+
+    #[test]
+    fn bounded_stack_decoder_matches_standard_lossy_utf8_conversion() {
+        let mut state = 0x8f31_29a7_u32;
+        for length in 0..=MAX_LINE + 16 {
+            let mut bytes = vec![0; length];
+            for byte in &mut bytes {
+                state ^= state << 13;
+                state ^= state >> 17;
+                state ^= state << 5;
+                *byte = state as u8;
+            }
+
+            let input = &bytes[..bytes.len().min(MAX_LINE)];
+            let expected = String::from_utf8_lossy(input);
+            let mut scratch = [0; MAX_LINE];
+            let decoded_len = decode_lossy_prefix(input, &mut scratch);
+            let decoded = std::str::from_utf8(&scratch[..decoded_len])
+                .expect("decoder only writes valid UTF-8");
+            let mut expected_end = expected.len().min(MAX_LINE);
+            while !expected.is_char_boundary(expected_end) {
+                expected_end -= 1;
+            }
+            assert_eq!(decoded, &expected[..expected_end], "input length {length}");
+        }
     }
 
     #[test]
