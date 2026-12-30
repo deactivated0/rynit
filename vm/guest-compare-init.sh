@@ -12,7 +12,7 @@ profile_dump=0
 perf_counters=0
 for token in $(</proc/cmdline); do
     case "$token" in
-        rynit.compare=rynit|rynit.compare=dinit|rynit.compare=s6|rynit.compare=openrc|rynit.compare=runit|rynit.compare=systemd|rynit.compare=finit) manager=${token#*=} ;;
+        rynit.compare=rynit|rynit.compare=dinit|rynit.compare=s6|rynit.compare=openrc|rynit.compare=runit|rynit.compare=systemd|rynit.compare=busybox|rynit.compare=sysvinit|rynit.compare=shepherd|rynit.compare=finit) manager=${token#*=} ;;
         rynit.compare_shutdown=1) shutdown=1 ;;
         rynit.compare_trace=1) trace=1 ;;
         rynit.compare_path_trace=1) trace_paths=1 ;;

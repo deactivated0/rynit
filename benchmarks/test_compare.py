@@ -4,7 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from compare import (METRICS, Sha256Cache, build_comparison_metadata, describe_paired,
+from compare import (ARCH_MANAGERS, COMPARISON_MANAGERS, METRICS, Sha256Cache,
+                    build_comparison_metadata, comparison_distribution, comparison_root_label, describe_paired,
                     parse_candidate_allocator_build_record, parse_candidate_build_record,
                     qemu_disk_cache_mode, read_perf_counters, read_ready,
                     read_unit_timings, summarize)
@@ -93,6 +94,21 @@ class Sha256CacheTests(unittest.TestCase):
 
 
 class BenchmarkMetadataTests(unittest.TestCase):
+    def test_comparison_modes_select_their_matching_distribution_and_root(self):
+        self.assertEqual(COMPARISON_MANAGERS,
+                         ("dinit", "s6", "openrc", "runit", "systemd", "busybox", "sysvinit", "shepherd", "finit"))
+        for manager in ARCH_MANAGERS:
+            self.assertEqual(comparison_distribution(manager), "Arch Linux")
+            self.assertEqual(comparison_root_label(manager), "RYNIT_ARCH")
+        for manager in ("dinit", "s6", "openrc", "runit"):
+            self.assertEqual(comparison_distribution(manager), "Artix Linux")
+            self.assertEqual(comparison_root_label(manager), "RYNIT_ARTIX")
+
+    def test_shared_guest_bootstrap_accepts_every_paired_comparison_manager(self):
+        bootstrap = (Path(__file__).resolve().parent.parent / "vm" / "guest-compare-init.sh").read_text()
+        for manager in ("rynit", *COMPARISON_MANAGERS):
+            self.assertIn(f"rynit.compare={manager}", bootstrap)
+
     def test_records_qemu_disk_cache_mode_and_default(self):
         with patch.dict(os.environ, {"RYNIT_LAB_DISK_CACHE": "writeback"}):
             self.assertEqual(qemu_disk_cache_mode(), "writeback")
@@ -200,6 +216,29 @@ class PairedBootTests(unittest.TestCase):
                     ready = (root / "runit" / "services" / "ready" / "run").read_text()
                     self.assertIn("compare-boot await getty a b c", ready)
                     self.assertIn(": >/run/rynit-compare/ready/ready", ready)
+
+        for rival in ("busybox", "sysvinit", "shepherd", "finit"):
+            with TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                stage_compare(root, rival=rival)
+                if rival == "busybox":
+                    self.assertIn("service-ready busybox", (root / "busybox" / "ready").read_text())
+                elif rival == "sysvinit":
+                    self.assertIn("service-ready sysvinit", (root / "sysvinit" / "ready").read_text())
+                    self.assertIn("/usr/lib/rynit/sysvinit/shutdown", (root / "sysvinit" / "inittab").read_text())
+                elif rival == "shepherd":
+                    self.assertIn("service-ready shepherd", (root / "shepherd" / "worker").read_text())
+                else:
+                    self.assertIn("mark pid1-ready finit", (root / "finit" / "sysinit").read_text())
+                    self.assertIn("compare-boot report", (root / "finit" / "finit.conf").read_text())
+
+    def test_readiness_parser_accepts_all_comparison_manager_names(self):
+        for manager in ("dinit", "s6", "openrc", "runit", "systemd", "busybox", "sysvinit", "shepherd", "finit"):
+            record = (
+                f"RYNIT_COMPARE_READY manager={manager} entry_ns=1000000000 ready_ns=1030000000 "
+                "pid1_rss_kib=900 pid1_pss_kib=300 workers=20,21,22"
+            ).encode()
+            self.assertEqual(read_ready(record, manager)["manager_to_ready_ms"], 30)
 
     def test_paired_rank_interval_and_direction(self):
         summary = describe_paired(list(range(-15, 15)))

@@ -178,7 +178,7 @@ def stage_sysvinit(path: Path):
         "c1:3:respawn:/usr/lib/rynit/sysvinit/worker c\n"
         "rd:3:respawn:/usr/lib/rynit/sysvinit/ready\n"
         "s0:3:respawn:/usr/lib/rynit/sysvinit/getty\n"
-        "ca:12345:ctrlaltdel:/sbin/shutdown -t1 -h now\n"
+        "ca:12345:ctrlaltdel:/usr/lib/rynit/sysvinit/shutdown -t1 -h now\n"
         "sh:06:shutdown:/usr/bin/sync\n"
     )
     scripts = {

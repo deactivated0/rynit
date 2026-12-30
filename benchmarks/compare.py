@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare PID 1 on one Artix image using a shared console workload."""
+"""Compare PID 1 on a prepared Artix or Arch image using one console workload."""
 
 import argparse
 import gzip
@@ -20,8 +20,12 @@ from boot import describe, lab, sha256
 from hash_cache import Sha256Cache
 
 MANAGERS = ("rynit", "dinit")
+COMPARISON_MANAGERS = (
+    "dinit", "s6", "openrc", "runit", "systemd", "busybox", "sysvinit", "shepherd", "finit",
+)
+ARCH_MANAGERS = frozenset(("systemd", "busybox", "sysvinit", "shepherd", "finit"))
 READY = re.compile(
-    r"^RYNIT_COMPARE_READY manager=(rynit|dinit|s6|openrc|runit|systemd|finit) entry_ns=(\d+) ready_ns=(\d+) "
+    r"^RYNIT_COMPARE_READY manager=(rynit|dinit|s6|openrc|runit|systemd|busybox|sysvinit|shepherd|finit) entry_ns=(\d+) ready_ns=(\d+) "
     r"pid1_rss_kib=(\d+) pid1_pss_kib=(\d+) workers=(\d+),(\d+),(\d+)"
     r"(?: pid1_read_calls=(\d+))?(?: build=(candidate|installed))?"
     r"(?: supervisor_rss_kib=(\d+) supervisor_pss_kib=(\d+) supervisor_count=(\d+))?"
@@ -76,6 +80,14 @@ def extract_syscall_trace(serial: bytes) -> tuple[bytes, bytes]:
 
 def qemu_disk_cache_mode():
     return os.environ.get("RYNIT_LAB_DISK_CACHE", "none")
+
+
+def comparison_distribution(manager):
+    return "Arch Linux" if manager in ARCH_MANAGERS else "Artix Linux"
+
+
+def comparison_root_label(manager):
+    return "RYNIT_ARCH" if manager in ARCH_MANAGERS else "RYNIT_ARTIX"
 
 
 def build_comparison_metadata(target_cpu, candidate_allocator=None):
@@ -264,12 +276,12 @@ def capture(options, label, log, signal_path=None):
         extra += f" rynit.graph={label}"
     if options.launch:
         extra += f" rynit.launch={label}"
-    if options.against == "systemd":
+    if options.against in ARCH_MANAGERS:
         # The serial recorder consumes bytes and does not answer ANSI queries.
         extra += f" {HEADLESS_CONSOLE}"
     args = lab.guest_kernel(command, "init=/usr/lib/rynit/guest-compare-init.sh",
                             extra, image=options.image,
-                            root_label="RYNIT_ARCH" if options.against == "systemd" else "RYNIT_ARTIX")
+                            root_label=comparison_root_label(options.against))
 
     def request_poweroff():
         try:
@@ -438,7 +450,7 @@ def main():
     comparison.add_argument("--builds", action="store_true", help="compare the staged candidate executable with the installed Rynit build")
     comparison.add_argument("--graph-cache", action="store_true", help="compare compiled and text graphs in the installed Rynit build")
     comparison.add_argument("--launch", action="store_true", help="compare synchronous and asynchronous launch in the installed Rynit build")
-    comparison.add_argument("--against", choices=("dinit", "s6", "openrc", "runit", "systemd"), default="dinit", help="init to pair with Rynit")
+    comparison.add_argument("--against", choices=COMPARISON_MANAGERS, default="dinit", help="init to pair with Rynit")
     parser.add_argument("--pairs", type=int, default=30)
     parser.add_argument("--cpus", type=int, default=4)
     parser.add_argument("--memory", type=int, default=4096)
@@ -501,7 +513,7 @@ def main():
     if options.launch:
         managers = ("sync", "async")
     metadata = {
-        "guest_distribution": "Arch Linux" if options.against == "systemd" else "Artix Linux", "workload": "matched console, mounts, loopback and three Unix socket workers",
+        "guest_distribution": comparison_distribution(options.against), "workload": "matched console, mounts, loopback and three Unix socket workers",
         "guests": managers, "order": "alternate first variant by pair", "pairs": options.pairs,
         "native_shutdown": options.shutdown,
         "intrusive_syscall_tracing": options.trace,
@@ -542,7 +554,7 @@ def main():
         metadata["build_comparison"].update(candidate_build)
         metadata["build_comparison"]["build_record"] = "candidate-build.serial"
         shutil.copy2(build_record, directory / "candidate-build.serial")
-    if options.against == "systemd":
+    if options.against in ARCH_MANAGERS:
         metadata["headless_console"] = HEADLESS_CONSOLE
     (directory / "configuration.json").write_text(json.dumps(metadata, indent=2) + "\n")
     pairs = []

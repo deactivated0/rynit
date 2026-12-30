@@ -26,6 +26,32 @@ fn invalid(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
 }
 
+fn manager_from_pid1(exe: &Path, cmdline: &[u8]) -> Option<&'static str> {
+    if exe.ends_with("/usr/lib/rynit/sysvinit/init") {
+        return Some("sysvinit");
+    }
+    let name = exe.file_name()?.to_str()?;
+    match name {
+        "rynit" => Some("rynit"),
+        "dinit" => Some("dinit"),
+        "s6-svscan" => Some("s6"),
+        "openrc-init" => Some("openrc"),
+        "runit" => Some("runit"),
+        "systemd" => Some("systemd"),
+        "busybox" => Some("busybox"),
+        "finit" => Some("finit"),
+        "shepherd" => Some("shepherd"),
+        name if name.starts_with("guile")
+            && cmdline
+                .split(|byte| *byte == 0)
+                .any(|arg| arg == b"--config=/etc/shepherd.scm") =>
+        {
+            Some("shepherd")
+        }
+        _ => None,
+    }
+}
+
 fn diagnostics_tty_for(cmdline: &str) -> &'static str {
     if cmdline
         .split_ascii_whitespace()
@@ -141,6 +167,13 @@ fn handoff(manager: &str) -> io::Result<()> {
         }
         "s6" => Command::new(Path::new(PROFILE).join("s6-init/bin/init")),
         "runit" => Command::new("/usr/bin/runit"),
+        "busybox" => {
+            let mut command = Command::new("/usr/bin/busybox");
+            command.arg("init");
+            command
+        }
+        "sysvinit" => Command::new("/usr/lib/rynit/sysvinit/init"),
+        "shepherd" => Command::new("/usr/lib/rynit/guest-compare-shepherd-init.sh"),
         "finit" => Command::new("/usr/sbin/finit"),
         "systemd" => {
             let shutdown = cmdline
@@ -194,35 +227,53 @@ fn shutdown() -> io::Result<()> {
         return Err(invalid("invalid benchmark poweroff request"));
     }
     let exe = fs::read_link("/proc/1/exe")?;
-    let mut poweroff = match exe.file_name().and_then(|name| name.to_str()) {
-        Some("rynit") => {
+    let manager = manager_from_pid1(&exe, &fs::read("/proc/1/cmdline")?)
+        .ok_or_else(|| invalid("unexpected PID 1 for benchmark poweroff"))?;
+    let mut poweroff = match manager {
+        "rynit" => {
             let mut command = Command::new("/usr/bin/rynctl");
             command.arg("poweroff");
             command
         }
-        Some("dinit") => {
+        "dinit" => {
             let mut command = Command::new("/usr/bin/shutdown");
             command.arg("-p");
             command
         }
-        Some("s6-svscan") => {
+        "s6" => {
             let mut command = Command::new(Path::new(PROFILE).join("s6-init/bin/shutdown"));
             command.args(["-p", "now"]);
             command
         }
-        Some("openrc-init") => {
+        "openrc" => {
             let mut command = Command::new("/usr/bin/openrc-shutdown");
             command.args(["--poweroff", "now"]);
             command
         }
-        Some("runit") => {
+        "runit" => {
             let mut command = Command::new("/usr/bin/runit-init");
             command.arg("0");
             command
         }
-        Some("systemd") => {
+        "systemd" => {
             let mut command = Command::new("/usr/bin/systemctl");
             command.args(["--no-block", "--no-wall", "poweroff"]);
+            command
+        }
+        "busybox" => {
+            let mut command = Command::new("/usr/bin/busybox");
+            command.arg("poweroff");
+            command
+        }
+        "sysvinit" => {
+            let mut command = Command::new("/usr/lib/rynit/sysvinit/shutdown");
+            command.args(["-P", "now"]);
+            command
+        }
+        "shepherd" => Command::new("/usr/sbin/halt"),
+        "finit" => {
+            let mut command = Command::new("/usr/sbin/initctl");
+            command.arg("poweroff");
             command
         }
         _ => return Err(invalid("unexpected PID 1 for benchmark poweroff")),
@@ -652,15 +703,7 @@ fn stop_perf_counters() -> io::Result<String> {
 
 fn report() -> io::Result<()> {
     let exe = fs::read_link("/proc/1/exe")?;
-    let manager = exe
-        .file_name()
-        .and_then(|name| name.to_str())
-        .and_then(|name| match name {
-            "rynit" | "dinit" | "runit" | "systemd" | "finit" => Some(name),
-            "s6-svscan" => Some("s6"),
-            "openrc-init" => Some("openrc"),
-            _ => None,
-        })
+    let manager = manager_from_pid1(&exe, &fs::read("/proc/1/cmdline")?)
         .ok_or_else(|| invalid("unexpected guest PID 1"))?;
     let entry: u64 = fs::read_to_string(Path::new(RUNTIME).join("entry"))?
         .parse()
@@ -842,7 +885,8 @@ fn main() -> std::process::ExitCode {
 
 #[cfg(test)]
 mod tests {
-    use super::diagnostics_tty_for;
+    use super::{diagnostics_tty_for, manager_from_pid1};
+    use std::path::Path;
 
     #[test]
     fn ordinary_comparisons_use_a_dedicated_serial_port() {
@@ -857,6 +901,53 @@ mod tests {
         assert_eq!(
             diagnostics_tty_for("console=ttyS0 rynit.compare_shutdown=1"),
             "/dev/ttyS2"
+        );
+    }
+
+    #[test]
+    fn identifies_each_native_comparison_pid1() {
+        let cases = [
+            ("/usr/bin/rynit", b"rynit\0".as_slice(), Some("rynit")),
+            ("/usr/bin/dinit", b"dinit\0".as_slice(), Some("dinit")),
+            ("/usr/bin/s6-svscan", b"s6-svscan\0".as_slice(), Some("s6")),
+            (
+                "/usr/bin/openrc-init",
+                b"openrc-init\0".as_slice(),
+                Some("openrc"),
+            ),
+            ("/usr/bin/runit", b"runit\0".as_slice(), Some("runit")),
+            (
+                "/usr/lib/systemd/systemd",
+                b"systemd\0".as_slice(),
+                Some("systemd"),
+            ),
+            (
+                "/usr/bin/busybox",
+                b"busybox\0init\0".as_slice(),
+                Some("busybox"),
+            ),
+            (
+                "/usr/lib/rynit/sysvinit/init",
+                b"init\0".as_slice(),
+                Some("sysvinit"),
+            ),
+            (
+                "/usr/bin/guile-3.0",
+                b"guile\0--config=/etc/shepherd.scm\0".as_slice(),
+                Some("shepherd"),
+            ),
+            ("/usr/sbin/finit", b"finit\0".as_slice(), Some("finit")),
+        ];
+        for (exe, cmdline, expected) in cases {
+            assert_eq!(
+                manager_from_pid1(Path::new(exe), cmdline),
+                expected,
+                "{exe}"
+            );
+        }
+        assert_eq!(
+            manager_from_pid1(Path::new("/usr/bin/guile-3.0"), b"guile\0"),
+            None
         );
     }
 }
