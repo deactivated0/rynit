@@ -5,7 +5,8 @@
 On the current tree at `5e387cd`, the same audited scenario was rerun against
 the release binaries in the Games2-local Cargo target directory. Source and
 auditor-script comparison against the original `34846e1` audit showed that
-the only intervening code change was `rynalyze overhead`'s clock-tick query.
+the only intervening Rust behavior change was `rynalyze overhead`'s
+clock-tick query; the `rustix` `param` feature was enabled for that API.
 The user-manager/helper process tree again completed across 22 traced
 processes with zero IPv4/IPv6 socket or connect events. The loopback positive
 control again produced two events, and the AF_UNIX negative control produced
