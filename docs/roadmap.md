@@ -912,13 +912,21 @@ prevents a duplicate descriptor from keeping a stale, permanently-ready epoll
 item alive. A regression test keeps a duplicate pipe descriptor open and
 confirms the readiness disappears after unregistering the source. The
 opt-in `epoll-diagnostics` build feature records each returned token, source
-kind, unit, and event flags after one second, so the next Artix boot can name
-the exact source. A prior two-second diagnostic window missed that workload by
-about 88 ms; the trigger is now one second.
+kind, unit, and event flags after one second. The saved Artix diagnostic image
+was booted again in QEMU 11.1.3 TCG with a private Games2 snapshot. During a
+1,072 ms window it recorded 67 waits, zero empty returns, 76 events, and 40
+distinct sources; the diagnostic emitted its top 16 rows. The control listener
+had 16 events, the signal source 7, and the notify source 3; the remaining
+printed rows had two each. This TCG observation did not show the rapid repeated
+wait sequence from the older KVM trace, but it does not identify that trace's
+source because the workload and emulator differ. See the
+[TCG diagnostic report](../benchmarks/results/epoll-readiness-tcg-diagnostic-r1/README.md).
 
 Host validation passed 290 Rynit library tests, five trace-analyzer tests, and
 the release build with diagnostics enabled. The trace analyzer now accepts
-both candidate/reference and Rynit/Dinit sample formats. The VM trace rerun
-and post-fix boot comparison remain pending because the current execution
-environment does not have QEMU tools available. No boot-time improvement is
+both candidate/reference and Rynit/Dinit sample formats. A longer TCG smoke
+attempt on the diagnostic image returned `RYNIT_SMOKE_FAILED line=29` when
+`rynalyze learn` unexpectedly succeeded; that separate smoke-test issue remains
+unresolved. The post-fix KVM trace and matched boot comparison remain pending
+because this account cannot access `/dev/kvm`. No boot-time improvement is
 claimed until that matched Artix run is completed.
