@@ -101,7 +101,10 @@ fn proc_swaps_contains(contents: &str, source: &fs::Metadata, is_block: bool) ->
 
 fn decode_proc_path(encoded: &str) -> io::Result<PathBuf> {
     let bytes = encoded.as_bytes();
-    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut decoded = Vec::new();
+    decoded
+        .try_reserve_exact(bytes.len())
+        .map_err(io::Error::other)?;
     let mut index = 0;
     while index < bytes.len() {
         if bytes[index] != b'\\' {

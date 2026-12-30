@@ -433,3 +433,19 @@ passed, including 293 Rynit library tests and 62 manager integration tests.
 Strict all-target/all-feature Clippy, formatting, and `git diff --check`
 passed. No allocation-failure injection or VM run was performed; no runtime
 performance gain is claimed.
+
+## Fallible `/proc/swaps` path decoding
+
+During PID 1 re-execution, swap handoff validation reads the bounded
+`/proc/swaps` file and decodes kernel octal escapes in each candidate path.
+The decoder used `Vec::with_capacity`, so an allocation failure could panic
+instead of returning an error through the validator's existing `io::Result`
+path.
+
+The decoded byte buffer now uses `try_reserve_exact` and maps reservation
+failure to `io::Error`. Octal parsing, NUL rejection, path construction, and
+swap identity checks are unchanged. The full locked serial workspace
+all-target suite passed, including 293 Rynit library tests and 62 manager
+integration tests. Strict all-target/all-feature Clippy, formatting, and
+`git diff --check` passed. Allocation-failure injection and VM testing were
+not performed; no runtime performance gain is claimed.
