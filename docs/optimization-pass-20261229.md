@@ -418,3 +418,18 @@ library tests and 62 manager integration tests. Strict all-target,
 all-feature Clippy, workspace formatting, and `git diff --check` passed. No
 allocation-failure injection or Artix VM run was performed for this change;
 no performance improvement is claimed.
+
+## Fallible environment-file value decoding
+
+Environment files are size-bounded and read through a fallible path, but the
+value decoder allocated its output with `String::with_capacity`. A service
+start under memory pressure could therefore panic while decoding a value
+instead of returning the error already supported by the loader.
+
+The decoder now uses `String::try_reserve_exact` and propagates capacity
+failure as `io::Error`. Escaping, quoting, whitespace, and environment-value
+semantics are unchanged. The full locked serial workspace all-target suite
+passed, including 293 Rynit library tests and 62 manager integration tests.
+Strict all-target/all-feature Clippy, formatting, and `git diff --check`
+passed. No allocation-failure injection or VM run was performed; no runtime
+performance gain is claimed.

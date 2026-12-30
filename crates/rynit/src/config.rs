@@ -2443,7 +2443,10 @@ fn environment_file_value(value: &str) -> io::Result<String> {
     if quote.is_some() {
         chars.next();
     }
-    let mut result = String::with_capacity(value.len());
+    let mut result = String::new();
+    result
+        .try_reserve_exact(value.len())
+        .map_err(io::Error::other)?;
     let mut closed = quote.is_none();
     while let Some(ch) = chars.next() {
         if Some(ch) == quote {
