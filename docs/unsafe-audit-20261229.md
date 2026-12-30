@@ -226,3 +226,19 @@ package check passed 377 tests, and both sync and async PID 1 launch runs
 verified effective credentials and shut down cleanly. This is functional
 validation, not a performance result. The semantic audit of the complete
 post-fork closure remains open.
+
+## Gaming CPU affinity query (2026-12-30)
+
+The optional gaming helper now reads the current process affinity through
+Rustix `sched_getaffinity` and `CpuSet::is_set`, instead of initializing a raw
+`libc::cpu_set_t`, calling `sched_getaffinity` through FFI, and querying bits
+with `CPU_ISSET`. The existing 1,024-bit `CpuMask` representation and
+validation behavior remain unchanged; iteration is bounded by both that
+representation and Rustix's `CpuSet::MAX_CPU`.
+
+An inventory of tracked Rust files counted 155 unsafe blocks at the source
+base and 152 after this change. The 24 gaming-helper unit tests passed,
+including the live-host affinity and topology checks. Strict gaming-crate
+Clippy and workspace formatting passed. These checks validate the affinity
+query and build hygiene; they do not measure gaming overhead or FPS. No VM,
+GPU, passthrough, or game test was run.

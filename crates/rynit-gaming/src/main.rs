@@ -1409,16 +1409,10 @@ fn launch(
 }
 
 fn current_allowed_cpu_mask() -> io::Result<CpuMask> {
-    // SAFETY: cpu_set_t is a plain kernel mask that sched_getaffinity initializes.
-    let mut allowed: libc::cpu_set_t = unsafe { std::mem::zeroed() };
-    // SAFETY: the pointer and size describe a writable cpu_set_t.
-    if unsafe { libc::sched_getaffinity(0, std::mem::size_of_val(&allowed), &mut allowed) } != 0 {
-        return Err(io::Error::last_os_error());
-    }
+    let allowed = rustix::thread::sched_getaffinity(None)?;
     let mut mask = CpuMask::default();
-    for cpu in 0..CPU_WORDS * u64::BITS as usize {
-        // SAFETY: allowed has been initialized by sched_getaffinity.
-        if unsafe { libc::CPU_ISSET(cpu, &allowed) } {
+    for cpu in 0..(CPU_WORDS * u64::BITS as usize).min(rustix::thread::CpuSet::MAX_CPU) {
+        if allowed.is_set(cpu) {
             mask.insert(cpu);
         }
     }
