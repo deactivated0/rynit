@@ -267,7 +267,7 @@ fn shutdown() -> io::Result<()> {
         }
         "sysvinit" => {
             let mut command = Command::new("/usr/lib/rynit/sysvinit/shutdown");
-            command.args(["-P", "now"]);
+            command.args(["-h", "-P", "now"]);
             command
         }
         "shepherd" => Command::new("/usr/sbin/halt"),

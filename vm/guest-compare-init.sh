@@ -36,6 +36,10 @@ ensure_mount cgroup2 /sys/fs/cgroup nosuid,nodev,noexec
 install -d -m700 "$runtime"
 mount --bind "$profile/rynit" /etc/rynit/system
 mount --bind "$profile/empty" /usr/lib/rynit/system
+if [[ $manager == sysvinit ]]; then
+    # SysVinit shutdown invokes /sbin/init to request its runlevel change.
+    mount --bind /usr/lib/rynit/sysvinit/init /sbin/init
+fi
 if (( profile_dump )); then
     [[ $manager == rynit && $shutdown == 1 ]]
     [[ $(blkid -s LABEL -o value /dev/vdb) == RYNIT_PGO ]]

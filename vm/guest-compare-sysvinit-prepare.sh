@@ -44,19 +44,27 @@ if [[ $cc1 != /* ]]; then
 fi
 compiler_dir=$(dirname "$(realpath "$cc1")")
 export COMPILER_PATH="$compiler_dir${COMPILER_PATH:+:$COMPILER_PATH}"
+# Some direct-init TCG guests report GCC's installation as a relative path.
+# Anchor its runtime lookup to the resolved compiler backend in that case.
+if [[ $(gcc -print-file-name=crtbeginS.o) != /* ]]; then
+    export GCC_EXEC_PREFIX="$(dirname "$(dirname "$compiler_dir")")/"
+fi
 
 build=/var/tmp/rynit-sysvinit-3.18
 source=$build/sysvinit-3.18
 mkdir -p "$build"
 tar -xJf "$archive" -C "$build"
-make -B -C "$source" VERSION=3.18 -j2
-[[ -x $source/src/init ]]
+make -B -C "$source/src" VERSION=3.18 CC='gcc -B/usr/bin/' -j2 init shutdown halt
+[[ -x $source/src/init && -x $source/src/shutdown && -x $source/src/halt ]]
 
 install -d /usr/lib/rynit/sysvinit /var/lib/rynit
+rm -rf /usr/lib/rynit/compare
+cp -a --no-preserve=ownership /run/rynit-seed/compare /usr/lib/rynit/compare
 install -m755 /run/rynit-seed/compare-boot /usr/lib/rynit/compare-boot
 install -m755 /run/rynit-seed/guest-compare-init.sh /usr/lib/rynit/guest-compare-init.sh
 install -m755 "$source/src/init" /usr/lib/rynit/sysvinit/init
 install -m755 "$source/src/shutdown" /usr/lib/rynit/sysvinit/shutdown
+install -m755 "$source/src/halt" /usr/lib/rynit/sysvinit/halt
 install -m755 -t /usr/lib/rynit/sysvinit /run/rynit-seed/compare/sysvinit/{sysinit,worker,ready,getty,shutdown-watch}
 install -m644 /run/rynit-seed/compare/sysvinit/inittab /etc/inittab
 printf '%s\n' 'sysvinit 3.18' >/var/lib/rynit/benchmark-sysvinit-version

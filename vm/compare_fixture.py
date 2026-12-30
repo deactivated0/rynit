@@ -176,7 +176,8 @@ def stage_sysvinit(path: Path):
         "pw:3:once:/usr/lib/rynit/sysvinit/shutdown-watch\n"
         "s0:3:respawn:/usr/lib/rynit/sysvinit/getty\n"
         "ca:12345:ctrlaltdel:/usr/lib/rynit/sysvinit/shutdown -t1 -h now\n"
-        "sh:06:shutdown:/usr/bin/sync\n"
+        "sy:0:wait:/usr/bin/sync\n"
+        "h0:0:wait:/usr/lib/rynit/sysvinit/halt -p -f\n"
     )
     scripts = {
         "sysinit": f"""#!/bin/sh
