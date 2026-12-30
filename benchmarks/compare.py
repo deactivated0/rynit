@@ -257,8 +257,16 @@ def require_read_only_shutdown(manager, console):
 
 
 def check_native_startup(manager, console):
-    if manager == "finit" and b"tmpfiles: Unsupported tmpfiles command" in console:
-        raise ValueError("Finit failed to process its tmpfiles configuration")
+    if manager != "finit":
+        return
+    clean = lab.ANSI.sub(b"", console)
+    error = re.search(rb"(?:^|[\r\n])tmpfiles: ([^\r\n]+)", clean)
+    if error:
+        unsupported = re.match(rb"Unsupported tmpfiles command '([A-Za-z])'", error.group(1))
+        if unsupported:
+            directive = unsupported.group(1).decode("ascii")
+            raise ValueError(f"Finit tmpfiles does not support directive {directive}")
+        raise ValueError("Finit tmpfiles reported a startup error")
 
 
 def capture(options, label, log, signal_path=None):

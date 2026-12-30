@@ -96,8 +96,11 @@ class Sha256CacheTests(unittest.TestCase):
 
 class BenchmarkMetadataTests(unittest.TestCase):
     def test_finit_tmpfiles_failure_is_not_counted_as_a_successful_boot(self):
-        with self.assertRaisesRegex(ValueError, "tmpfiles"):
-            check_native_startup("finit", b"tmpfiles: Unsupported tmpfiles command 'Q'\nready")
+        for directive in (b"Q", b"h"):
+            with self.subTest(directive=directive), self.assertRaisesRegex(ValueError, "tmpfiles"):
+                check_native_startup("finit", b"tmpfiles: Unsupported tmpfiles command '" + directive + b"'\nready")
+        with self.assertRaisesRegex(ValueError, "tmpfiles reported a startup error"):
+            check_native_startup("finit", b"tmpfiles: unable to apply configuration\nready")
         check_native_startup("finit", b"ready\n")
 
     def test_shutdown_requires_a_complete_read_only_marker(self):
