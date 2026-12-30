@@ -107,6 +107,7 @@ install -m755 "$build/target/release/examples/compare-boot" /usr/lib/rynit/compa
 install -m755 "$seed/guest-compare-init.sh" /usr/lib/rynit/guest-compare-init.sh
 install -m644 "$seed/compare/finit/finit.conf" /etc/finit.conf
 install -D -m755 "$seed/compare/finit/root-read-only" /usr/libexec/finit/hook/sys/down/rynit-verify-root
+bash "$seed/guest-compare-finit-tmpfiles.sh"
 printf '%s\n' 'Finit 4.17' >/var/lib/rynit/benchmark-finit-version
 printf '%s\n' 'libite 2.6.2' >/var/lib/rynit/benchmark-finit-libite-version
 printf '%s\n' 'libuev 2.4.1' >/var/lib/rynit/benchmark-finit-libuev-version

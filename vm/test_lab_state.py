@@ -375,8 +375,12 @@ class LabStateTests(unittest.TestCase):
             "guest-compare-finit-prepare.sh": (
                 'install -m755 "$build/target/release/examples/compare-boot" /usr/lib/rynit/compare-boot',
                 'install -m755 "$seed/guest-compare-init.sh" /usr/lib/rynit/guest-compare-init.sh',
+                'bash "$seed/guest-compare-finit-tmpfiles.sh"',
             ),
             "guest-compare-finit-refresh.sh": (
+                'bash /run/rynit-seed/guest-compare-finit-tmpfiles.sh',
+            ),
+            "guest-compare-finit-tmpfiles.sh": (
                 'for name in home portables systemd-nspawn journal-nocow systemd-tmp systemd tpm2-tss-fapi; do',
                 'mv -- "$config" "$config.rynlab-disabled"',
                 "q=directory",
@@ -389,6 +393,7 @@ class LabStateTests(unittest.TestCase):
                     self.assertIn(expected, source)
 
         source = (lab.ROOT / "vm" / "lab.py").read_text()
+        self.assertGreaterEqual(source.count('shutil.copy2(ROOT / "vm/guest-compare-finit-tmpfiles.sh", path)'), 2)
         for name in ("prepare_systemd", "prepare_busybox", "prepare_sysvinit", "prepare_shepherd"):
             with self.subTest(preparer=name):
                 self.assertIn(f"def {name}(options):", source)

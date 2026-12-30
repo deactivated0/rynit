@@ -1695,6 +1695,7 @@ def prepare_finit(options):
         def stage(path):
             stage_compare(path / "compare", rival="finit")
             shutil.copy2(ROOT / "vm/guest-compare-finit-prepare.sh", path)
+            shutil.copy2(ROOT / "vm/guest-compare-finit-tmpfiles.sh", path)
             shutil.copy2(ROOT / "vm/guest-compare-init.sh", path)
             source = path / "rynit-source"
             source.mkdir()
@@ -1748,6 +1749,7 @@ def refresh_finit_bootstrap(options):
 
         def stage(path):
             shutil.copy2(ROOT / "vm/guest-compare-finit-refresh.sh", path)
+            shutil.copy2(ROOT / "vm/guest-compare-finit-tmpfiles.sh", path)
             shutil.copy2(ROOT / "vm/guest-compare-init.sh", path)
 
         seed = mkseed(temp, stage)
