@@ -38,7 +38,9 @@ fi
 
 install -d /usr/lib/rynit/busybox /usr/local/sbin
 install -d /var/lib/rynit
-install -m755 -t /usr/lib/rynit/busybox "$seed/compare/busybox"/{sysinit,ready,worker,getty}
+install -m755 "$seed/compare-boot" /usr/lib/rynit/compare-boot
+install -m755 "$seed/guest-compare-init.sh" /usr/lib/rynit/guest-compare-init.sh
+install -m755 -t /usr/lib/rynit/busybox "$seed/compare/busybox"/{sysinit,ready,worker,getty,shutdown-watch}
 install -m644 "$seed/compare/busybox/inittab" /etc/inittab
 if [[ -e /usr/local/sbin/init || -L /usr/local/sbin/init ]]; then
     [[ $(readlink -f /usr/local/sbin/init) == /usr/bin/busybox ]]

@@ -53,7 +53,7 @@ class LabStateTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             for path in (state / "tmp", state / "cache", state / "cargo-home"):
-                self.assertIn(str(path), result.stdout)
+                self.assertIn(str(path.resolve()), result.stdout)
 
             outside = outside_games2_dir()
             for variable in (
@@ -201,6 +201,7 @@ class LabStateTests(unittest.TestCase):
                     build_in_guest=False,
                     linked=False,
                     compress=False,
+                    epoll_diagnostics=False,
                 )
                 with patch("lab.shutil.disk_usage", return_value=type("Usage", (), {"free": 1})()), \
                         patch.object(lab, "cargo_target") as cargo_target:
@@ -240,6 +241,7 @@ class LabStateTests(unittest.TestCase):
                 install_optional_packages=None,
                 linked=False,
                 compress=False,
+                epoll_diagnostics=False,
             )
             try:
                 full_build = SimpleNamespace(**shared, build_in_guest=True)
@@ -284,6 +286,7 @@ class LabStateTests(unittest.TestCase):
                     build_in_guest=False,
                     linked=False,
                     compress=False,
+                    epoll_diagnostics=False,
                 )
                 with patch.object(lab, "scratch_storage") as scratch_storage, \
                         patch.object(lab, "cargo_target") as cargo_target:
@@ -314,6 +317,77 @@ class LabStateTests(unittest.TestCase):
                 self.assertEqual(sorted(path.name for path in root.iterdir()), ["base.qcow2"])
             finally:
                 lab.STATE = previous_state
+
+    def test_comparison_runtime_staging_copies_the_current_helper_and_bootstrap(self):
+        with tempfile.TemporaryDirectory(dir=lab.SOURCE_STATE) as temporary:
+            root = Path(temporary)
+            helper = root / "compare-boot-source"
+            helper.write_bytes(b"current compare-boot helper")
+            seed = root / "seed"
+            seed.mkdir()
+
+            lab.stage_compare_runtime(seed, helper)
+
+            self.assertEqual((seed / "compare-boot").read_bytes(), helper.read_bytes())
+            self.assertEqual(
+                (seed / "guest-compare-init.sh").read_bytes(),
+                (lab.ROOT / "vm" / "guest-compare-init.sh").read_bytes(),
+            )
+
+    def test_comparison_build_selects_games2_zig_tools_when_host_tools_are_missing(self):
+        with tempfile.TemporaryDirectory(dir=lab.SOURCE_STATE) as temporary:
+            root = Path(temporary)
+            for name in ("zig-cc-clippy.sh", "zig-ar.sh", "zig-ranlib.sh"):
+                (root / name).write_text("#!/bin/sh\nexit 0\n")
+            previous_source = lab.SOURCE_STATE
+            lab.SOURCE_STATE = root
+            try:
+                with patch.object(lab, "env", return_value={"PATH": ""}), \
+                        patch.object(lab.shutil, "which", return_value=None):
+                    environment = lab.comparison_build_environment()
+            finally:
+                lab.SOURCE_STATE = previous_source
+
+            self.assertEqual(environment["CC"], str(root / "zig-cc-clippy.sh"))
+            self.assertEqual(
+                environment["CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER"],
+                str(root / "zig-cc-clippy.sh"),
+            )
+            self.assertEqual(environment["AR"], str(root / "zig-ar.sh"))
+            self.assertEqual(environment["RANLIB"], str(root / "zig-ranlib.sh"))
+
+    def test_legacy_comparison_guest_preparers_install_current_runtime_helpers(self):
+        cases = {
+            "guest-compare-busybox-prepare.sh": (
+                'install -m755 "$seed/compare-boot" /usr/lib/rynit/compare-boot',
+                'install -m755 "$seed/guest-compare-init.sh" /usr/lib/rynit/guest-compare-init.sh',
+                '{sysinit,ready,worker,getty,shutdown-watch}',
+            ),
+            "guest-compare-sysvinit-prepare.sh": (
+                'install -m755 /run/rynit-seed/compare-boot /usr/lib/rynit/compare-boot',
+                'install -m755 /run/rynit-seed/guest-compare-init.sh /usr/lib/rynit/guest-compare-init.sh',
+                '{sysinit,worker,ready,getty,shutdown-watch}',
+            ),
+            "guest-compare-shepherd-prepare.sh": (
+                'install -m755 "$seed/compare-boot" /usr/lib/rynit/compare-boot',
+                'install -m755 "$seed/guest-compare-init.sh" /usr/lib/rynit/guest-compare-init.sh',
+            ),
+            "guest-compare-finit-prepare.sh": (
+                'install -m755 "$build/target/release/examples/compare-boot" /usr/lib/rynit/compare-boot',
+                'install -m755 "$seed/guest-compare-init.sh" /usr/lib/rynit/guest-compare-init.sh',
+            ),
+        }
+        for name, expected_lines in cases.items():
+            with self.subTest(name=name):
+                source = (lab.ROOT / "vm" / name).read_text()
+                for expected in expected_lines:
+                    self.assertIn(expected, source)
+
+        source = (lab.ROOT / "vm" / "lab.py").read_text()
+        for name in ("prepare_systemd", "prepare_busybox", "prepare_sysvinit", "prepare_shepherd"):
+            with self.subTest(preparer=name):
+                self.assertIn(f"def {name}(options):", source)
+        self.assertGreaterEqual(source.count("stage_compare_runtime(path, helper)"), 4)
 
     def test_vm_build_and_cache_paths_are_rejected_off_games2(self):
         temporary = outside_games2_dir() / "rynit-test-cache-do-not-create"
@@ -494,9 +568,9 @@ class LabStateTests(unittest.TestCase):
                 lab.SOURCE_STATE = root / "source"
                 lab.SOURCE_STATE.mkdir()
                 with patch.dict(lab.os.environ, {}, clear=True):
-                    self.assertEqual(lab.env()["CARGO_TARGET_DIR"], str(lab.STATE / "target"))
+                    self.assertEqual(lab.env()["CARGO_TARGET_DIR"], str((lab.STATE / "target").resolve()))
                 with patch.dict(lab.os.environ, {"CARGO_TARGET_DIR": str(root / "explicit")}, clear=True):
-                    self.assertEqual(lab.env()["CARGO_TARGET_DIR"], str(root / "explicit"))
+                    self.assertEqual(lab.env()["CARGO_TARGET_DIR"], str((root / "explicit").resolve()))
             finally:
                 lab.STATE, lab.SOURCE_STATE = previous_state, previous_source
 

@@ -5,7 +5,8 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from compare import (ARCH_MANAGERS, COMPARISON_MANAGERS, METRICS, Sha256Cache,
-                    build_comparison_metadata, comparison_distribution, comparison_root_label, describe_paired,
+                    build_comparison_metadata, comparison_distribution, comparison_execution_metadata,
+                    comparison_root_label, describe_paired,
                     parse_candidate_allocator_build_record, parse_candidate_build_record,
                     qemu_disk_cache_mode, read_perf_counters, read_ready,
                     read_unit_timings, summarize)
@@ -103,6 +104,18 @@ class BenchmarkMetadataTests(unittest.TestCase):
         for manager in ("dinit", "s6", "openrc", "runit"):
             self.assertEqual(comparison_distribution(manager), "Artix Linux")
             self.assertEqual(comparison_root_label(manager), "RYNIT_ARTIX")
+
+    def test_tcg_comparisons_are_marked_as_functional_not_competitive_timing(self):
+        with patch.dict(os.environ, {"RYNIT_LAB_ACCEL": "tcg"}):
+            self.assertEqual(comparison_execution_metadata(), {
+                "qemu_accelerator": "tcg",
+                "competitive_timing_valid": False,
+            })
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(comparison_execution_metadata(), {
+                "qemu_accelerator": "kvm",
+                "competitive_timing_valid": True,
+            })
 
     def test_shared_guest_bootstrap_accepts_every_paired_comparison_manager(self):
         bootstrap = (Path(__file__).resolve().parent.parent / "vm" / "guest-compare-init.sh").read_text()
@@ -222,12 +235,31 @@ class PairedBootTests(unittest.TestCase):
                 root = Path(temporary)
                 stage_compare(root, rival=rival)
                 if rival == "busybox":
-                    self.assertIn("service-ready busybox", (root / "busybox" / "ready").read_text())
+                    ready = (root / "busybox" / "ready").read_text()
+                    self.assertIn("compare-boot await a b c getty", ready)
+                    self.assertIn("service-ready busybox", ready)
+                    self.assertIn("compare-boot report", ready)
+                    self.assertIn("worker a init-notify", (root / "busybox" / "worker").read_text())
+                    self.assertIn("compare-boot await a b", (root / "busybox" / "worker").read_text())
+                    self.assertIn("compare_shutdown=1", (root / "busybox" / "shutdown-watch").read_text())
+                    self.assertIn("compare-boot shutdown", (root / "busybox" / "shutdown-watch").read_text())
+                    self.assertIn("::once:/usr/lib/rynit/busybox/ready", (root / "busybox" / "inittab").read_text())
                 elif rival == "sysvinit":
-                    self.assertIn("service-ready sysvinit", (root / "sysvinit" / "ready").read_text())
+                    ready = (root / "sysvinit" / "ready").read_text()
+                    self.assertIn("compare-boot await a b c getty", ready)
+                    self.assertIn("service-ready sysvinit", ready)
+                    self.assertIn("compare-boot report", ready)
+                    self.assertIn("worker a init-notify", (root / "sysvinit" / "worker").read_text())
+                    self.assertIn("compare_shutdown=1", (root / "sysvinit" / "shutdown-watch").read_text())
+                    self.assertIn("compare-boot shutdown", (root / "sysvinit" / "shutdown-watch").read_text())
+                    self.assertIn("rd:3:once:/usr/lib/rynit/sysvinit/ready", (root / "sysvinit" / "inittab").read_text())
                     self.assertIn("/usr/lib/rynit/sysvinit/shutdown", (root / "sysvinit" / "inittab").read_text())
                 elif rival == "shepherd":
-                    self.assertIn("service-ready shepherd", (root / "shepherd" / "worker").read_text())
+                    worker = (root / "shepherd" / "worker").read_text()
+                    self.assertIn("compare-boot await a b c getty", worker)
+                    self.assertIn("service-ready shepherd", worker)
+                    self.assertIn("compare-boot report", worker)
+                    self.assertIn("worker a init-notify", worker)
                 else:
                     self.assertIn("mark pid1-ready finit", (root / "finit" / "sysinit").read_text())
                     self.assertIn("compare-boot report", (root / "finit" / "finit.conf").read_text())

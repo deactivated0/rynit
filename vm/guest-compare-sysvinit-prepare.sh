@@ -53,9 +53,11 @@ make -B -C "$source" VERSION=3.18 -j2
 [[ -x $source/src/init ]]
 
 install -d /usr/lib/rynit/sysvinit /var/lib/rynit
+install -m755 /run/rynit-seed/compare-boot /usr/lib/rynit/compare-boot
+install -m755 /run/rynit-seed/guest-compare-init.sh /usr/lib/rynit/guest-compare-init.sh
 install -m755 "$source/src/init" /usr/lib/rynit/sysvinit/init
 install -m755 "$source/src/shutdown" /usr/lib/rynit/sysvinit/shutdown
-install -m755 -t /usr/lib/rynit/sysvinit /run/rynit-seed/compare/sysvinit/{sysinit,worker,ready,getty}
+install -m755 -t /usr/lib/rynit/sysvinit /run/rynit-seed/compare/sysvinit/{sysinit,worker,ready,getty,shutdown-watch}
 install -m644 /run/rynit-seed/compare/sysvinit/inittab /etc/inittab
 printf '%s\n' 'sysvinit 3.18' >/var/lib/rynit/benchmark-sysvinit-version
 sync

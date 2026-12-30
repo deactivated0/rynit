@@ -1385,6 +1385,51 @@ def provision(options):
     extract_kernel(output)
 
 
+def build_compare_boot():
+    target = cargo_target()
+    command = ["cargo", "build", "--locked", "--release", "--target-dir", target,
+               "--package", "rynit", "--example", "compare-boot"]
+    subprocess.run(command, cwd=ROOT, env=comparison_build_environment(), check=True)
+    helper = target / "release" / "examples" / "compare-boot"
+    if not helper.is_file():
+        raise RuntimeError("the comparison helper build did not produce compare-boot")
+    return helper
+
+
+def comparison_build_environment():
+    environment = env()
+    path = environment.get("PATH")
+    target_linker = "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER"
+    cc = environment.get("CC") or shutil.which("cc", path=path)
+    linker = environment.get(target_linker) or cc
+    if not cc or not linker:
+        zig_cc = SOURCE_STATE / "zig-cc-clippy.sh"
+        if zig_cc.is_file():
+            cc = cc or str(zig_cc)
+            linker = linker or str(zig_cc)
+    if not cc:
+        cc = linker
+    if cc:
+        environment.setdefault("CC", cc)
+    if linker:
+        environment.setdefault(target_linker, linker)
+
+    if not environment.get("AR") and not shutil.which("ar", path=path):
+        zig_ar = SOURCE_STATE / "zig-ar.sh"
+        if zig_ar.is_file():
+            environment["AR"] = str(zig_ar)
+    if not environment.get("RANLIB") and not shutil.which("ranlib", path=path):
+        zig_ranlib = SOURCE_STATE / "zig-ranlib.sh"
+        if zig_ranlib.is_file():
+            environment["RANLIB"] = str(zig_ranlib)
+    return environment
+
+
+def stage_compare_runtime(path, helper):
+    shutil.copy2(helper, path / "compare-boot")
+    shutil.copy2(ROOT / "vm" / "guest-compare-init.sh", path / "guest-compare-init.sh")
+
+
 def prepare_systemd(options):
     from compare_fixture import stage_compare
 
@@ -1396,8 +1441,7 @@ def prepare_systemd(options):
     scratch_storage(minimum_free=9 * 1024**3)
     archive = STATE / "arch-bootstrap" / "rootfs.tar.zst"
     run(["bash", ROOT / "vm/fetch-arch-bootstrap.sh"])
-    target = cargo_target()
-    run(["cargo", "build", "--locked", "--release", "--target-dir", target, "--example", "compare-boot"])
+    helper = build_compare_boot()
     source_boot = ensure_boot_files(base)
 
     with tempfile.TemporaryDirectory(prefix="arch-compare-", dir=STATE) as temp:
@@ -1405,9 +1449,8 @@ def prepare_systemd(options):
         def stage(path):
             shutil.copy2(archive, path / "rootfs.tar.zst")
             stage_compare(path / "compare", rival="systemd")
-            shutil.copy2(target / "release/examples/compare-boot", path)
-            for script in ("guest-compare-init.sh", "guest-compare-systemd.sh"):
-                shutil.copy2(ROOT / "vm" / script, path)
+            stage_compare_runtime(path, helper)
+            shutil.copy2(ROOT / "vm" / "guest-compare-systemd.sh", path)
 
         seed = mkseed(temp, stage)
         pending = output.with_suffix(".pending.qcow2")
@@ -1439,6 +1482,7 @@ def prepare_busybox(options):
     if not all(path.is_file() for path in source_boot):
         raise RuntimeError("the Arch base must already have pinned kernel and initramfs artifacts")
     scratch_storage(minimum_free=9 * 1024**3)
+    helper = build_compare_boot()
     pending = output.with_suffix(".pending.qcow2")
     if pending.exists():
         raise RuntimeError(f"preserved prior provisioning disk {pending}")
@@ -1449,6 +1493,7 @@ def prepare_busybox(options):
         def stage(path):
             stage_compare(path / "compare", rival="busybox")
             shutil.copy2(ROOT / "vm/guest-compare-busybox-prepare.sh", path)
+            stage_compare_runtime(path, helper)
 
         seed = mkseed(temp, stage)
         run(["qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", base, pending])
@@ -1489,6 +1534,7 @@ def prepare_sysvinit(options):
     if sha256_file(archive) != "793d7427e219f1ccf122e7c55655cef5f3419adc620ec2ee0ed557e8c94b438f":
         raise RuntimeError("SysVinit source archive SHA-256 does not match pinned version 3.18")
     scratch_storage(minimum_free=9 * 1024**3)
+    helper = build_compare_boot()
     pending = output.with_suffix(".pending.qcow2")
     if pending.exists():
         raise RuntimeError(f"preserved prior provisioning disk {pending}")
@@ -1500,6 +1546,7 @@ def prepare_sysvinit(options):
             stage_compare(path / "compare", rival="sysvinit")
             shutil.copy2(ROOT / "vm/guest-compare-sysvinit-prepare.sh", path)
             shutil.copy2(archive, path / archive.name)
+            stage_compare_runtime(path, helper)
 
         seed = mkseed(temp, stage)
         run(["qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", base, pending])
@@ -1545,6 +1592,7 @@ def prepare_shepherd(options):
     if not all(path.is_file() for path in source_boot):
         raise RuntimeError("the Arch base must already have pinned kernel and initramfs artifacts")
     scratch_storage(minimum_free=9 * 1024**3)
+    helper = build_compare_boot()
     pending = output.with_suffix(".pending.qcow2")
     resume = options.resume
     if resume:
@@ -1573,6 +1621,7 @@ def prepare_shepherd(options):
             shutil.copy2(ROOT / "vm/guest-compare-shepherd-prepare.sh", path)
             shutil.copy2(shepherd_archive, path / shepherd_archive.name)
             shutil.copy2(fibers_archive, path / fibers_archive.name)
+            stage_compare_runtime(path, helper)
 
         seed = mkseed(temp, stage)
         if not resume:

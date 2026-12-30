@@ -95,7 +95,8 @@ def stage_busybox(path: Path):
     source.mkdir()
     (source / "inittab").write_text(
         "::sysinit:/usr/lib/rynit/busybox/sysinit\n"
-        "::respawn:/usr/lib/rynit/busybox/ready\n"
+        "::once:/usr/lib/rynit/busybox/ready\n"
+        "::once:/usr/lib/rynit/busybox/shutdown-watch\n"
         "::respawn:/usr/lib/rynit/busybox/worker c\n"
         "::respawn:/usr/lib/rynit/busybox/worker a\n"
         "::respawn:/usr/lib/rynit/busybox/worker b\n"
@@ -113,7 +114,7 @@ if ! grep -q ' /run ' /proc/mounts; then
     mount -t tmpfs -o mode=755,size=16M tmpfs /run
 fi
 mkdir -p /run/rynit-compare
-mkfifo /run/rynit-compare/ready /run/rynit-compare/a-to-c /run/rynit-compare/b-to-c /run/rynit-compare/keepalive
+mkdir -p /run/rynit-compare/ready
 mount -a
 /usr/bin/busybox hostname -F /etc/hostname
 ip link set lo up
@@ -123,41 +124,36 @@ set -eu
 name=${1:?worker name required}
 case "$name" in
     a)
-        printf 'a\\n' >/run/rynit-compare/a-to-c
-        printf 'a\\n' >/run/rynit-compare/ready
+        exec /usr/lib/rynit/compare-boot worker a init-notify
         ;;
     b)
-        printf 'b\\n' >/run/rynit-compare/b-to-c
-        printf 'b\\n' >/run/rynit-compare/ready
+        exec /usr/lib/rynit/compare-boot worker b init-notify
         ;;
     c)
-        IFS= read -r _ </run/rynit-compare/a-to-c
-        IFS= read -r _ </run/rynit-compare/b-to-c
-        printf 'c\\n' >/run/rynit-compare/ready
+        /usr/lib/rynit/compare-boot await a b
+        exec /usr/lib/rynit/compare-boot worker c init-notify
         ;;
     *) exit 2 ;;
 esac
-exec 4</run/rynit-compare/keepalive
 """,
         "ready": f"""#!/bin/sh
 set -eu
-count=0
-exec 3<>/run/rynit-compare/ready
-while [ "$count" -lt 4 ]; do
-    IFS= read -r event <&3
-    case "$event" in
-        a|b|c|getty) count=$((count + 1)) ;;
-        *) exit 2 ;;
-    esac
-done
+{FIXTURE} await a b c getty
 {FIXTURE} mark service-ready busybox
+{FIXTURE} report
 printf '\\nRYNIT_BUSYBOX_READY workers=a,b,c getty=started\\n' >/dev/ttyS0
-exec 4</run/rynit-compare/keepalive
 """,
         "getty": """#!/bin/sh
 set -eu
-printf 'getty\\n' >/run/rynit-compare/ready
+touch /run/rynit-compare/ready/getty
 exec /usr/bin/agetty --local-line --keep-baud 115200 ttyS0 vt220
+""",
+        "shutdown-watch": """#!/bin/sh
+set -eu
+case " $(</proc/cmdline) " in
+    *" rynit.compare_shutdown=1 "*) exec /usr/lib/rynit/compare-boot shutdown ;;
+    *) exit 0 ;;
+esac
 """,
     }
     for name, contents in scripts.items():
@@ -176,7 +172,8 @@ def stage_sysvinit(path: Path):
         "a1:3:respawn:/usr/lib/rynit/sysvinit/worker a\n"
         "b1:3:respawn:/usr/lib/rynit/sysvinit/worker b\n"
         "c1:3:respawn:/usr/lib/rynit/sysvinit/worker c\n"
-        "rd:3:respawn:/usr/lib/rynit/sysvinit/ready\n"
+        "rd:3:once:/usr/lib/rynit/sysvinit/ready\n"
+        "pw:3:once:/usr/lib/rynit/sysvinit/shutdown-watch\n"
         "s0:3:respawn:/usr/lib/rynit/sysvinit/getty\n"
         "ca:12345:ctrlaltdel:/usr/lib/rynit/sysvinit/shutdown -t1 -h now\n"
         "sh:06:shutdown:/usr/bin/sync\n"
@@ -190,7 +187,7 @@ if ! grep -q ' /run ' /proc/mounts; then
     mount -t tmpfs -o mode=755,size=16M tmpfs /run
 fi
 mkdir -p /run/rynit-compare
-mkfifo /run/rynit-compare/ready /run/rynit-compare/a-to-c /run/rynit-compare/b-to-c /run/rynit-compare/keepalive
+mkdir -p /run/rynit-compare/ready
 mount -a
 cat /etc/hostname >/proc/sys/kernel/hostname
 ip link set lo up
@@ -200,41 +197,36 @@ set -eu
 name=${1:?worker name required}
 case "$name" in
     a)
-        printf 'a\\n' >/run/rynit-compare/a-to-c
-        printf 'a\\n' >/run/rynit-compare/ready
+        exec /usr/lib/rynit/compare-boot worker a init-notify
         ;;
     b)
-        printf 'b\\n' >/run/rynit-compare/b-to-c
-        printf 'b\\n' >/run/rynit-compare/ready
+        exec /usr/lib/rynit/compare-boot worker b init-notify
         ;;
     c)
-        IFS= read -r _ </run/rynit-compare/a-to-c
-        IFS= read -r _ </run/rynit-compare/b-to-c
-        printf 'c\\n' >/run/rynit-compare/ready
+        /usr/lib/rynit/compare-boot await a b
+        exec /usr/lib/rynit/compare-boot worker c init-notify
         ;;
     *) exit 2 ;;
 esac
-exec 4</run/rynit-compare/keepalive
 """,
         "ready": f"""#!/bin/sh
 set -eu
-count=0
-exec 3<>/run/rynit-compare/ready
-while [ "$count" -lt 4 ]; do
-    IFS= read -r event <&3
-    case "$event" in
-        a|b|c|getty) count=$((count + 1)) ;;
-        *) exit 2 ;;
-    esac
-done
+{FIXTURE} await a b c getty
 {FIXTURE} mark service-ready sysvinit
+{FIXTURE} report
 printf '\\nRYNIT_SYSVINIT_READY workers=a,b,c getty=started\\n' >/dev/ttyS0
-exec 4</run/rynit-compare/keepalive
 """,
         "getty": """#!/bin/sh
 set -eu
-printf 'getty\\n' >/run/rynit-compare/ready
+touch /run/rynit-compare/ready/getty
 exec /usr/bin/agetty --local-line --keep-baud 115200 ttyS0 vt220
+""",
+        "shutdown-watch": """#!/bin/sh
+set -eu
+case " $(</proc/cmdline) " in
+    *" rynit.compare_shutdown=1 "*) exec /usr/lib/rynit/compare-boot shutdown ;;
+    *) exit 0 ;;
+esac
 """,
     }
     for name, contents in scripts.items():
@@ -288,8 +280,7 @@ if ! grep -q ' /run ' /proc/mounts; then
     mount -t tmpfs -o mode=755,size=16M tmpfs /run
 fi
 mkdir -p /run/shepherd /run/rynit-compare
-mkfifo /run/rynit-compare/ready /run/rynit-compare/a-to-c \
-    /run/rynit-compare/b-to-c /run/rynit-compare/keepalive
+mkdir -p /run/rynit-compare/ready
 exec /usr/bin/shepherd --config=/etc/shepherd.scm
 """)
     (source / "init.sh").chmod(0o755)
@@ -312,40 +303,23 @@ case "$name" in
         /usr/bin/ip link set lo up
         ;;
     a)
-        printf 'a\\n' >"$runtime/a-to-c"
-        printf 'a\\n' >"$runtime/ready"
-        exec 4<"$runtime/keepalive"
+        exec /usr/lib/rynit/compare-boot worker a init-notify
         ;;
     b)
-        printf 'b\\n' >"$runtime/b-to-c"
-        printf 'b\\n' >"$runtime/ready"
-        exec 4<"$runtime/keepalive"
+        exec /usr/lib/rynit/compare-boot worker b init-notify
         ;;
     c)
-        IFS= read -r _ <"$runtime/a-to-c"
-        IFS= read -r _ <"$runtime/b-to-c"
-        printf 'c\\n' >"$runtime/ready"
-        exec 4<"$runtime/keepalive"
+        /usr/lib/rynit/compare-boot await a b
+        exec /usr/lib/rynit/compare-boot worker c init-notify
         ;;
     getty)
-        printf 'getty\\n' >"$runtime/ready"
+        : >"$runtime/ready/getty"
         exec /usr/bin/agetty --keep-baud 115200 ttyS0 vt220
         ;;
     ready)
-        count=0
-        seen=
-        exec 3<>"$runtime/ready"
-        while [ "$count" -lt 4 ]; do
-            IFS= read -r event <&3
-            case ",$seen," in
-                *",$event,"*) exit 2 ;;
-            esac
-            case "$event" in
-                a|b|c|getty) seen=${seen:+$seen,}$event; count=$((count + 1)) ;;
-                *) exit 2 ;;
-            esac
-        done
+        /usr/lib/rynit/compare-boot await a b c getty
         /usr/lib/rynit/compare-boot mark service-ready shepherd
+        /usr/lib/rynit/compare-boot report
         printf '\\nRYNIT_SHEPHERD_READY workers=a,b,c getty=started\\n' >/dev/ttyS0
         ;;
     *) exit 2 ;;

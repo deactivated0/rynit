@@ -285,7 +285,7 @@ fn shutdown() -> io::Result<()> {
     Err(poweroff.exec())
 }
 
-fn await_runit_ready(names: impl Iterator<Item = String>) -> io::Result<()> {
+fn await_ready(names: impl Iterator<Item = String>) -> io::Result<()> {
     let ready = Path::new(RUNTIME).join("ready");
     let paths: Vec<_> = names.map(|name| ready.join(name)).collect();
     let watch = inotify::init(CreateFlags::CLOEXEC | CreateFlags::NONBLOCK)?;
@@ -303,7 +303,7 @@ fn await_runit_ready(names: impl Iterator<Item = String>) -> io::Result<()> {
                 .join(",");
             return Err(io::Error::new(
                 io::ErrorKind::TimedOut,
-                format!("runit dependency readiness deadline: {missing}"),
+                format!("service readiness deadline: {missing}"),
             ));
         }
         let timeout = Timespec {
@@ -336,7 +336,7 @@ fn worker(name: &str, mode: Option<&str>) -> io::Result<()> {
         return Err(invalid("unknown benchmark worker"));
     }
     let socket = Path::new(RUNTIME).join(name);
-    let listener = if mode == Some("runit-notify") {
+    let listener = if matches!(mode, Some("runit-notify" | "init-notify")) {
         let ready = Path::new(RUNTIME).join("ready").join(name);
         remove_if_present(&ready)?;
         remove_if_present(&socket)?;
@@ -866,7 +866,7 @@ fn main() -> std::process::ExitCode {
             &arguments.next().unwrap_or_default(),
             arguments.next().as_deref(),
         ),
-        Some("await") => await_runit_ready(arguments),
+        Some("await") => await_ready(arguments),
         Some("report") => report(),
         Some("getty") => getty(),
         Some("shutdown") => shutdown(),

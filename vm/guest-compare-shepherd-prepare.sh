@@ -85,6 +85,8 @@ done < <(find "$build/shepherd-1.0.9/modules" -type f -name '*.go' -print0)
 [[ $(/usr/bin/shepherd --version | head -n 1) == *'1.0.9'* ]]
 
 install -d /usr/lib/rynit/shepherd /var/lib/rynit /run/shepherd
+install -m755 "$seed/compare-boot" /usr/lib/rynit/compare-boot
+install -m755 "$seed/guest-compare-init.sh" /usr/lib/rynit/guest-compare-init.sh
 install -m755 -t /usr/lib/rynit/shepherd \
     "$seed/compare/shepherd/worker" "$seed/compare/shepherd/init.sh"
 install -m644 "$seed/compare/shepherd/init.scm" /etc/shepherd.scm

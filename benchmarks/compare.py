@@ -90,6 +90,14 @@ def comparison_root_label(manager):
     return "RYNIT_ARCH" if manager in ARCH_MANAGERS else "RYNIT_ARTIX"
 
 
+def comparison_execution_metadata():
+    accelerator = os.environ.get("RYNIT_LAB_ACCEL", "kvm")
+    return {
+        "qemu_accelerator": accelerator,
+        "competitive_timing_valid": accelerator == "kvm",
+    }
+
+
 def build_comparison_metadata(target_cpu, candidate_allocator=None):
     if target_cpu is not None:
         if candidate_allocator is not None:
@@ -516,6 +524,7 @@ def main():
         "guest_distribution": comparison_distribution(options.against), "workload": "matched console, mounts, loopback and three Unix socket workers",
         "guests": managers, "order": "alternate first variant by pair", "pairs": options.pairs,
         "native_shutdown": options.shutdown,
+        **comparison_execution_metadata(),
         "intrusive_syscall_tracing": options.trace,
         "intrusive_path_tracing": options.trace_paths,
         "unit_timing_diagnostics": options.unit_timings,
