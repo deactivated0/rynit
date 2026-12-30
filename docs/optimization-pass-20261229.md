@@ -470,3 +470,20 @@ full locked serial workspace all-target suite passed, including 293 Rynit
 library tests and 62 manager integration tests; strict all-target/all-feature
 Clippy, formatting, and `git diff --check` passed. No allocation-failure
 injection or CLI fault-injection test was run; no performance gain is claimed.
+
+## Fallible dependency-list traversal
+
+The authenticated `dependencies` control request traverses a graph with a
+4,096-unit ceiling and caps its response at 55 KiB. Its visited bitmap,
+traversal stack, and output string previously grew through infallible
+allocations inside PID 1.
+
+The manager now reserves the two unit-bounded traversal vectors with its
+fallible helper and reserves enough string capacity for each row before
+formatting it. Reservation failures return an error reply. The same
+dependency order, depth cap, and output truncation marker are retained. The
+1,025-unit integration regression passed and verified the marker remains
+inside the 55 KiB response limit. Strict all-target/all-feature Clippy,
+formatting, and `git diff --check` passed. No allocation-failure injection or
+runtime performance measurement was performed; no performance gain is
+claimed.

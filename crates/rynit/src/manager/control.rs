@@ -821,7 +821,12 @@ impl Manager {
                         }
                         Err(err) => return Reply::Now(1, format!("{err}\n")),
                     },
-                    "dependencies" => self.dependencies(id),
+                    "dependencies" => match self.dependencies(id) {
+                        Ok(body) => body,
+                        Err(_) => {
+                            return Reply::Static(1, "dependency listing could not be allocated\n");
+                        }
+                    },
                     "is-active" => {
                         return Reply::Static(
                             if phase == Phase::Active { 0 } else { 3 },
@@ -1445,22 +1450,25 @@ impl Manager {
         out
     }
 
-    fn dependencies(&self, root: usize) -> String {
+    fn dependencies(&self, root: usize) -> io::Result<String> {
         let mut out = String::new();
-        let mut queued = vec![false; self.states.len()];
+        let mut queued = super::try_vec_with_capacity(self.states.len())?;
+        queued.resize(self.states.len(), false);
         queued[root] = true;
-        let mut todo = vec![(root, 0)];
+        let mut todo = super::try_vec_with_capacity(self.states.len())?;
+        todo.push((root, 0));
         while let Some((id, depth)) = todo.pop() {
             let row_start = out.len();
-            let _ = writeln!(
-                out,
-                "{:indent$}{} ({})",
-                "",
-                self.graph.units[id].name,
-                self.states[id].phase.name(),
-                indent = depth * 2
-            );
-            if out.len() + DEPENDENCY_LIMIT_MARKER.len() > DEPENDENCY_OUTPUT_LIMIT {
+            let name = &self.graph.units[id].name;
+            let state = self.states[id].phase.name();
+            let indent: usize = depth * 2;
+            let row_bytes = indent
+                .saturating_add(name.len())
+                .saturating_add(state.len())
+                .saturating_add(4);
+            out.try_reserve(row_bytes).map_err(io::Error::other)?;
+            let _ = writeln!(out, "{:indent$}{} ({})", "", name, state, indent = indent);
+            if out.len().saturating_add(DEPENDENCY_LIMIT_MARKER.len()) > DEPENDENCY_OUTPUT_LIMIT {
                 out.truncate(row_start);
                 out.push_str(DEPENDENCY_LIMIT_MARKER);
                 break;
@@ -1477,7 +1485,7 @@ impl Manager {
                 }
             }
         }
-        out
+        Ok(out)
     }
 
     fn boot_samples_page(&self, cursor: usize) -> io::Result<String> {
