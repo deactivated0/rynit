@@ -389,6 +389,10 @@ relative paths and embedded NULs.
 Both focused tests passed. The locked serial workspace all-target test run
 passed, including all 62 manager integration tests. Strict all-target,
 all-feature Clippy, workspace formatting, and `git diff --check` passed with
-Games2 build and temporary paths. No allocation-failure injection or VM test
-was run, so this hardens a failure path without claiming verified OOM recovery
-or a runtime performance gain.
+Games2 build and temporary paths. A subsequent Artix TCG deployment accepted
+157 units and 133 ordering edges, then the namespace scenario passed its
+read-only, mount isolation, rejection, propagation, and 30-pair functional
+checks and shut down cleanly. TCG provides no performance result. No
+allocation-failure injection was run, so this hardens a failure path without
+claiming verified OOM recovery or a runtime performance gain. [Guest report and
+artifact hashes](../benchmarks/results/mount-path-fallible-artix-tcg-r1/README.md)
