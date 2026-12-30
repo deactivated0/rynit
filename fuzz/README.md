@@ -1,5 +1,15 @@
 # Rynit parser fuzzing
 
+For a bounded campaign that keeps build output, working corpora, temporary
+files, and crash artifacts on the checkout's filesystem, use
+[`scripts/fuzz-smoke.sh`](../scripts/fuzz-smoke.sh). It defaults to the four
+targets with checked-in corpora and 100,000 iterations per target. It checks
+that configured Cargo caches are on the same Games2 filesystem before
+building. The default sanitizer is AddressSanitizer; use `--sanitizer none`
+when the host linker cannot link the Rust sanitizer runtime. This disables
+runtime sanitizers while retaining libFuzzer coverage instrumentation and
+target assertions.
+
 Run the configuration, IPC, log-stream, and re-execution-manifest fuzz targets inside the development VM with Rust nightly and `cargo-fuzz` installed. These targets need no privileges; they can also run under an unprivileged developer account.
 
 ```sh
@@ -26,3 +36,10 @@ The `reexec_handoff` target fuzzes the versioned envelope combining descriptor, 
 
 
 The four-target 30-minute sanitizer release-gate campaign completed on 2026-12-18: unit parsing/graph compilation, IPC requests, log streams, and re-execution manifests processed 710,575,290 inputs in 7,204 reported seconds with no crash artifacts or sanitizer findings. The complete per-target results, logs, source/corpus hashes, and reproduction commands are in [fuzz release gate r1](../benchmarks/results/fuzz-release-gate-r1/README.md). This is parser/decoder robustness evidence, not lifecycle or full system validation.
+
+On 2026-12-30, the current source also completed 100,000 coverage-guided
+inputs each for unit parsing, IPC requests, log streams, and re-exec handoffs
+without crashes or assertion failures. These four runs used `--sanitizer
+none`; they are not ASan results. Their source version, input bounds,
+coverage counters, toolchain, and limitations are recorded in the
+[current-source report](../benchmarks/results/fuzz-current-host-r1/README.md).
