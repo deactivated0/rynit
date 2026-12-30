@@ -14,20 +14,20 @@ The current-source Artix package build also validated the Rustix replacement for
 
 ## Linux init systems and console benchmark scope
 
-The first current-version KVM timing comparison is complete: 30 alternating pairs of Rynit `1.0.0-3` and Dinit `0.23.0-1` on one Artix console workload. Other current-version comparisons remain unmeasured. Software-emulated TCG is used for functional checks, not speed ranking. “Not measured” means no usable timing was collected, not that the system took zero time. See the [current paired report](results/rynit-1.0.0-3-dinit-kvm-20261229-r1/README.md) and the [plain-language guide](reading-guide.md).
+The current-source KVM comparison is complete: 30 alternating pairs of Rynit `1.0.0-3` from source commit `3f26135` and Dinit `0.23.0-1` on one Artix console workload. Other init-system comparisons remain unmeasured. Login timing did not establish a speed winner; Rynit powered off sooner in all 30 pairs and used less PID 1 memory. TCG is used for functional checks, not speed ranking. “Not measured” means no usable timing was collected, not zero. See the [current paired report](results/rynit-1.0.0-3-current-3f26135-dinit-kvm-r1/README.md) and the [plain-language guide](reading-guide.md).
 
 Functional checks have reached their expected markers for Rynit, Dinit, OpenRC, runit, s6/s6-rc, systemd, BusyBox init, and Finit. SysVinit did not produce its expected init executable, and GNU Shepherd's installed service modules could not be prepared. Rynit's `1.0.0-1` package check once returned status 1, then failed the assertion that expected `ExecReload exited with status 1` in stderr. The status-code assertion had passed, but the actual `rynctl` stderr was not captured, so the returned message and root cause are still unknown. The [scope report](results/linux-init-console-scope-r1/README.md) has the full history and limits. The [matching-source package reruns](results/exec-reload-package-rerun-r1/README.md) and [release-binary reload diagnostic](results/exec-reload-diagnostic-r1/README.md) retain the follow-up evidence.
 
-The [six-timer table](../README.md#boot-login-command-and-shutdown-times) covers kernel startup, the service-starting program, login, shell readiness, a service command, and completed poweroff. It contains current KVM medians for Rynit and Dinit; shell readiness and command response are still unmeasured. The scope report explains timer boundaries, and the paired report gives the raw samples and uncertainty ranges.
+The [six-timer table](../README.md#boot-login-command-and-shutdown-times) covers the guest kernel, a PID 1-ready marker, login, shell readiness, a service command, and shutdown. It contains current KVM medians for Rynit and Dinit; shell readiness and command response are still unmeasured. The scope report explains timer boundaries, and the paired report gives the raw samples and uncertainty ranges.
 
 #### Boot, command, and shutdown times
 
-Each column names the event that starts and ends the timer. The startup program is the part that starts services. Times are in milliseconds (ms): 1,000 ms is one second. A smaller number means the event happened sooner. “Not measured” does not mean zero.
+Each column names the event that starts and ends the timer. Times are in seconds; a smaller number means the event happened sooner. “Not measured” does not mean zero.
 
-| System being tested | Kernel starts → init starts (ms) | Init starts → `login:` appears (ms) | QEMU starts → `login:` appears (ms) | `login:` appears → shell can run commands (ms) | Service command starts → command returns (ms) | Shutdown requested → VM is off (ms) |
-|---|---|---|---|---|---|---|
-| Rynit 1.0.0-3 | 6,596.7 | 2,546.7 | 11,518.4 | Not measured | Not measured | 334.3 |
-| Dinit 0.23.0-1 | 7,006.2 | 2,387.4 | 11,639.2 | Not measured | Not measured | 1,946.1 |
+| System being tested | Kernel starts → PID 1-ready marker (s) | PID 1-ready marker → `login:` prompt (s) | QEMU starts → `login:` prompt (s) | `login:` prompt → shell ready (s) | Service command → response (s) | Shutdown request → kernel poweroff marker (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| Rynit 1.0.0-3 | 2.154 | 1.220 | 4.265 | Not measured | Not measured | 0.309 |
+| Dinit 0.23.0-1 | 2.340 | 1.241 | 4.378 | Not measured | Not measured | 1.599 |
 | systemd (upstream) | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | Liberated systemd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | OpenRC | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
@@ -56,7 +56,7 @@ This table summarizes a software-emulation check. “Yes” means the VM reached
 | Finit | Not in this run | 0 / 30 | Later checks were separate |
 | Rynit | Yes | 30 / 30 | Paired current KVM result with Dinit |
 
-The [scope report](results/linux-init-console-scope-r1/README.md) records functional checks and older VM setups. Its data file predates the new 30-pair run. The [current paired report](results/rynit-1.0.0-3-dinit-kvm-20261229-r1/README.md) records versions, VM settings, uncertainty ranges, and the limits of the Rynit/Dinit comparison. The historical table below shows older hardware-accelerated comparisons; it is not a result for current Rynit.
+The [scope report](results/linux-init-console-scope-r1/README.md) records functional checks and older VM setups. Its data file predates the new 30-pair run. The [current paired report](results/rynit-1.0.0-3-current-3f26135-dinit-kvm-r1/README.md) records versions, VM settings, uncertainty ranges, and the limits of the Rynit/Dinit comparison. The historical table below shows older hardware-accelerated comparisons; it is not a result for current Rynit.
 
 At source commit `9c0a140`, the current-source host workspace `--all-targets` suite passed 408 tests: Rynit 357, compatibility 5, gaming policy 24, and migration 22. The Rynit count includes 57 manager integration tests. Formatting and strict workspace Clippy passed. These are host correctness checks, not Artix package validation or boot-performance samples. Account-file reads use fallible preallocation. The service deadline queues reserve before launch and preflight both queues before graph reload. Manager startup also reserves its graph-sized state, dependency, mask, readiness, PID, and source indexes, plus the epoll event buffer, through fallible APIs. The mask index retains compact length while reserving enough capacity for every graph unit. These changes harden failure paths and preallocate the deadline/ready hot path; no timing improvement is claimed because this run did not isolate that change. Early mount discovery streams `/proc/self/mountinfo` and stops once the seven required API mounts are found. Shutdown mount-list input is capped at 4 MiB. If the cap is exceeded, Rynit logs that root was not remounted read-only and continues the reboot path without its orderly unmount pass; this tradeoff is documented in the [current-source validation report](results/current-source-validation-r3/README.md). Four focused tests cover early termination, incomplete reads, and the shutdown input limit. See the [optimization notes](../docs/optimization-pass-20261229.md).
 

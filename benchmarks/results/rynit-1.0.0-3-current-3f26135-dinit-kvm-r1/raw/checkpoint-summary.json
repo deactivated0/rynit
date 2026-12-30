@@ -1,0 +1,81 @@
+{
+  "definitions": {
+    "kernel_to_pid1_ready_ms": "guest boottime at RYNIT_COMPARE_PID1_READY marker",
+    "pid1_ready_to_login_ms": "host serial arrival time of login prompt minus PID1-ready marker"
+  },
+  "metrics": {
+    "kernel_to_pid1_ready_ms": {
+      "dinit": {
+        "maximum": 3091.370235,
+        "mean": 2312.066810433333,
+        "median": 2339.7093555,
+        "minimum": 1484.791772,
+        "n": 30,
+        "p95": 3077.227681,
+        "standard_deviation": 432.3839060212455
+      },
+      "paired_rynit_minus_dinit": {
+        "equal": 0,
+        "first_higher": 14,
+        "first_lower": 16,
+        "maximum": 752.161521,
+        "mean": -108.01725073333334,
+        "median": -147.140041,
+        "median_rank_interval_95": [
+          -371.57248200000004,
+          243.1363019999999
+        ],
+        "minimum": -1303.2671619999999,
+        "n": 30,
+        "p95": 712.1108830000001,
+        "standard_deviation": 554.6046959366794
+      },
+      "rynit": {
+        "maximum": 2925.50746,
+        "mean": 2204.0495597,
+        "median": 2153.5224435,
+        "minimum": 1541.395112,
+        "n": 30,
+        "p95": 2919.517087,
+        "standard_deviation": 343.0722271792868
+      }
+    },
+    "pid1_ready_to_login_ms": {
+      "dinit": {
+        "maximum": 1571.4246400000002,
+        "mean": 1256.8564412,
+        "median": 1241.4487425,
+        "minimum": 1065.464086,
+        "n": 30,
+        "p95": 1476.4978620000002,
+        "standard_deviation": 129.0871435905007
+      },
+      "paired_rynit_minus_dinit": {
+        "equal": 0,
+        "first_higher": 15,
+        "first_lower": 15,
+        "maximum": 836.0318539999998,
+        "mean": 9.37392653333336,
+        "median": -4.728296499999942,
+        "median_rank_interval_95": [
+          -109.93281100000013,
+          119.25575900000013
+        ],
+        "minimum": -458.0207790000004,
+        "n": 30,
+        "p95": 242.29774100000031,
+        "standard_deviation": 231.5881087565191
+      },
+      "rynit": {
+        "maximum": 1912.3950369999998,
+        "mean": 1266.2303677333334,
+        "median": 1220.1069,
+        "minimum": 1029.7121499999998,
+        "n": 30,
+        "p95": 1465.5657219999998,
+        "standard_deviation": 158.90145024202067
+      }
+    }
+  },
+  "paired_difference": "Rynit minus Dinit; negative values mean Rynit reached the marker sooner."
+}

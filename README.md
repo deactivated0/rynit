@@ -19,22 +19,22 @@ The first table says whether each test VM reached its expected screen or service
 | OpenRC | Yes — services and login appeared (Artix VM) | 0 / 30 | No timed result |
 | runit | Yes — services and login appeared (Artix VM) | 0 / 30 | No timed result |
 | s6 and s6-rc | Yes — services and login appeared (Artix VM) | 0 / 30 | No timed result |
-| Dinit | Yes — services and login appeared (Artix VM) | 30 / 30 | Matched console timing available; see [report](benchmarks/results/rynit-1.0.0-3-dinit-kvm-20261229-r1/README.md) |
+| Dinit | Yes — services and login appeared (Artix VM) | 30 / 30 | Matched console timing available; see [report](benchmarks/results/rynit-1.0.0-3-current-3f26135-dinit-kvm-r1/README.md) |
 | BusyBox init | Yes — init, services, and login appeared (Arch VM) | 0 / 30 | No timed result |
 | GNU Shepherd | No — its service setup was not ready to run | 0 / 30 | No timed result |
 | Finit | Yes — two checks reached the service and login markers (Arch VM) | 0 / 30 | No timed result |
-| Rynit | Yes — login, recovery, and logging checks passed. [Details](benchmarks/results/manager-large-graph-tcg-r1/README.md) | 30 / 30 | Matched console timing available; see [report](benchmarks/results/rynit-1.0.0-3-dinit-kvm-20261229-r1/README.md) |
+| Rynit | Yes — login, recovery, and logging checks passed. [Details](benchmarks/results/manager-large-graph-tcg-r1/README.md) | 30 / 30 | Matched console timing available; see [report](benchmarks/results/rynit-1.0.0-3-current-3f26135-dinit-kvm-r1/README.md) |
 
-A fair speed comparison needs the same service workload, VM resources, and finish point. The current KVM result compares Rynit with Dinit only. It used direct kernel launch, so it excludes firmware and bootloader time; it ran on a Ryzen 5 3600 host with a 7.4.0-lfs-x86_64 host kernel, not the target CachyOS kernel. See the [current paired report](benchmarks/results/rynit-1.0.0-3-dinit-kvm-20261229-r1/README.md), the [full scope report](benchmarks/results/linux-init-console-scope-r1/README.md), and its [historical machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
+A fair speed comparison needs the same workload, VM resources, and finish point. In this 30-pair KVM run, login timing does not establish a faster system: the paired Rynit-minus-Dinit median was −0.030 s, with a 95% interval from −0.386 to +0.340 s. Rynit reached the kernel poweroff marker sooner in all 30 pairs and used 0.97 MiB less median PID 1 PSS. The test ran on a Ryzen 5 3600 host with a 7.4.0-lfs-x86_64 kernel, not the target CachyOS kernel. See the [current paired report](benchmarks/results/rynit-1.0.0-3-current-3f26135-dinit-kvm-r1/README.md), the [full scope report](benchmarks/results/linux-init-console-scope-r1/README.md), and its [historical machine-readable results](benchmarks/results/linux-init-console-scope-r1/performance-summary.json).
 
 ### Boot, login, command, and shutdown times
 
-The numbers below are medians from 30 paired KVM boots for Rynit and Dinit. Other systems remain “Not measured.” The startup program is the part that starts and watches services. Times are in milliseconds (ms): 1,000 ms equals one second. A smaller time means that event happened sooner. “Not measured” does not mean zero. The VM was started with a direct kernel command, so the third column starts when QEMU launches and excludes firmware and bootloader time. See the [plain-language benchmark guide](benchmarks/reading-guide.md) and the [full paired report](benchmarks/results/rynit-1.0.0-3-dinit-kvm-20261229-r1/README.md).
+These are medians from 30 paired KVM boots of Rynit `1.0.0-3` built from source commit `3f26135` and Dinit `0.23.0-1`. Times are seconds; a smaller number means that event happened sooner. “Not measured” means no timing was collected. The VM loaded the kernel directly, so the QEMU-to-login column excludes firmware and bootloader time. See the [plain-language benchmark guide](benchmarks/reading-guide.md) and the [full paired report](benchmarks/results/rynit-1.0.0-3-current-3f26135-dinit-kvm-r1/README.md).
 
-| System being tested | Kernel starts → init starts (ms) | Init starts → `login:` appears (ms) | QEMU starts → `login:` appears (ms) | `login:` appears → shell can run commands (ms) | Service command starts → command returns (ms) | Shutdown requested → VM is off (ms) |
-|---|---|---|---|---|---|---|
-| Rynit 1.0.0-3 | 6,596.7 | 2,546.7 | 11,518.4 | Not measured | Not measured | 334.3 |
-| Dinit 0.23.0-1 | 7,006.2 | 2,387.4 | 11,639.2 | Not measured | Not measured | 1,946.1 |
+| System being tested | Kernel starts → PID 1-ready marker (s) | PID 1-ready marker → `login:` prompt (s) | QEMU starts → `login:` prompt (s) | `login:` prompt → shell ready (s) | Service command → response (s) | Shutdown request → kernel poweroff marker (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| Rynit 1.0.0-3 | 2.154 | 1.220 | 4.265 | Not measured | Not measured | 0.309 |
+| Dinit 0.23.0-1 | 2.340 | 1.241 | 4.378 | Not measured | Not measured | 1.599 |
 | systemd (upstream) | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | Liberated systemd | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
 | OpenRC | Not measured | Not measured | Not measured | Not measured | Not measured | Not measured |
@@ -62,7 +62,7 @@ The latest Rynit size check used source commit `11b8d77` and measured the x86-64
 | BusyBox init | Not measured | Not measured |
 | GNU Shepherd | Not measured | Not measured |
 
-The size results compare two Rynit build profiles only. They do not establish that Rynit is smaller or faster than another init system. A separate current Rynit/Dinit run measured PID 1 RSS and PSS; its results and limits are in the [current paired report](benchmarks/results/rynit-1.0.0-3-dinit-kvm-20261229-r1/README.md). See the [current binary-size report](benchmarks/results/current-binary-size-r2/README.md), [historical matched compiler report](benchmarks/results/compiler-lto-r1/README.md), and [compiler profile details](docs/compiler-profiles.md).
+The size results compare two Rynit build profiles only. They do not establish that Rynit is smaller or faster than another init system. A separate current Rynit/Dinit run measured PID 1 RSS and PSS; its results and limits are in the [current paired report](benchmarks/results/rynit-1.0.0-3-current-3f26135-dinit-kvm-r1/README.md). See the [current binary-size report](benchmarks/results/current-binary-size-r2/README.md), [historical matched compiler report](benchmarks/results/compiler-lto-r1/README.md), and [compiler profile details](docs/compiler-profiles.md).
 
 ### Older init-manager memory results
 
@@ -94,7 +94,7 @@ These older hardware-accelerated tests used Rynit `0.1.0-61` and ran 30 boots fo
 | GNU Shepherd | Not measured | Not measured | Not measured | Not measured | 0 |
 | Finit | Not measured | Not measured | Not measured | Not measured | 0 |
 
-The detailed report includes average times, fastest and slowest runs, how much results varied, and uncertainty ranges. It also records why SysVinit and GNU Shepherd could not be booted, the initial Rynit package-check failure and passing follow-up, and why current KVM timing is blocked. Times showing when 95% of boots finished are included where the older reports saved them; a 99% figure is omitted because 30 boots are too few to estimate it well. TCG functional boot durations are not used as performance results.
+The detailed report includes average times, fastest and slowest runs, variation, and uncertainty ranges. It also records why SysVinit and GNU Shepherd could not be booted and the initial Rynit package-check failure and passing follow-up. Older tables include P95 where the saved sample supports it; P99 is omitted because 30 boots are too few for a useful estimate. TCG functional boot durations are not performance results.
 
 ## Features
 
