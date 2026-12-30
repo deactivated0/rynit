@@ -142,6 +142,14 @@ class LabStateTests(unittest.TestCase):
         ]
         self.assertEqual(missing, [])
 
+    def test_manager_test_build_stages_rynalyze_for_postdeploy_verification(self):
+        build_script = (lab.ROOT / "vm" / "guest-build.sh").read_text()
+        self.assertIn("--bin rynalyze", build_script)
+        self.assertIn(
+            'install -m755 "$cargo_target_dir/debug/rynalyze" /usr/bin/rynalyze',
+            build_script,
+        )
+
     def test_reexec_fixture_refresh_stages_test_binary_and_service_units(self):
         with tempfile.TemporaryDirectory(dir=lab.SOURCE_STATE) as temporary:
             root = Path(temporary)

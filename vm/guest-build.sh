@@ -112,12 +112,13 @@ if [[ -f "$seed/manager-tests" ]]; then
         CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=/usr/bin/cc \
         RUSTFLAGS='-C link-arg=-B/usr/bin -C link-arg=-fuse-ld=bfd' \
         bash -c 'cd "$1" && exec cargo build --locked --profile dev \
-            --example lab-fixture --example schedule-work --example pam-session' \
+            --bin rynalyze --example lab-fixture --example schedule-work --example pam-session' \
         _ "$build"
     install -d -m755 /usr/lib/rynit
     install -m755 "$cargo_target_dir/debug/examples/lab-fixture" \
         "$cargo_target_dir/debug/examples/schedule-work" \
         "$cargo_target_dir/debug/examples/pam-session" /usr/lib/rynit/
+    install -m755 "$cargo_target_dir/debug/rynalyze" /usr/bin/rynalyze
     exit 0
 fi
 runuser -u rynbuilder -- env TMPDIR="$test_tmp" CARGO_TARGET_DIR="$cargo_target_dir" \
